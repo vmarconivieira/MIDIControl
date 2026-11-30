@@ -54,8 +54,11 @@ mkdir -p "$APP_MACOS" "$APP_CODE"/{dsp/libs,ui,Libraries,config,drum_pads,pad_lo
 
 # 3. Compile native macOS C DSP engine (libstagerig_dsp.dylib) against FluidSynth + PortAudio (CoreAudio)
 echo "[STEP] Compiling native libstagerig_dsp.dylib..."
-FLUID_CFLAGS="$(pkg-config --cflags fluidsynth portaudio-2.0)"
-FLUID_LIBS="$(pkg-config --libs fluidsynth portaudio-2.0)"
+BREW_PREFIX="$(brew --prefix)"
+FLUID_PREFIX="$(brew --prefix fluid-synth)"
+PA_PREFIX="$(brew --prefix portaudio)"
+FLUID_CFLAGS="-I${FLUID_PREFIX}/include -I${PA_PREFIX}/include -I${BREW_PREFIX}/include"
+FLUID_LIBS="-L${FLUID_PREFIX}/lib -L${PA_PREFIX}/lib -L${BREW_PREFIX}/lib -lfluidsynth -lportaudio"
 
 clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=12.0 \
   -Wall -Wno-unused-function -Wno-unused-variable \
@@ -235,7 +238,10 @@ chmod +x "$APP_MACOS/P61x Console"
 echo "[STEP] Ad-hoc signing P61x Console.app..."
 xattr -cr "$APP_DIR"
 chmod -R u+w "$APP_DIR"
-codesign --force --deep --sign - "$APP_DIR"
+for dl in "$APP_CODE/dsp/libs/"*.dylib "$APP_CODE/dsp/libstagerig_dsp.dylib"; do
+  [[ -e "$dl" ]] && codesign --force --sign - --timestamp=none "$dl"
+done
+codesign --force --deep --sign - --timestamp=none "$APP_DIR"
 codesign --verify --deep --strict "$APP_DIR"
 echo "[OK] Code signature verified"
 
