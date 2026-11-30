@@ -60,23 +60,39 @@ PA_PREFIX="$(brew --prefix portaudio)"
 FLUID_CFLAGS="-I${FLUID_PREFIX}/include -I${PA_PREFIX}/include -I${BREW_PREFIX}/include"
 FLUID_LIBS="-L${FLUID_PREFIX}/lib -L${PA_PREFIX}/lib -L${BREW_PREFIX}/lib -lfluidsynth -lportaudio"
 
-clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=12.0 \
+clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=14.0 \
   -Wall -Wno-unused-function -Wno-unused-variable \
   "$ROOT_DIR/native/stagerig_dsp.c" \
   -o "$APP_CODE/dsp/libstagerig_dsp.dylib" \
   -Wl,-install_name,@rpath/libstagerig_dsp.dylib \
   $FLUID_CFLAGS $FLUID_LIBS -lpthread -lm
 
-NM_OUT="$(nm -gU "$APP_CODE/dsp/libstagerig_dsp.dylib")"
-for sym in stagerig_create stagerig_render_block stagerig_note_on_ch stagerig_set_zone_channel stagerig_set_zone_enabled stagerig_get_telemetry_v3 fluid_synth_sfcount; do
-  grep -q "$sym" <<< "$NM_OUT" || { echo "[ERROR] Missing symbol $sym in libstagerig_dsp.dylib" >&2; exit 1; }
+NM_DEF="$(nm -gU "$APP_CODE/dsp/libstagerig_dsp.dylib")"
+for sym in stagerig_create stagerig_render_block stagerig_note_on_ch stagerig_set_zone_channel stagerig_set_zone_enabled stagerig_get_telemetry_v3 stagerig_panic; do
+  grep -q "$sym" <<< "$NM_DEF" || { echo "[ERROR] Missing exported symbol $sym in libstagerig_dsp.dylib" >&2; exit 1; }
 done
+nm -u "$APP_CODE/dsp/libstagerig_dsp.dylib" | grep -q "fluid_synth_sfcount" || { echo "[ERROR] Missing imported fluid_synth_sfcount in libstagerig_dsp.dylib" >&2; exit 1; }
 
 echo "[STEP] Bundling Homebrew audio/synth dylibs inside .app via dylibbundler..."
 dylibbundler -of -b \
   -x "$APP_CODE/dsp/libstagerig_dsp.dylib" \
   -d "$APP_CODE/dsp/libs" \
   -p "@loader_path/libs"
+
+# Fix nested dylibbundler install_name references inside dsp/libs/*.dylib (@loader_path/libs/foo -> @loader_path/foo)
+python3 - "$APP_CODE/dsp/libs" << 'PY'
+import glob, os, subprocess, sys
+libs_dir = sys.argv[1]
+for dl in sorted(glob.glob(os.path.join(libs_dir, "*.dylib"))):
+    base = os.path.basename(dl)
+    subprocess.run(["install_name_tool", "-id", f"@loader_path/{base}", dl], check=True)
+    out = subprocess.check_output(["otool", "-L", dl], text=True)
+    for line in out.splitlines()[1:]:
+        dep = line.strip().split(" (", 1)[0]
+        if dep.startswith("@loader_path/libs/"):
+            sib = dep.split("@loader_path/libs/", 1)[1]
+            subprocess.run(["install_name_tool", "-change", dep, f"@loader_path/{sib}", dl], check=True)
+PY
 
 for dl in "$APP_CODE/dsp/libstagerig_dsp.dylib" "$APP_CODE/dsp/libs/"*.dylib; do
   [[ -e "$dl" ]] || continue
@@ -205,7 +221,7 @@ cat > "$APP_CONTENTS/Info.plist" << PLIST
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
-  <string>12.0</string>
+  <string>14.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>

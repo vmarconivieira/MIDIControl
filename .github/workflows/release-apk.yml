@@ -142,7 +142,7 @@ jobs:
   build-macos:
     name: Build macOS DMG & ZIP
     needs: soundpacks
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
