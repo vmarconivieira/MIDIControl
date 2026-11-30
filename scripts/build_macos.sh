@@ -60,7 +60,7 @@ PA_PREFIX="$(brew --prefix portaudio)"
 FLUID_CFLAGS="-I${FLUID_PREFIX}/include -I${PA_PREFIX}/include -I${BREW_PREFIX}/include"
 FLUID_LIBS="-L${FLUID_PREFIX}/lib -L${PA_PREFIX}/lib -L${BREW_PREFIX}/lib -lfluidsynth -lportaudio"
 
-clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=14.0 \
+clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=15.0 \
   -Wall -Wno-unused-function -Wno-unused-variable \
   "$ROOT_DIR/native/stagerig_dsp.c" \
   -o "$APP_CODE/dsp/libstagerig_dsp.dylib" \
@@ -221,7 +221,7 @@ cat > "$APP_CONTENTS/Info.plist" << PLIST
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
-  <string>14.0</string>
+  <string>15.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>
