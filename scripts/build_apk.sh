@@ -58,8 +58,8 @@ download_maven() {
   echo "$dest"
 }
 
-[[ -z "$DEXLIB2_JAR" ]] && DEXLIB2_JAR="$(download_maven https://repo1.maven.org/maven2/com/android/tools/smali/smali-dexlib2/3.0.3/smali-dexlib2-3.0.3.jar)"
-[[ -z "$SMALI_UTIL_JAR" ]] && SMALI_UTIL_JAR="$(download_maven https://repo1.maven.org/maven2/com/android/tools/smali/smali-util/3.0.3/smali-util-3.0.3.jar)"
+[[ -z "$DEXLIB2_JAR" ]] && DEXLIB2_JAR="$(download_maven https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.3/smali-dexlib2-3.0.3.jar)"
+[[ -z "$SMALI_UTIL_JAR" ]] && SMALI_UTIL_JAR="$(download_maven https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-util/3.0.3/smali-util-3.0.3.jar)"
 [[ -z "$GUAVA_JAR" ]] && GUAVA_JAR="$(download_maven https://repo1.maven.org/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.jar)"
 [[ -z "$FAILUREACCESS_JAR" ]] && FAILUREACCESS_JAR="$(download_maven https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar)"
 DEXLIB_CP="${DEXLIB2_JAR}:${SMALI_UTIL_JAR}:${GUAVA_JAR}:${FAILUREACCESS_JAR}"

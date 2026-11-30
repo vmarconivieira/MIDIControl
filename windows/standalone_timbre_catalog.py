@@ -32,22 +32,75 @@ import numpy as np
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(BASE_DIR)
 
-if os.access(BASE_DIR, os.W_OK) and not BASE_DIR.startswith("/opt/"):
+
+def _is_dir_writable(path: str) -> bool:
+    try:
+        os.makedirs(path, exist_ok=True)
+        probe = os.path.join(path, f".p61x_write_probe_{os.getpid()}")
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write("ok")
+        os.remove(probe)
+        return True
+    except Exception:
+        return False
+
+
+BASE_WRITABLE = (
+    (not BASE_DIR.startswith("/opt/"))
+    and (not BASE_DIR.startswith("/Applications/"))
+    and (".app/Contents/" not in BASE_DIR.replace("\\", "/"))
+    and _is_dir_writable(BASE_DIR)
+)
+_BASE_WRITABLE = BASE_WRITABLE
+
+if BASE_WRITABLE:
     CONFIG_DIR = os.path.join(BASE_DIR, "config")
     CACHE_SF2_DIR = os.path.join(BASE_DIR, "cache", "sf2_decoded")
+    SOUNDBANK_DIR = os.path.join(BASE_DIR, "soundbank")
+    LOCAL_SOUNDFONTS_DIR = os.path.join(BASE_DIR, "soundfonts")
 else:
     if sys.platform == "win32":
         CONFIG_DIR = os.path.expanduser("~/AppData/Roaming/P61xConsole")
         CACHE_SF2_DIR = os.path.expanduser("~/AppData/Local/P61xConsole/sf2_decoded")
+        SOUNDBANK_DIR = os.path.expanduser("~/AppData/Local/P61xConsole/soundbank")
+        LOCAL_SOUNDFONTS_DIR = os.path.expanduser("~/AppData/Local/P61xConsole/soundfonts")
     elif sys.platform == "darwin":
         CONFIG_DIR = os.path.expanduser("~/Library/Application Support/P61xConsole")
         CACHE_SF2_DIR = os.path.expanduser("~/Library/Caches/P61xConsole/sf2_decoded")
+        SOUNDBANK_DIR = os.path.expanduser("~/Library/Application Support/P61xConsole/soundbank")
+        LOCAL_SOUNDFONTS_DIR = os.path.expanduser("~/Library/Application Support/P61xConsole/soundfonts")
     else:
         CONFIG_DIR = os.path.expanduser("~/.config/P61xConsole")
         CACHE_SF2_DIR = os.path.expanduser("~/.cache/P61xConsole/sf2_decoded")
+        SOUNDBANK_DIR = os.path.expanduser("~/.local/share/P61xConsole/soundbank")
+        LOCAL_SOUNDFONTS_DIR = os.path.expanduser("~/.local/share/P61xConsole/soundfonts")
 
-SOUNDBANK_DIR = os.path.join(BASE_DIR, "soundbank")
-LOCAL_SOUNDFONTS_DIR = os.path.join(BASE_DIR, "soundfonts")
+BUNDLED_CONFIG_DIR = os.path.join(BASE_DIR, "config")
+BUNDLED_SOUNDBANK_DIR = os.path.join(BASE_DIR, "soundbank")
+BUNDLED_SOUNDFONTS_DIR = os.path.join(BASE_DIR, "soundfonts")
+
+
+def ensure_default_configs() -> None:
+    """Seeds default config files into CONFIG_DIR only when missing, preserving user data on updates."""
+    if os.path.abspath(CONFIG_DIR) == os.path.abspath(BUNDLED_CONFIG_DIR):
+        return
+    if not os.path.isdir(BUNDLED_CONFIG_DIR):
+        return
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        for root, _, files in os.walk(BUNDLED_CONFIG_DIR):
+            rel_dir = os.path.relpath(root, BUNDLED_CONFIG_DIR)
+            dst_dir = CONFIG_DIR if rel_dir == "." else os.path.join(CONFIG_DIR, rel_dir)
+            os.makedirs(dst_dir, exist_ok=True)
+            for fname in files:
+                dst_path = os.path.join(dst_dir, fname)
+                if not os.path.exists(dst_path):
+                    shutil.copy2(os.path.join(root, fname), dst_path)
+    except Exception as e:
+        print(f"[TimbreCatalog] Aviso ao inicializar config padrao: {e}")
+
+
+ensure_default_configs()
 _LOCAL_MC = os.path.join(BASE_DIR, "mobile_catalog.json")
 MOBILE_CATALOG_FILE = _LOCAL_MC if os.path.isfile(_LOCAL_MC) else os.path.join(PARENT_DIR, "android", "mobile_catalog.json")
 _LOCAL_SP = os.path.join(BASE_DIR, "soundpacks.json")
@@ -71,6 +124,17 @@ NUMA_LIBRARIES_ROOT = next(
 )
 
 LIVE_RIG_BANK_NAME = "0 - Live Rig"
+MAX_ZONES = 8
+
+
+def _pad_list(seq, length: int, default_val):
+    lst = list(seq) if isinstance(seq, (list, tuple)) else []
+    if len(lst) < length:
+        if callable(default_val):
+            lst.extend(default_val() for _ in range(length - len(lst)))
+        else:
+            lst.extend([default_val] * (length - len(lst)))
+    return lst[:length]
 
 CATEGORY_LABELS: Dict[str, str] = {
     "1 - A_PIANO": "Acoustic Pianos",
@@ -217,6 +281,7 @@ class TimbreCatalog:
         # 2. Scan custom .sf2 files in soundfonts/ and user SoundFont folders
         extra_sf2_dirs = [
             LOCAL_SOUNDFONTS_DIR,
+            BUNDLED_SOUNDFONTS_DIR,
             os.path.join(NUMA_LIBRARIES_ROOT, "SF2"),
             os.path.expanduser("~/Músicas/Soundfonts"),
             os.path.expanduser("~/Music/Soundfonts"),
@@ -263,34 +328,63 @@ class TimbreCatalog:
         self._build_catalog()
         return self.get_catalog_for_ui()
 
+    @staticmethod
+    def _candidate_filenames(fname: str) -> List[str]:
+        if not fname:
+            return []
+        names = [fname]
+        low = fname.lower()
+        stem = os.path.splitext(fname)[0]
+        if low.endswith(".numares"):
+            alt = stem + ".sf2"
+            if alt not in names:
+                names.append(alt)
+        elif low.endswith(".sf2"):
+            alt = stem + ".numares"
+            if alt not in names:
+                names.append(alt)
+        return names
+
     def _locate_asset_on_disk(self, entry: dict) -> Optional[str]:
         """Finds or decodes the .sf2 file on disk for a catalog entry."""
         if entry.get("source_path") and os.path.isfile(entry["source_path"]):
-            if entry.get("is_numares"):
-                return ensure_decoded_numares_sf2(entry["source_path"])
-            return entry["source_path"]
+            src_p = entry["source_path"]
+            if src_p.lower().endswith(".numares") or entry.get("is_numares"):
+                return ensure_decoded_numares_sf2(src_p)
+            return src_p
 
         asset_rel = entry.get("asset_file", "")
         fname = os.path.basename(asset_rel) if asset_rel else ""
         if not fname:
             return None
 
-        # 1. Check cache/sf2_decoded/<fname> (direct .sf2 downloads from Audio Evolution or decoded files)
-        cand_cache = os.path.join(CACHE_SF2_DIR, fname)
-        if os.path.isfile(cand_cache) and os.path.getsize(cand_cache) > 1024:
-            return cand_cache
+        cand_names = self._candidate_filenames(fname)
 
-        # 2. Check soundbank/<fname>
-        cand_sb = os.path.join(SOUNDBANK_DIR, fname)
-        if os.path.isfile(cand_sb) and os.path.getsize(cand_sb) > 1024:
-            if entry.get("is_numares") or fname.endswith(".numares"):
-                return ensure_decoded_numares_sf2(cand_sb)
-            return cand_sb
+        # 1. Check cache/sf2_decoded/ (direct .sf2 downloads or decoded .numares)
+        for cand_fn in cand_names:
+            cand_cache = os.path.join(CACHE_SF2_DIR, cand_fn)
+            if os.path.isfile(cand_cache) and os.path.getsize(cand_cache) > 1024:
+                if cand_fn.lower().endswith(".numares"):
+                    return ensure_decoded_numares_sf2(cand_cache)
+                return cand_cache
 
-        # 3. Check soundfonts/<fname>
-        cand_sf = os.path.join(LOCAL_SOUNDFONTS_DIR, fname)
-        if os.path.isfile(cand_sf) and os.path.getsize(cand_sf) > 1024:
-            return cand_sf
+        # 2. Check soundbank/ (downloaded .sf2 zip extracts or bundled .numares; writable dir first)
+        for sb_dir in (SOUNDBANK_DIR, BUNDLED_SOUNDBANK_DIR):
+            for cand_fn in cand_names:
+                cand_sb = os.path.join(sb_dir, cand_fn)
+                if os.path.isfile(cand_sb) and os.path.getsize(cand_sb) > 1024:
+                    if cand_fn.lower().endswith(".numares"):
+                        return ensure_decoded_numares_sf2(cand_sb)
+                    return cand_sb
+
+        # 3. Check soundfonts/
+        for sf_dir in (LOCAL_SOUNDFONTS_DIR, BUNDLED_SOUNDFONTS_DIR):
+            for cand_fn in cand_names:
+                cand_sf = os.path.join(sf_dir, cand_fn)
+                if os.path.isfile(cand_sf) and os.path.getsize(cand_sf) > 1024:
+                    if cand_fn.lower().endswith(".numares"):
+                        return ensure_decoded_numares_sf2(cand_sf)
+                    return cand_sf
 
         # 4. Check Numa Player Libraries on system if installed
         cat_key = entry.get("category_key", "")
@@ -312,10 +406,18 @@ class TimbreCatalog:
     def resolve_timbre(self, lib_id: str) -> Optional[dict]:
         """
         Resolves lib_id to a ready-to-load SF2 file path on disk plus (bank, prog, model_name).
-        Falls back gracefully to a bundled core timbre if the target pack has not been downloaded yet.
+        Prefers an exact installed catalog entry over legacy aliases (which act as fallback when uninstalled).
         """
-        target_id = self.aliases.get(lib_id, lib_id)
-        entry = self.timbres_by_id.get(target_id) or self.timbres_by_id.get(lib_id)
+        direct_entry = self.timbres_by_id.get(lib_id)
+        if direct_entry is not None:
+            sf2_path = self._locate_asset_on_disk(direct_entry)
+            if sf2_path and os.path.isfile(sf2_path):
+                res = dict(direct_entry)
+                res["sf2_path"] = sf2_path
+                return res
+
+        alias_id = self.aliases.get(lib_id)
+        entry = self.timbres_by_id.get(alias_id) if alias_id else direct_entry
 
         if entry is None:
             prefix = lib_id.split("/")[0].lower()
@@ -329,8 +431,10 @@ class TimbreCatalog:
         if entry is not None:
             sf2_path = self._locate_asset_on_disk(entry)
             if sf2_path and os.path.isfile(sf2_path):
-                res = dict(entry)
+                res = dict(direct_entry if direct_entry else entry)
                 res["sf2_path"] = sf2_path
+                res["bank"] = entry["bank"]
+                res["prog"] = entry["prog"]
                 return res
 
         # Graceful fallback to bundled core timbre of matching category while pack downloads
@@ -406,6 +510,24 @@ class SoundPackManager:
             except Exception:
                 pass
 
+    def _find_installed_file_bytes(self, fname: str) -> int:
+        if not fname:
+            return 0
+        for cand_fn in TimbreCatalog._candidate_filenames(fname):
+            for folder in (
+                CACHE_SF2_DIR,
+                SOUNDBANK_DIR,
+                BUNDLED_SOUNDBANK_DIR,
+                LOCAL_SOUNDFONTS_DIR,
+                BUNDLED_SOUNDFONTS_DIR,
+            ):
+                p = os.path.join(folder, cand_fn)
+                if os.path.isfile(p):
+                    sz = os.path.getsize(p)
+                    if sz > 1024:
+                        return sz
+        return 0
+
     def _is_pack_installed(self, pack: dict) -> Tuple[bool, int]:
         if pack.get("bundled"):
             return True, 0
@@ -414,30 +536,21 @@ class SoundPackManager:
             total_b = 0
             for df in direct_files:
                 fname = df.get("sf2File", "")
-                cand = os.path.join(CACHE_SF2_DIR, fname)
-                if not os.path.isfile(cand) or os.path.getsize(cand) <= 1024:
-                    cand_sf = os.path.join(LOCAL_SOUNDFONTS_DIR, fname)
-                    if not os.path.isfile(cand_sf) or os.path.getsize(cand_sf) <= 1024:
-                        return False, 0
-                    total_b += os.path.getsize(cand_sf)
-                else:
-                    total_b += os.path.getsize(cand)
+                sz = self._find_installed_file_bytes(fname)
+                if sz <= 0:
+                    return False, 0
+                total_b += sz
             return True, total_b
 
-        asset_files = pack.get("assetFiles", [])
-        if not asset_files:
+        pack_files = pack.get("sf2Files") or pack.get("assetFiles") or []
+        if not pack_files:
             return False, 0
         total_b = 0
-        for rel in asset_files:
-            fname = os.path.basename(rel)
-            cand_sb = os.path.join(SOUNDBANK_DIR, fname)
-            cand_cache = os.path.join(CACHE_SF2_DIR, fname)
-            if os.path.isfile(cand_sb) and os.path.getsize(cand_sb) > 1024:
-                total_b += os.path.getsize(cand_sb)
-            elif os.path.isfile(cand_cache) and os.path.getsize(cand_cache) > 1024:
-                total_b += os.path.getsize(cand_cache)
-            else:
+        for rel in pack_files:
+            sz = self._find_installed_file_bytes(os.path.basename(rel))
+            if sz <= 0:
                 return False, 0
+            total_b += sz
         return True, total_b
 
     def get_status_dict(self) -> dict:
@@ -538,7 +651,9 @@ class SoundPackManager:
 
         for df in direct_files:
             fname = df.get("sf2File", "")
-            url = df.get("url", "")
+            url = str(df.get("downloadUrl") or df.get("url") or "").strip()
+            if not url:
+                raise ValueError(f"URL de download ausente no manifesto para {fname}")
             expected_size = int(df.get("sizeBytes", 0))
             expected_sha = str(df.get("sha256", "")).strip().lower()
             dest_path = os.path.join(CACHE_SF2_DIR, fname)
@@ -549,26 +664,85 @@ class SoundPackManager:
                     continue
 
             tmp_path = dest_path + ".tmp"
-            req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.3"})
+            req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.9"})
             hasher = hashlib.sha256()
             header_buf = bytearray()
 
-            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as out_f:
+            try:
+                with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as out_f:
+                    while True:
+                        chunk = resp.read(131072)
+                        if not chunk:
+                            break
+                        if len(header_buf) < 12:
+                            need = 12 - len(header_buf)
+                            header_buf.extend(chunk[:need])
+                            if len(header_buf) >= 12:
+                                if header_buf[:4] != b"RIFF" or header_buf[8:12] != b"sfbk":
+                                    raise ValueError(f"Arquivo inválido para {fname} (cabeçalho não é SoundFont RIFF/sfbk)")
+                        out_f.write(chunk)
+                        hasher.update(chunk)
+                        cumulative += len(chunk)
+                        if total_expected > 0:
+                            pct = min(99, int((cumulative * 100) / total_expected))
+                            if pct != last_pct:
+                                last_pct = pct
+                                self._emit(
+                                    {
+                                        "event": "soundpack_progress",
+                                        "packId": pid,
+                                        "status": "downloading",
+                                        "pct": pct,
+                                        "downloadedMb": round(cumulative / 1048576.0, 1),
+                                        "totalMb": round(total_expected / 1048576.0, 1),
+                                    }
+                                )
+
+                if expected_sha and hasher.hexdigest().lower() != expected_sha:
+                    raise ValueError(f"Checksum SHA-256 inválido para {fname}")
+
+                os.replace(tmp_path, dest_path)
+            finally:
+                if os.path.isfile(tmp_path):
+                    try:
+                        os.remove(tmp_path)
+                    except Exception:
+                        pass
+
+    def _download_zip_pack(self, pid: str, pack: dict) -> None:
+        os.makedirs(SOUNDBANK_DIR, exist_ok=True)
+        os.makedirs(CACHE_SF2_DIR, exist_ok=True)
+        url = str(pack.get("downloadUrl") or pack.get("url") or "").strip()
+        if not url and pack.get("zipFile"):
+            repo = str(self.manifest.get("repo") or "vmarconivieira/MIDIControl").strip()
+            tag = str(self.manifest.get("releaseTag") or "soundpacks-v1").strip()
+            url = f"https://github.com/{repo}/releases/download/{tag}/{pack['zipFile']}"
+        if not url:
+            raise ValueError("URL do pacote ZIP ausente no manifesto")
+        total_expected = int(pack.get("sizeBytes", 0))
+        expected_sha = str(pack.get("sha256", "")).strip().lower()
+        tmp_zip = os.path.join(CACHE_SF2_DIR, f"{pid}.zip.tmp")
+
+        req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.9"})
+        hasher = hashlib.sha256()
+        downloaded = 0
+        last_pct = -1
+
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_zip, "wb") as out_f:
+                if total_expected <= 0:
+                    cl = resp.headers.get("Content-Length")
+                    if cl and cl.isdigit():
+                        total_expected = int(cl)
                 while True:
                     chunk = resp.read(131072)
                     if not chunk:
                         break
-                    if len(header_buf) < 12:
-                        need = 12 - len(header_buf)
-                        header_buf.extend(chunk[:need])
-                        if len(header_buf) >= 12:
-                            if header_buf[:4] != b"RIFF" or header_buf[8:12] != b"sfbk":
-                                raise ValueError(f"Arquivo inválido para {fname} (cabeçalho não é SoundFont RIFF/sfbk)")
                     out_f.write(chunk)
                     hasher.update(chunk)
-                    cumulative += len(chunk)
+                    downloaded += len(chunk)
                     if total_expected > 0:
-                        pct = min(99, int((cumulative * 100) / total_expected))
+                        pct = min(98, int((downloaded * 100) / total_expected))
                         if pct != last_pct:
                             last_pct = pct
                             self._emit(
@@ -577,83 +751,37 @@ class SoundPackManager:
                                     "packId": pid,
                                     "status": "downloading",
                                     "pct": pct,
-                                    "downloadedMb": round(cumulative / 1048576.0, 1),
+                                    "downloadedMb": round(downloaded / 1048576.0, 1),
                                     "totalMb": round(total_expected / 1048576.0, 1),
                                 }
                             )
 
             if expected_sha and hasher.hexdigest().lower() != expected_sha:
+                raise ValueError("Checksum SHA-256 do pacote ZIP não confere")
+
+            self._emit({"event": "soundpack_progress", "packId": pid, "status": "extracting", "pct": 99})
+            extracted = 0
+            with zipfile.ZipFile(tmp_zip, "r") as zf:
+                for member in zf.infolist():
+                    if member.is_dir() or member.filename.startswith("__MACOSX"):
+                        continue
+                    fname = os.path.basename(member.filename)
+                    if not fname:
+                        continue
+                    dest = os.path.join(SOUNDBANK_DIR, fname)
+                    tmp_dest = dest + ".tmp"
+                    with zf.open(member, "r") as src_f, open(tmp_dest, "wb") as dst_f:
+                        shutil.copyfileobj(src_f, dst_f)
+                    os.replace(tmp_dest, dest)
+                    extracted += 1
+            if extracted == 0:
+                raise ValueError("Pacote ZIP vazio ou sem arquivos SoundFont")
+        finally:
+            if os.path.isfile(tmp_zip):
                 try:
-                    os.remove(tmp_path)
+                    os.remove(tmp_zip)
                 except Exception:
                     pass
-                raise ValueError(f"Checksum SHA-256 inválido para {fname}")
-
-            os.replace(tmp_path, dest_path)
-
-    def _download_zip_pack(self, pid: str, pack: dict) -> None:
-        os.makedirs(SOUNDBANK_DIR, exist_ok=True)
-        url = pack.get("url", "")
-        total_expected = int(pack.get("sizeBytes", 0))
-        expected_sha = str(pack.get("sha256", "")).strip().lower()
-        tmp_zip = os.path.join(CACHE_SF2_DIR, f"{pid}.zip.tmp")
-
-        req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.3"})
-        hasher = hashlib.sha256()
-        downloaded = 0
-        last_pct = -1
-
-        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_zip, "wb") as out_f:
-            if total_expected <= 0:
-                cl = resp.headers.get("Content-Length")
-                if cl and cl.isdigit():
-                    total_expected = int(cl)
-            while True:
-                chunk = resp.read(131072)
-                if not chunk:
-                    break
-                out_f.write(chunk)
-                hasher.update(chunk)
-                downloaded += len(chunk)
-                if total_expected > 0:
-                    pct = min(98, int((downloaded * 100) / total_expected))
-                    if pct != last_pct:
-                        last_pct = pct
-                        self._emit(
-                            {
-                                "event": "soundpack_progress",
-                                "packId": pid,
-                                "status": "downloading",
-                                "pct": pct,
-                                "downloadedMb": round(downloaded / 1048576.0, 1),
-                                "totalMb": round(total_expected / 1048576.0, 1),
-                            }
-                        )
-
-        if expected_sha and hasher.hexdigest().lower() != expected_sha:
-            try:
-                os.remove(tmp_zip)
-            except Exception:
-                pass
-            raise ValueError("Checksum SHA-256 do pacote ZIP não confere")
-
-        self._emit({"event": "soundpack_progress", "packId": pid, "status": "extracting", "pct": 99})
-        with zipfile.ZipFile(tmp_zip, "r") as zf:
-            for member in zf.infolist():
-                if member.is_dir():
-                    continue
-                fname = os.path.basename(member.filename)
-                if not fname:
-                    continue
-                dest = os.path.join(SOUNDBANK_DIR, fname)
-                tmp_dest = dest + ".tmp"
-                with zf.open(member, "r") as src_f, open(tmp_dest, "wb") as dst_f:
-                    shutil.copyfileobj(src_f, dst_f)
-                os.replace(tmp_dest, dest)
-        try:
-            os.remove(tmp_zip)
-        except Exception:
-            pass
 
     def remove_pack(self, pack_id: str) -> dict:
         pid = str(pack_id or "").strip()
@@ -663,28 +791,23 @@ class SoundPackManager:
 
         for df in target_pack.get("directFiles", []):
             fname = df.get("sf2File", "")
-            if fname:
-                p = os.path.join(CACHE_SF2_DIR, fname)
-                if os.path.isfile(p):
-                    try:
-                        os.remove(p)
-                    except Exception:
-                        pass
-
-        for rel in target_pack.get("assetFiles", []):
-            fname = os.path.basename(rel)
-            if fname:
-                for folder in (SOUNDBANK_DIR, CACHE_SF2_DIR):
-                    p = os.path.join(folder, fname)
+            for cand_fn in TimbreCatalog._candidate_filenames(fname):
+                for folder in (CACHE_SF2_DIR, SOUNDBANK_DIR, LOCAL_SOUNDFONTS_DIR):
+                    p = os.path.join(folder, cand_fn)
                     if os.path.isfile(p):
                         try:
                             os.remove(p)
                         except Exception:
                             pass
-                    stem_sf2 = os.path.join(CACHE_SF2_DIR, os.path.splitext(fname)[0] + ".sf2")
-                    if os.path.isfile(stem_sf2):
+
+        for rel in (target_pack.get("sf2Files") or []) + (target_pack.get("assetFiles") or []):
+            fname = os.path.basename(rel)
+            for cand_fn in TimbreCatalog._candidate_filenames(fname):
+                for folder in (SOUNDBANK_DIR, CACHE_SF2_DIR, LOCAL_SOUNDFONTS_DIR):
+                    p = os.path.join(folder, cand_fn)
+                    if os.path.isfile(p):
                         try:
-                            os.remove(stem_sf2)
+                            os.remove(p)
                         except Exception:
                             pass
 
@@ -758,18 +881,44 @@ def load_all_standalone_banks(catalog: Optional[TimbreCatalog] = None) -> Dict[s
 
     for plist in banks.values():
         for p in plist:
-            p.setdefault("transposes", [0, 0, 0, 0])
-            p.setdefault("key_lows", [21, 21, 21, 21])
-            p.setdefault("key_his", [108, 108, 108, 108])
-            p.setdefault("pans", [64, 64, 64, 64])
-            p.setdefault("cutoffs", [127, 127, 127, 127])
-            p.setdefault("resonances", [0, 0, 0, 0])
-            p.setdefault("tones", [64, 64, 64, 64])
-            p.setdefault("chorus", [0, 0, 0, 0])
-            p.setdefault("attacks", [0, 0, 0, 0])
-            p.setdefault("releases", [64, 64, 64, 64])
-            p.setdefault("eqs", [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(4)])
-            p.setdefault("sustain_enables", [True, True, True, True])
+            p["libs"] = _pad_list(p.get("libs", []), MAX_ZONES, "")
+            p["zone_names"] = _pad_list(p.get("zone_names", []), MAX_ZONES, lambda: "Zona Livre")
+            p["zone_models"] = _pad_list(p.get("zone_models", []), MAX_ZONES, "")
+            p["volumes"] = _pad_list(p.get("volumes", [100, 80, 50, 80]), MAX_ZONES, 90)
+            p["mutes"] = _pad_list(p.get("mutes", [False, False, False, False]), MAX_ZONES, False)
+            p["rev"] = _pad_list(p.get("rev", [60, 60, 60, 80]), MAX_ZONES, 50)
+            p["dly"] = _pad_list(p.get("dly", [20, 18, 18, 22]), MAX_ZONES, 18)
+            p["transposes"] = _pad_list(p.get("transposes", [0] * 4), MAX_ZONES, 0)
+            p["key_lows"] = _pad_list(p.get("key_lows", [21] * 4), MAX_ZONES, 21)
+            p["key_his"] = _pad_list(p.get("key_his", [108] * 4), MAX_ZONES, 108)
+            p["pans"] = _pad_list(p.get("pans", [64] * 4), MAX_ZONES, 64)
+            p["cutoffs"] = _pad_list(p.get("cutoffs", [127] * 4), MAX_ZONES, 127)
+            p["resonances"] = _pad_list(p.get("resonances", [0] * 4), MAX_ZONES, 0)
+            p["tones"] = _pad_list(p.get("tones", [64] * 4), MAX_ZONES, 64)
+            chorus_v = _pad_list(p.get("chorus_ccs") or p.get("chorus") or [0] * 4, MAX_ZONES, 0)
+            atk_v = _pad_list(p.get("attack_ccs") or p.get("attacks") or [64] * 4, MAX_ZONES, 64)
+            rel_v = _pad_list(p.get("release_ccs") or p.get("releases") or [64] * 4, MAX_ZONES, 64)
+            p["chorus"] = list(chorus_v)
+            p["chorus_ccs"] = list(chorus_v)
+            p["attacks"] = list(atk_v)
+            p["attack_ccs"] = list(atk_v)
+            p["releases"] = list(rel_v)
+            p["release_ccs"] = list(rel_v)
+            eq_raw = list(p.get("eqs", []))
+            while len(eq_raw) < MAX_ZONES:
+                eq_raw.append([0.0, 0.0, 0.0, 0.0, 0.0])
+            p["eqs"] = [_pad_list(e, 5, 0.0) for e in eq_raw[:MAX_ZONES]]
+            p["sustain_enables"] = _pad_list(p.get("sustain_enables", [True] * 4), MAX_ZONES, True)
+            p["channels"] = [
+                max(0, min(16, int(c)))
+                for c in _pad_list(p.get("channels", [1] * MAX_ZONES), MAX_ZONES, 1)
+            ]
+            # Auto-detect zone_count >= 4 when preset already has timbres in Z5..Z8
+            zc = int(p.get("zone_count", 4))
+            for idx in range(4, MAX_ZONES):
+                if p["libs"][idx]:
+                    zc = max(zc, idx + 1)
+            p["zone_count"] = max(4, min(MAX_ZONES, zc))
 
     return banks
 

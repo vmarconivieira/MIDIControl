@@ -23,7 +23,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from standalone_timbre_catalog import CONFIG_DIR, TimbreCatalog
+from standalone_timbre_catalog import BASE_WRITABLE, CONFIG_DIR, TimbreCatalog
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_RIG_DIR = os.path.dirname(BASE_DIR)
@@ -44,7 +44,7 @@ DRUM_PADS_DIR = os.path.join(BASE_DIR, "drum_pads")
 CUSTOM_DRUMS_DIR = os.path.join(CONFIG_DIR, "custom_drums")
 LOCAL_PAD_CACHE_DIR = (
     os.path.join(BASE_DIR, "cache", "pad_cache")
-    if (os.access(BASE_DIR, os.W_OK) and not BASE_DIR.startswith("/opt/"))
+    if BASE_WRITABLE
     else os.path.expanduser(
         "~/AppData/Local/P61xConsole/pad_cache"
         if sys.platform == "win32"
@@ -58,6 +58,8 @@ LOCAL_PAD_CACHE_DIR = (
 
 SAMPLE_RATE = 44100
 DEFAULT_BLOCK_SIZE = 256  # 5.80 ms real-time low-latency block size
+MAX_ZONES = 8
+DEFAULT_MAX_ZONES = 6
 
 MUSICAL_KEYS: List[dict] = [
     {"id": 0,  "major": "C",  "minor": "Am",  "label": "C / Am",   "semitones": 0},
@@ -351,12 +353,15 @@ class StandaloneAudioEngine:
         self.block_size: int = DEFAULT_BLOCK_SIZE
         self.output_device: str = "default"
         self.global_transpose: int = 0
+        self.max_zones: int = DEFAULT_MAX_ZONES
+        self.active_zones: int = 4
+        self.zone_channels: List[int] = [1] * MAX_ZONES
         self.master_fx: dict = {
             "rev_room": 0.84,
             "rev_damp": 0.28,
             "rev_level": 1.10,
-            "dly_feedback": 0.36,
-            "dly_level": 0.52,
+            "dly_feedback": 0.22,
+            "dly_level": 0.27,
         }
         self._load_audio_config()
 
@@ -408,6 +413,7 @@ class StandaloneAudioEngine:
         self.last_pad_master_peak: float = 0.0
         self.last_master_peak: float = 0.0
         self.stream_active: bool = False
+        self.sample_rate: int = SAMPLE_RATE
         self.reported_latency_ms: float = round((self.block_size / SAMPLE_RATE) * 1000.0, 2)
 
         self._sync_masters_to_dsp()
@@ -522,6 +528,15 @@ class StandaloneAudioEngine:
         L.stagerig_note_off.argtypes = [ctypes.c_void_p, ctypes.c_int]
         L.stagerig_send_performance_cc.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
         L.stagerig_pitch_bend.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        if hasattr(L, "stagerig_note_on_ch"):
+            L.stagerig_note_on_ch.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            L.stagerig_note_off_ch.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+            L.stagerig_send_performance_cc_ch.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            L.stagerig_pitch_bend_ch.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+        if hasattr(L, "stagerig_set_zone_channel"):
+            L.stagerig_set_zone_channel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+        if hasattr(L, "stagerig_set_zone_enabled"):
+            L.stagerig_set_zone_enabled.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
         L.stagerig_panic.argtypes = [ctypes.c_void_p]
         L.stagerig_get_telemetry_v2.argtypes = [
             ctypes.c_void_p,
@@ -533,6 +548,18 @@ class StandaloneAudioEngine:
             ctypes.POINTER(ctypes.c_float),
             ctypes.POINTER(ctypes.c_int),
         ]
+        if hasattr(L, "stagerig_get_telemetry_v3"):
+            L.stagerig_get_telemetry_v3.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_int),
+            ]
         L.stagerig_set_pad_layer.argtypes = [
             ctypes.c_void_p,
             ctypes.c_int,
@@ -604,6 +631,9 @@ class StandaloneAudioEngine:
         ]
         L.stagerig_simulate_stream_abort.argtypes = [ctypes.c_void_p]
         L.stagerig_render_block.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        if hasattr(L, "stagerig_get_sample_rate"):
+            L.stagerig_get_sample_rate.argtypes = [ctypes.c_void_p]
+            L.stagerig_get_sample_rate.restype = ctypes.c_double
 
     def _load_audio_config(self) -> None:
         if os.path.isfile(AUDIO_CONFIG_FILE):
@@ -617,6 +647,9 @@ class StandaloneAudioEngine:
                 if dev:
                     self.output_device = dev
                 self.global_transpose = max(-12, min(12, int(cfg.get("global_transpose", 0))))
+                if "max_zones" in cfg:
+                    mz_raw = int(cfg.get("max_zones", DEFAULT_MAX_ZONES))
+                    self.max_zones = 4 if mz_raw <= 4 else (6 if mz_raw <= 6 else 8)
                 if isinstance(cfg.get("master_fx"), dict):
                     self.master_fx.update(cfg["master_fx"])
             except Exception:
@@ -631,6 +664,7 @@ class StandaloneAudioEngine:
                         "block_size": self.block_size,
                         "output_device": self.output_device,
                         "global_transpose": self.global_transpose,
+                        "max_zones": self.max_zones,
                         "master_fx": self.master_fx,
                     },
                     f,
@@ -768,7 +802,7 @@ class StandaloneAudioEngine:
     # Audio Output Device & Native C Zero-GIL PortAudio Stream Lifecycle
     # -------------------------------------------------------------------------
     def list_audio_output_devices(self) -> List[dict]:
-        devices: List[dict] = []
+        by_name: Dict[str, Tuple[float, dict]] = {}
         try:
             count = int(self._lib.stagerig_pa_device_count())
             name_buf = ctypes.create_string_buffer(256)
@@ -791,19 +825,27 @@ class StandaloneAudioEngine:
                 name = name_buf.value.decode("utf-8", errors="replace") or f"Device {idx}"
                 low_name = name.lower()
                 is_usb = any(k in low_name for k in ("usb", "asio", "focusrite", "scarlett", "behringer", "umc", "steinberg"))
-                devices.append(
-                    {
-                        "index": idx,
-                        "id": name,
-                        "name": name,
-                        "channels": int(max_out.value),
-                        "is_default": bool(is_def.value),
-                        "category": "usb" if is_usb else "system",
-                    }
-                )
+                lat_val = float(low_lat.value) if float(low_lat.value) > 0 else 999.0
+                entry = {
+                    "index": idx,
+                    "id": name,
+                    "name": name,
+                    "channels": int(max_out.value),
+                    "is_default": bool(is_def.value),
+                    "category": "usb" if is_usb else "system",
+                }
+                prev = by_name.get(name)
+                if prev is None:
+                    by_name[name] = (lat_val, entry)
+                else:
+                    prev_lat, prev_entry = prev
+                    if entry["is_default"] and not prev_entry["is_default"]:
+                        by_name[name] = (lat_val, entry)
+                    elif entry["is_default"] == prev_entry["is_default"] and lat_val < prev_lat:
+                        by_name[name] = (lat_val, entry)
         except Exception:
             pass
-        return devices
+        return [v[1] for v in by_name.values()]
 
     def set_audio_config(self, output_device: str, block_size: int) -> dict:
         bsz = int(block_size) if int(block_size) in (128, 256, 512, 1024) else DEFAULT_BLOCK_SIZE
@@ -819,10 +861,11 @@ class StandaloneAudioEngine:
         return {
             "output_device": self.output_device,
             "block_size": self.block_size,
-            "sample_rate": SAMPLE_RATE,
+            "sample_rate": int(self.sample_rate),
             "latency_ms": self.reported_latency_ms,
             "devices": self.list_audio_output_devices(),
             "master_fx": dict(self.master_fx),
+            "max_zones": self.max_zones,
         }
 
     def get_audio_route_status(self) -> dict:
@@ -844,7 +887,7 @@ class StandaloneAudioEngine:
             "routeType": "usb" if is_usb else "speaker",
             "isUsbAudio": is_usb,
             "blockSize": self.block_size,
-            "sampleRate": SAMPLE_RATE,
+            "sampleRate": int(self.sample_rate),
             "latencyMs": self.reported_latency_ms,
             "devices": devs,
         }
@@ -853,7 +896,7 @@ class StandaloneAudioEngine:
         with self._stream_lifecycle_lock:
             if self._shutting_down or not self._dsp:
                 return False
-            out_lat_ms = ctypes.c_double(round((self.block_size / SAMPLE_RATE) * 1000.0, 2))
+            out_lat_ms = ctypes.c_double(round((self.block_size / max(8000, self.sample_rate)) * 1000.0, 2))
             dev_bytes = str(self.output_device or "default").encode("utf-8", errors="replace")
             rc = int(
                 self._lib.stagerig_start_stream(
@@ -865,6 +908,13 @@ class StandaloneAudioEngine:
                 )
             )
             if rc == 0:
+                if hasattr(self._lib, "stagerig_get_sample_rate"):
+                    try:
+                        sr_actual = int(round(float(self._lib.stagerig_get_sample_rate(self._dsp))))
+                        if sr_actual >= 8000:
+                            self.sample_rate = sr_actual
+                    except Exception:
+                        pass
                 self.stream_active = True
                 self.reported_latency_ms = round(float(out_lat_ms.value), 2)
                 return True
@@ -935,7 +985,7 @@ class StandaloneAudioEngine:
     def set_zone_timbre(self, zone_idx: int, lib_id: str) -> Optional[dict]:
         if self._shutting_down or not self._dsp:
             return None
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
         info = self.catalog.resolve_timbre(lib_id)
         if not info:
             return None
@@ -944,7 +994,34 @@ class StandaloneAudioEngine:
             self._lib.stagerig_set_zone_program(
                 self._dsp, z, sfid, int(info["bank"]), int(info["prog"])
             )
+            if hasattr(self._lib, "stagerig_set_zone_enabled"):
+                self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if z < self.active_zones else 0)
         return info
+
+    def set_zone_channel(self, zone_idx: int, channel: int) -> int:
+        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
+        ch = max(0, min(16, int(channel)))
+        self.zone_channels[z] = ch
+        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_zone_channel"):
+            self._lib.stagerig_set_zone_channel(self._dsp, z, ch)
+        return ch
+
+    def set_zone_enabled(self, zone_idx: int, enabled: bool) -> None:
+        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
+        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_zone_enabled"):
+            self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if enabled else 0)
+
+    def set_max_zones(self, max_zones: int) -> int:
+        mz_raw = int(max_zones)
+        mz = 4 if mz_raw <= 4 else (6 if mz_raw <= 6 else 8)
+        with self._lock:
+            self.max_zones = mz
+            if self.active_zones > mz:
+                for z in range(mz, MAX_ZONES):
+                    self.set_zone_enabled(z, False)
+                self.active_zones = mz
+            self._save_audio_config()
+        return mz
 
     def bump_preset_generation(self) -> int:
         with self._lock:
@@ -963,33 +1040,40 @@ class StandaloneAudioEngine:
 
             libs = preset.get("libs", [])
             vols = preset.get("volumes", [100, 80, 50, 80])
-            mutes = preset.get("mutes", [False, False, False, False])
+            mutes = preset.get("mutes", [False] * MAX_ZONES)
             revs = preset.get("rev", [60, 60, 60, 80])
-            dlys = preset.get("dly", [35, 35, 35, 45])
-            choruses = preset.get("chorus", [0, 0, 0, 0])
-            attacks = preset.get("attacks", [0, 0, 0, 0])
-            releases = preset.get("releases", [64, 64, 64, 64])
-            transposes = preset.get("transposes", [0, 0, 0, 0])
-            key_lows = preset.get("key_lows", [21, 21, 21, 21])
-            key_his = preset.get("key_his", [108, 108, 108, 108])
-            pans = preset.get("pans", [64, 64, 64, 64])
-            cutoffs = preset.get("cutoffs", [127, 127, 127, 127])
-            resonances = preset.get("resonances", [0, 0, 0, 0])
-            tones = preset.get("tones", [64, 64, 64, 64])
-            eqs = preset.get("eqs", [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(4)])
-            sustains = preset.get("sustain_enables", [True, True, True, True])
+            dlys = preset.get("dly", [20, 18, 18, 22])
+            choruses = preset.get("chorus_ccs") or preset.get("chorus") or [0] * MAX_ZONES
+            attacks = preset.get("attack_ccs") or preset.get("attacks") or [64] * MAX_ZONES
+            releases = preset.get("release_ccs") or preset.get("releases") or [64] * MAX_ZONES
+            transposes = preset.get("transposes", [0] * MAX_ZONES)
+            key_lows = preset.get("key_lows", [21] * MAX_ZONES)
+            key_his = preset.get("key_his", [108] * MAX_ZONES)
+            pans = preset.get("pans", [64] * MAX_ZONES)
+            cutoffs = preset.get("cutoffs", [127] * MAX_ZONES)
+            resonances = preset.get("resonances", [0] * MAX_ZONES)
+            tones = preset.get("tones", [64] * MAX_ZONES)
+            eqs = preset.get("eqs", [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(MAX_ZONES)])
+            sustains = preset.get("sustain_enables", [True] * MAX_ZONES)
+            channels = preset.get("channels", [1] * MAX_ZONES)
 
-            for z in range(4):
-                self._lib.stagerig_set_zone_volume(self._dsp, z, int(vols[z]) if z < len(vols) else 100)
+            active_z = max(4, min(self.max_zones, int(preset.get("zone_count", 4) or 4)))
+            for z_chk in range(active_z, min(self.max_zones, len(libs))):
+                if str(libs[z_chk] or "").strip():
+                    active_z = z_chk + 1
+            self.active_zones = active_z
+
+            for z in range(MAX_ZONES):
+                self._lib.stagerig_set_zone_volume(self._dsp, z, int(vols[z]) if z < len(vols) else 90)
                 self._lib.stagerig_set_zone_mute(self._dsp, z, 1 if (z < len(mutes) and mutes[z]) else 0)
                 self._lib.stagerig_set_zone_solo(self._dsp, z, 0)
                 self._lib.stagerig_set_zone_fx(self._dsp, z, 0, int(revs[z]) if z < len(revs) else 50)
-                self._lib.stagerig_set_zone_fx(self._dsp, z, 1, int(dlys[z]) if z < len(dlys) else 35)
+                self._lib.stagerig_set_zone_fx(self._dsp, z, 1, int(dlys[z]) if z < len(dlys) else 18)
                 self._lib.stagerig_set_zone_chorus(self._dsp, z, int(choruses[z]) if z < len(choruses) else 0)
                 self._lib.stagerig_set_zone_envelope(
                     self._dsp,
                     z,
-                    int(attacks[z]) if z < len(attacks) else 0,
+                    int(attacks[z]) if z < len(attacks) else 64,
                     int(releases[z]) if z < len(releases) else 64,
                 )
                 self._lib.stagerig_set_zone_pan(self._dsp, z, int(pans[z]) if z < len(pans) else 64)
@@ -1006,11 +1090,18 @@ class StandaloneAudioEngine:
                 kh = int(key_his[z]) if z < len(key_his) else 108
                 sus = 1 if (z >= len(sustains) or sustains[z]) else 0
                 self._lib.stagerig_set_zone_params(self._dsp, z, tr, kl, kh, 0, 127, sus, 1)
+                ch_z = max(0, min(16, int(channels[z]) if z < len(channels) else 1))
+                self.zone_channels[z] = ch_z
+                if hasattr(self._lib, "stagerig_set_zone_channel"):
+                    self._lib.stagerig_set_zone_channel(self._dsp, z, ch_z)
+                has_lib = bool(z < len(libs) and str(libs[z] or "").strip())
+                if hasattr(self._lib, "stagerig_set_zone_enabled"):
+                    self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if (z < active_z and has_lib) else 0)
 
-            for z in range(4):
+            for z in range(active_z):
                 if self._shutting_down or (target_seq is not None and target_seq != self._preset_apply_seq):
                     return
-                if z < len(libs) and libs[z]:
+                if z < len(libs) and str(libs[z] or "").strip():
                     self.set_zone_timbre(z, libs[z])
 
             self._lib.stagerig_send_performance_cc(self._dsp, 11, 127)
@@ -1047,27 +1138,39 @@ class StandaloneAudioEngine:
         threading.Thread(target=_worker, daemon=True).start()
 
     # -------------------------------------------------------------------------
-    # Real-Time 4-Zone Performance & Mixer Controls
+    # Real-Time Multi-Zone Performance & Mixer Controls
     # -------------------------------------------------------------------------
-    def note_on(self, note: int, velocity: int) -> None:
+    def note_on(self, note: int, velocity: int, channel: int = 1) -> None:
         if self._shutting_down or not self._dsp:
             return
-        self._lib.stagerig_note_on(self._dsp, int(note), int(velocity))
+        if hasattr(self._lib, "stagerig_note_on_ch"):
+            self._lib.stagerig_note_on_ch(self._dsp, int(channel), int(note), int(velocity))
+        else:
+            self._lib.stagerig_note_on(self._dsp, int(note), int(velocity))
 
-    def note_off(self, note: int) -> None:
+    def note_off(self, note: int, channel: int = 1) -> None:
         if self._shutting_down or not self._dsp:
             return
-        self._lib.stagerig_note_off(self._dsp, int(note))
+        if hasattr(self._lib, "stagerig_note_off_ch"):
+            self._lib.stagerig_note_off_ch(self._dsp, int(channel), int(note))
+        else:
+            self._lib.stagerig_note_off(self._dsp, int(note))
 
-    def send_performance_cc(self, cc: int, value: int) -> None:
+    def send_performance_cc(self, cc: int, value: int, channel: int = 1) -> None:
         if self._shutting_down or not self._dsp:
             return
-        self._lib.stagerig_send_performance_cc(self._dsp, int(cc), int(value))
+        if hasattr(self._lib, "stagerig_send_performance_cc_ch"):
+            self._lib.stagerig_send_performance_cc_ch(self._dsp, int(channel), int(cc), int(value))
+        else:
+            self._lib.stagerig_send_performance_cc(self._dsp, int(cc), int(value))
 
-    def pitch_bend(self, bend_14bit: int) -> None:
+    def pitch_bend(self, bend_14bit: int, channel: int = 1) -> None:
         if self._shutting_down or not self._dsp:
             return
-        self._lib.stagerig_pitch_bend(self._dsp, int(bend_14bit))
+        if hasattr(self._lib, "stagerig_pitch_bend_ch"):
+            self._lib.stagerig_pitch_bend_ch(self._dsp, int(channel), int(bend_14bit))
+        else:
+            self._lib.stagerig_pitch_bend(self._dsp, int(bend_14bit))
 
     def set_zone_volume(self, zone_idx: int, value: int) -> None:
         if self._shutting_down or not self._dsp:
@@ -1174,8 +1277,8 @@ class StandaloneAudioEngine:
         rev_room: float = 0.84,
         rev_damp: float = 0.28,
         rev_level: float = 1.10,
-        dly_feedback: float = 0.36,
-        dly_level: float = 0.52,
+        dly_feedback: float = 0.22,
+        dly_level: float = 0.27,
         save: bool = False,
     ) -> dict:
         self.master_fx = {
@@ -1455,7 +1558,7 @@ class StandaloneAudioEngine:
     # Telemetry & Lifecycle
     # -------------------------------------------------------------------------
     def get_telemetry(self) -> dict:
-        z_peaks = (ctypes.c_float * 4)()
+        z_peaks = (ctypes.c_float * MAX_ZONES)()
         p_peaks_c = (ctypes.c_float * 5)()
         d_peaks_c = (ctypes.c_float * 4)()
         sm_peak_c = ctypes.c_float()
@@ -1463,16 +1566,29 @@ class StandaloneAudioEngine:
         m_peak_c = ctypes.c_float()
         voices = ctypes.c_int()
         if not self._shutting_down and self._dsp:
-            self._lib.stagerig_get_telemetry_v2(
-                self._dsp,
-                z_peaks,
-                p_peaks_c,
-                d_peaks_c,
-                ctypes.byref(sm_peak_c),
-                ctypes.byref(pm_peak_c),
-                ctypes.byref(m_peak_c),
-                ctypes.byref(voices),
-            )
+            if hasattr(self._lib, "stagerig_get_telemetry_v3"):
+                self._lib.stagerig_get_telemetry_v3(
+                    self._dsp,
+                    z_peaks,
+                    MAX_ZONES,
+                    p_peaks_c,
+                    d_peaks_c,
+                    ctypes.byref(sm_peak_c),
+                    ctypes.byref(pm_peak_c),
+                    ctypes.byref(m_peak_c),
+                    ctypes.byref(voices),
+                )
+            else:
+                self._lib.stagerig_get_telemetry_v2(
+                    self._dsp,
+                    z_peaks,
+                    p_peaks_c,
+                    d_peaks_c,
+                    ctypes.byref(sm_peak_c),
+                    ctypes.byref(pm_peak_c),
+                    ctypes.byref(m_peak_c),
+                    ctypes.byref(voices),
+                )
         with self._lock:
             n_pad = min(5, len(self.pad_peaks))
             for i in range(n_pad):
@@ -1491,14 +1607,14 @@ class StandaloneAudioEngine:
         active, aborted, cb_count, xruns, _ = self._get_c_stream_stats()
         self.stream_active = bool(active and not aborted)
         return {
-            "zone_vu": [round(float(z_peaks[i]), 3) for i in range(4)],
+            "zone_vu": [round(float(z_peaks[i]), 3) for i in range(MAX_ZONES)],
             "pad_vu": p_peaks,
             "drum_vu": d_peaks,
             "synth_master_vu": sm_peak,
             "pad_master_vu": pm_peak,
             "master_vu": m_peak,
             "active_voices": int(voices.value),
-            "sample_rate": SAMPLE_RATE,
+            "sample_rate": int(self.sample_rate),
             "block_size": self.block_size,
             "latency_ms": self.reported_latency_ms,
             "loaded_soundfonts": len(self._loaded_sfids),

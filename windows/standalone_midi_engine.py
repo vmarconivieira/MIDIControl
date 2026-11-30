@@ -506,33 +506,36 @@ class StandaloneMidiEngine:
         self.mappings: Dict[str, dict] = self._load_mappings()
         self.ui_mappings: Dict[str, dict] = self._load_ui_mappings()
 
-        # 4. Initialize current 4-Zone state & apply active preset to DSP
+        # 4. Initialize current Multi-Zone (up to 8) state & apply active preset to DSP
         self.zone_state = {
             "libs": [
                 "1 - A_PIANO/1 - Model D 1983",
                 "2 - E_PIANO/1 - EP-Mark I",
                 "Fantasia Bells.sf2/FantasiaBells - TIMB",
                 "Nord Red Ambient Pad.sf2/Red Ambient Pad",
+                "", "", "", "",
             ],
-            "zone_names": ["Acoustic Piano", "Electric Piano", "Keys / Bells", "Nord Ambient Pad"],
-            "zone_models": ["Model D 1983", "EP-Mark I Vintage", "Fantasia Bells", "Nord Red Ambient Pad"],
-            "volumes": [105, 70, 45, 95],
-            "mutes": [False, False, False, False],
-            "solos": [False, False, False, False],
-            "rev": [65, 70, 80, 90],
-            "dly": [40, 35, 75, 50],
-            "chorus": [0, 0, 0, 0],
-            "attacks": [0, 0, 0, 0],
-            "releases": [64, 64, 64, 64],
-            "transposes": [0, 0, 0, 0],
-            "key_lows": [21, 21, 21, 21],
-            "key_his": [108, 108, 108, 108],
-            "pans": [64, 64, 64, 64],
-            "cutoffs": [127, 127, 127, 127],
-            "resonances": [0, 0, 0, 0],
-            "tones": [64, 64, 64, 64],
-            "eqs": [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(4)],
-            "sustain_enables": [True, True, True, True],
+            "zone_names": ["Acoustic Piano", "Electric Piano", "Keys / Bells", "Nord Ambient Pad", "Zona Livre", "Zona Livre", "Zona Livre", "Zona Livre"],
+            "zone_models": ["Model D 1983", "EP-Mark I Vintage", "Fantasia Bells", "Nord Red Ambient Pad", "", "", "", ""],
+            "volumes": [105, 70, 45, 95, 90, 90, 90, 90],
+            "mutes": [False] * 8,
+            "solos": [False] * 8,
+            "rev": [65, 70, 80, 90, 50, 50, 50, 50],
+            "dly": [20, 18, 38, 25, 18, 18, 18, 18],
+            "chorus": [0] * 8,
+            "attacks": [64] * 8,
+            "releases": [64] * 8,
+            "transposes": [0] * 8,
+            "key_lows": [21] * 8,
+            "key_his": [108] * 8,
+            "pans": [64] * 8,
+            "cutoffs": [127] * 8,
+            "resonances": [0] * 8,
+            "tones": [64] * 8,
+            "eqs": [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(8)],
+            "sustain_enables": [True] * 8,
+            "channels": [1] * 8,
+            "zone_count": 4,
         }
         initial_preset = self.get_current_preset()
         self._apply_preset_dict_to_zone_state(initial_preset)
@@ -962,8 +965,14 @@ class StandaloneMidiEngine:
         idx = max(0, min(len(plist) - 1, self.current_preset_index))
         return plist[idx]
 
+    def _pad_z(self, seq, default_val, n: int = 8) -> list:
+        out = list(seq or [])[:n]
+        while len(out) < n:
+            out.append(default_val() if callable(default_val) else default_val)
+        return out
+
     def _apply_preset_dict_to_zone_state(self, preset: dict) -> None:
-        self.zone_state["libs"] = list(
+        self.zone_state["libs"] = self._pad_z(
             preset.get(
                 "libs",
                 [
@@ -972,31 +981,43 @@ class StandaloneMidiEngine:
                     "Fantasia Bells.sf2/FantasiaBells - TIMB",
                     "Nord Red Ambient Pad.sf2/Red Ambient Pad",
                 ],
-            )[:4]
+            ),
+            "",
         )
-        self.zone_state["zone_names"] = list(
-            preset.get("zone_names", ["Zone 1", "Zone 2", "Zone 3", "Zone 4"])[:4]
+        self.zone_state["zone_names"] = self._pad_z(
+            preset.get("zone_names", ["Zone 1", "Zone 2", "Zone 3", "Zone 4"]), "Zona Livre"
         )
-        self.zone_state["zone_models"] = list(
-            preset.get("zone_models", ["Piano", "EP", "Keys", "Pad"])[:4]
+        self.zone_state["zone_models"] = self._pad_z(
+            preset.get("zone_models", ["Piano", "EP", "Keys", "Pad"]), ""
         )
-        self.zone_state["volumes"] = list(preset.get("volumes", [100, 80, 50, 80])[:4])
-        self.zone_state["mutes"] = list(preset.get("mutes", [False, False, False, False])[:4])
-        self.zone_state["solos"] = [False, False, False, False]
-        self.zone_state["rev"] = list(preset.get("rev", [60, 60, 60, 80])[:4])
-        self.zone_state["dly"] = list(preset.get("dly", [35, 35, 35, 45])[:4])
-        self.zone_state["chorus"] = list(preset.get("chorus", [0, 0, 0, 0])[:4])
-        self.zone_state["attacks"] = list(preset.get("attacks", [0, 0, 0, 0])[:4])
-        self.zone_state["releases"] = list(preset.get("releases", [64, 64, 64, 64])[:4])
-        self.zone_state["transposes"] = list(preset.get("transposes", [0, 0, 0, 0])[:4])
-        self.zone_state["key_lows"] = list(preset.get("key_lows", [21, 21, 21, 21])[:4])
-        self.zone_state["key_his"] = list(preset.get("key_his", [108, 108, 108, 108])[:4])
-        self.zone_state["pans"] = list(preset.get("pans", [64, 64, 64, 64])[:4])
-        self.zone_state["cutoffs"] = list(preset.get("cutoffs", [127, 127, 127, 127])[:4])
-        self.zone_state["resonances"] = list(preset.get("resonances", [0, 0, 0, 0])[:4])
-        self.zone_state["tones"] = list(preset.get("tones", [64, 64, 64, 64])[:4])
-        self.zone_state["eqs"] = [list(e[:5]) for e in preset.get("eqs", [[0.0] * 5 for _ in range(4)])[:4]]
-        self.zone_state["sustain_enables"] = list(preset.get("sustain_enables", [True, True, True, True])[:4])
+        self.zone_state["volumes"] = self._pad_z(preset.get("volumes", [100, 80, 50, 80]), 90)
+        self.zone_state["mutes"] = self._pad_z(preset.get("mutes", [False] * 4), False)
+        self.zone_state["solos"] = [False] * 8
+        self.zone_state["rev"] = self._pad_z(preset.get("rev", [60, 60, 60, 80]), 50)
+        self.zone_state["dly"] = self._pad_z(preset.get("dly", [20, 18, 18, 22]), 18)
+        self.zone_state["chorus"] = self._pad_z(preset.get("chorus_ccs") or preset.get("chorus"), 0)
+        self.zone_state["attacks"] = self._pad_z(preset.get("attack_ccs") or preset.get("attacks"), 64)
+        self.zone_state["releases"] = self._pad_z(preset.get("release_ccs") or preset.get("releases"), 64)
+        self.zone_state["transposes"] = self._pad_z(preset.get("transposes"), 0)
+        self.zone_state["key_lows"] = self._pad_z(preset.get("key_lows"), 21)
+        self.zone_state["key_his"] = self._pad_z(preset.get("key_his"), 108)
+        self.zone_state["pans"] = self._pad_z(preset.get("pans"), 64)
+        self.zone_state["cutoffs"] = self._pad_z(preset.get("cutoffs"), 127)
+        self.zone_state["resonances"] = self._pad_z(preset.get("resonances"), 0)
+        self.zone_state["tones"] = self._pad_z(preset.get("tones"), 64)
+        eq_raw = list(preset.get("eqs", []))
+        while len(eq_raw) < 8:
+            eq_raw.append([0.0] * 5)
+        self.zone_state["eqs"] = [list(e[:5]) if len(e) >= 5 else self._pad_z(e, 0.0, 5) for e in eq_raw[:8]]
+        self.zone_state["sustain_enables"] = self._pad_z(preset.get("sustain_enables"), True)
+        self.zone_state["channels"] = [
+            max(0, min(16, int(c))) for c in self._pad_z(preset.get("channels", [1] * 8), 1)
+        ]
+        active_z = max(4, min(self.audio.max_zones, int(preset.get("zone_count", 4) or 4)))
+        for idx in range(active_z, self.audio.max_zones):
+            if str(self.zone_state["libs"][idx] or "").strip():
+                active_z = idx + 1
+        self.zone_state["zone_count"] = active_z
 
     def select_bank_and_preset(self, bank_name: str, preset_index: int) -> dict:
         with self._lock:
@@ -1020,7 +1041,7 @@ class StandaloneMidiEngine:
         return preset
 
     def set_zone_timbre(self, zone_idx: int, lib_id: str) -> Optional[dict]:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         info = self.audio.set_zone_timbre(z, lib_id)
         if not info:
             return None
@@ -1029,14 +1050,17 @@ class StandaloneMidiEngine:
             self.zone_state["zone_names"][z] = info.get("zone_title", info["category_name"])
             self.zone_state["zone_models"][z] = info["model_name"]
             preset = self.get_current_preset()
-            if "libs" in preset and z < len(preset["libs"]):
-                preset["libs"][z] = info["lib_id"]
-            if "zone_names" in preset and z < len(preset["zone_names"]):
-                preset["zone_names"][z] = info.get("zone_title", info["category_name"])
-            if "zone_models" in preset and z < len(preset["zone_models"]):
-                preset["zone_models"][z] = info["model_name"]
+            preset["libs"] = self._pad_z(preset.get("libs"), "")
+            preset["zone_names"] = self._pad_z(preset.get("zone_names"), "Zona Livre")
+            preset["zone_models"] = self._pad_z(preset.get("zone_models"), "")
+            preset["libs"][z] = info["lib_id"]
+            preset["zone_names"][z] = info.get("zone_title", info["category_name"])
+            preset["zone_models"][z] = info["model_name"]
+            zc = int(self.zone_state.get("zone_count", 4))
             active_models = [
-                m for m, mu in zip(self.zone_state["zone_models"], self.zone_state["mutes"]) if not mu
+                m
+                for m, mu in zip(self.zone_state["zone_models"][:zc], self.zone_state["mutes"][:zc])
+                if m and not mu
             ]
             if active_models:
                 preset["tag"] = " + ".join(active_models[:3])
@@ -1046,6 +1070,44 @@ class StandaloneMidiEngine:
             "zone_title": info.get("zone_title", info["category_name"]),
             "model_name": info["model_name"],
             "tag": preset.get("tag", ""),
+        }
+
+    def set_zone_channel(self, zone_idx: int, channel: int) -> dict:
+        z = max(0, min(7, int(zone_idx)))
+        ch = max(0, min(16, int(channel)))
+        with self._lock:
+            self.zone_state["channels"][z] = ch
+            preset = self.get_current_preset()
+            preset["channels"] = self._pad_z(preset.get("channels"), 1)
+            preset["channels"][z] = ch
+        self.audio.set_zone_channel(z, ch)
+        return {"zone_idx": z, "channel": ch}
+
+    def set_active_zone_count(self, count: int) -> dict:
+        with self._lock:
+            cnt = max(4, min(self.audio.max_zones, int(count)))
+            self.zone_state["zone_count"] = cnt
+            self.audio.active_zones = cnt
+            preset = self.get_current_preset()
+            preset["zone_count"] = cnt
+            for z in range(8):
+                has_lib = bool(str(self.zone_state["libs"][z] or "").strip())
+                self.audio.set_zone_enabled(z, (z < cnt) and has_lib)
+        return {
+            "active_zones": cnt,
+            "max_zones": self.audio.max_zones,
+        }
+
+    def set_max_zones_setting(self, max_zones: int) -> dict:
+        mz = self.audio.set_max_zones(max_zones)
+        with self._lock:
+            if int(self.zone_state.get("zone_count", 4)) > mz:
+                self.zone_state["zone_count"] = mz
+                preset = self.get_current_preset()
+                preset["zone_count"] = mz
+        return {
+            "max_zones": mz,
+            "active_zones": int(self.zone_state.get("zone_count", 4)),
         }
 
     def set_zone_params(
@@ -1060,7 +1122,7 @@ class StandaloneMidiEngine:
         tone: int = 64,
         sustain_enable: bool = True,
     ) -> dict:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         semi = max(-24, min(24, int(semitones)))
         kl = max(0, min(127, int(key_low)))
         kh = max(kl, min(127, int(key_hi)))
@@ -1091,8 +1153,8 @@ class StandaloneMidiEngine:
                 ("tones", 64),
                 ("sustain_enables", True),
             ):
-                if field not in preset or len(preset[field]) < 4:
-                    preset[field] = [default_val] * 4
+                if field not in preset or len(preset[field]) < 8:
+                    preset[field] = self._pad_z(preset.get(field), default_val)
             preset["transposes"][z] = semi
             preset["key_lows"][z] = kl
             preset["key_his"][z] = kh
@@ -1122,7 +1184,7 @@ class StandaloneMidiEngine:
         with self._lock:
             self.audio.global_transpose = gt
             self.audio._save_audio_config()
-            for z in range(4):
+            for z in range(8):
                 self.audio.set_zone_params(
                     z,
                     self.zone_state["transposes"][z],
@@ -1144,7 +1206,7 @@ class StandaloneMidiEngine:
         high_mid_db: float,
         high_db: float,
     ) -> List[float]:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         bands = [
             max(-12.0, min(12.0, round(float(v), 1)))
             for v in (low_db, low_mid_db, mid_db, high_mid_db, high_db)
@@ -1152,8 +1214,10 @@ class StandaloneMidiEngine:
         with self._lock:
             self.zone_state["eqs"][z] = bands
             preset = self.get_current_preset()
-            if "eqs" not in preset or len(preset["eqs"]) < 4:
-                preset["eqs"] = [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(4)]
+            eq_raw = list(preset.get("eqs", []))
+            while len(eq_raw) < 8:
+                eq_raw.append([0.0, 0.0, 0.0, 0.0, 0.0])
+            preset["eqs"] = eq_raw[:8]
             preset["eqs"][z] = list(bands)
         self.audio.set_zone_eq(z, bands[0], bands[1], bands[2], bands[3], bands[4])
         return bands
@@ -1167,69 +1231,69 @@ class StandaloneMidiEngine:
         return bpm_i
 
     def set_zone_volume(self, zone_idx: int, value: int) -> None:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         val = max(0, min(127, int(value)))
         with self._lock:
             self.zone_state["volumes"][z] = val
             preset = self.get_current_preset()
-            if "volumes" in preset and z < len(preset["volumes"]):
-                preset["volumes"][z] = val
+            preset["volumes"] = self._pad_z(preset.get("volumes"), 90)
+            preset["volumes"][z] = val
         self.audio.set_zone_volume(z, val)
 
     def set_zone_mute(self, zone_idx: int, muted: bool) -> None:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         m = bool(muted)
         with self._lock:
             self.zone_state["mutes"][z] = m
             preset = self.get_current_preset()
-            if "mutes" in preset and z < len(preset["mutes"]):
-                preset["mutes"][z] = m
+            preset["mutes"] = self._pad_z(preset.get("mutes"), False)
+            preset["mutes"][z] = m
         self.audio.set_zone_mute(z, m)
 
     def set_zone_solo(self, zone_idx: int, soloed: bool) -> None:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         s = bool(soloed)
         with self._lock:
             self.zone_state["solos"][z] = s
         self.audio.set_zone_solo(z, s)
 
     def set_zone_fx(self, zone_idx: int, fx_type: str, value: int) -> None:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         val = max(0, min(127, int(value)))
         with self._lock:
             preset = self.get_current_preset()
             if fx_type == "rev":
                 self.zone_state["rev"][z] = val
-                if "rev" in preset and z < len(preset["rev"]):
-                    preset["rev"][z] = val
+                preset["rev"] = self._pad_z(preset.get("rev"), 50)
+                preset["rev"][z] = val
             elif fx_type == "dly":
                 self.zone_state["dly"][z] = val
-                if "dly" in preset and z < len(preset["dly"]):
-                    preset["dly"][z] = val
+                preset["dly"] = self._pad_z(preset.get("dly"), 18)
+                preset["dly"][z] = val
             elif fx_type == "chorus":
                 self.zone_state["chorus"][z] = val
-                if "chorus" not in preset or len(preset["chorus"]) < 4:
-                    preset["chorus"] = [0, 0, 0, 0]
+                preset["chorus"] = self._pad_z(preset.get("chorus") or preset.get("chorus_ccs"), 0)
                 preset["chorus"][z] = val
+                preset["chorus_ccs"] = list(preset["chorus"])
         self.audio.set_zone_fx(z, fx_type, val)
 
     def set_zone_chorus(self, zone_idx: int, value: int) -> None:
         self.set_zone_fx(zone_idx, "chorus", value)
 
     def set_zone_envelope(self, zone_idx: int, attack: int, release: int) -> None:
-        z = max(0, min(3, int(zone_idx)))
+        z = max(0, min(7, int(zone_idx)))
         atk = max(0, min(127, int(attack)))
         rel = max(0, min(127, int(release)))
         with self._lock:
             self.zone_state["attacks"][z] = atk
             self.zone_state["releases"][z] = rel
             preset = self.get_current_preset()
-            if "attacks" not in preset or len(preset["attacks"]) < 4:
-                preset["attacks"] = [0, 0, 0, 0]
-            if "releases" not in preset or len(preset["releases"]) < 4:
-                preset["releases"] = [64, 64, 64, 64]
+            preset["attacks"] = self._pad_z(preset.get("attacks") or preset.get("attack_ccs"), 64)
+            preset["releases"] = self._pad_z(preset.get("releases") or preset.get("release_ccs"), 64)
             preset["attacks"][z] = atk
+            preset["attack_ccs"] = list(preset["attacks"])
             preset["releases"][z] = rel
+            preset["release_ccs"] = list(preset["releases"])
         self.audio.set_zone_envelope(z, atk, rel)
 
     def import_custom_soundfont(self, src_path: str) -> dict:
@@ -1267,11 +1331,19 @@ class StandaloneMidiEngine:
                 "resonances",
                 "tones",
                 "sustain_enables",
+                "channels",
             ):
                 preset[k] = list(self.zone_state[k])
+            preset["zone_count"] = int(self.zone_state.get("zone_count", 4))
             preset["eqs"] = [list(e) for e in self.zone_state["eqs"]]
+            preset["chorus_ccs"] = list(self.zone_state["chorus"])
+            preset["attack_ccs"] = list(self.zone_state["attacks"])
+            preset["release_ccs"] = list(self.zone_state["releases"])
+            zc = int(self.zone_state.get("zone_count", 4))
             active_models = [
-                m for m, mu in zip(self.zone_state["zone_models"], self.zone_state["mutes"]) if not mu
+                m
+                for m, mu in zip(self.zone_state["zone_models"][:zc], self.zone_state["mutes"][:zc])
+                if m and not mu
             ]
             if active_models:
                 preset["tag"] = " + ".join(active_models[:3])
@@ -1308,9 +1380,14 @@ class StandaloneMidiEngine:
                 "resonances",
                 "tones",
                 "sustain_enables",
+                "channels",
             ):
                 base[k] = list(self.zone_state[k])
+            base["zone_count"] = int(self.zone_state.get("zone_count", 4))
             base["eqs"] = [list(e) for e in self.zone_state["eqs"]]
+            base["chorus_ccs"] = list(self.zone_state["chorus"])
+            base["attack_ccs"] = list(self.zone_state["attacks"])
+            base["release_ccs"] = list(self.zone_state["releases"])
             plist.append(base)
             self.current_bank_name = target_bank
             self.current_preset_index = new_idx
@@ -1321,30 +1398,31 @@ class StandaloneMidiEngine:
     # Direct Note / Performance Triggering & Master Controls
     # -------------------------------------------------------------------------
     def send_note_on(self, note: int, velocity: int = 100, channel: int = 1) -> None:
-        self.audio.note_on(int(note), int(velocity))
+        self.audio.note_on(int(note), int(velocity), channel=int(channel))
 
     def send_note_off(self, note: int, channel: int = 1) -> None:
-        self.audio.note_off(int(note))
+        self.audio.note_off(int(note), channel=int(channel))
 
     def send_raw_midi(self, message: List[int]) -> None:
         if not message:
             return
         status = message[0]
         cmd = status & 0xF0
+        ch = (status & 0x0F) + 1
         d1 = message[1] if len(message) > 1 else 0
         d2 = message[2] if len(message) > 2 else 0
         if cmd == 0x90:
             if d2 > 0:
-                self.audio.note_on(d1, d2)
+                self.audio.note_on(d1, d2, channel=ch)
             else:
-                self.audio.note_off(d1)
+                self.audio.note_off(d1, channel=ch)
         elif cmd == 0x80:
-            self.audio.note_off(d1)
+            self.audio.note_off(d1, channel=ch)
         elif cmd == 0xB0 and d1 in (1, 11, 64, 66, 67, 74):
-            self.audio.send_performance_cc(d1, d2)
+            self.audio.send_performance_cc(d1, d2, channel=ch)
         elif cmd == 0xE0:
             bend = (d2 << 7) | d1
-            self.audio.pitch_bend(bend)
+            self.audio.pitch_bend(bend, channel=ch)
         try:
             self.virtual_out.send_message(message)
         except Exception:
@@ -1384,8 +1462,6 @@ class StandaloneMidiEngine:
         return -1
 
     def _is_mapped_trigger_note(self, note: int, channel: int) -> bool:
-        if channel == 10:
-            return True
         with self._lock:
             for entry in self.mappings.values():
                 if not isinstance(entry, dict):
@@ -1432,25 +1508,30 @@ class StandaloneMidiEngine:
                 self.audio.trigger_drum_pad(d_idx, d2)
                 dispatched_drum = d_idx
 
-        if channel != 10:
+        any_ch10_synth = any(
+            int(c) == 10
+            for idx, c in enumerate(self.zone_state.get("channels", []))
+            if idx < int(self.zone_state.get("zone_count", 4))
+        )
+        if channel != 10 or any_ch10_synth:
             if cmd == 0x90:
                 if dispatched_drum < 0 and not self._is_mapped_trigger_note(d1, channel):
                     if d2 > 0:
-                        self.audio.note_on(d1, d2)
+                        self.audio.note_on(d1, d2, channel=channel)
                     else:
-                        self.audio.note_off(d1)
+                        self.audio.note_off(d1, channel=channel)
             elif cmd == 0x80:
-                if not self._is_mapped_trigger_note(d1, channel):
-                    self.audio.note_off(d1)
+                if dispatched_drum < 0 and not self._is_mapped_trigger_note(d1, channel):
+                    self.audio.note_off(d1, channel=channel)
             elif cmd == 0xE0:
                 bend = (d2 << 7) | d1
-                self.audio.pitch_bend(bend)
+                self.audio.pitch_bend(bend, channel=channel)
             elif cmd == 0xB0 and d1 in (1, 11, 64, 66, 67):
-                self.audio.send_performance_cc(d1, d2)
+                self.audio.send_performance_cc(d1, d2, channel=channel)
             elif cmd == 0xB0 and d1 == 121:
-                self.audio.send_performance_cc(11, 127)
-                self.audio.send_performance_cc(64, 0)
-                self.audio.send_performance_cc(1, 0)
+                self.audio.send_performance_cc(11, 127, channel=channel)
+                self.audio.send_performance_cc(64, 0, channel=channel)
+                self.audio.send_performance_cc(1, 0, channel=channel)
 
         msg_type = "other"
         if cmd == 0xB0:

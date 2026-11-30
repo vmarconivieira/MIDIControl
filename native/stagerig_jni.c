@@ -44,8 +44,17 @@ extern void stagerig_note_on(StageRigDSP *dsp, int note, int velocity);
 extern void stagerig_note_off(StageRigDSP *dsp, int note);
 extern void stagerig_send_performance_cc(StageRigDSP *dsp, int cc_num, int val);
 extern void stagerig_pitch_bend(StageRigDSP *dsp, int bend_val);
+extern void stagerig_note_on_ch(StageRigDSP *dsp, int ch, int note, int velocity);
+extern void stagerig_note_off_ch(StageRigDSP *dsp, int ch, int note);
+extern void stagerig_send_performance_cc_ch(StageRigDSP *dsp, int ch, int cc_num, int val);
+extern void stagerig_pitch_bend_ch(StageRigDSP *dsp, int ch, int bend_val);
+extern void stagerig_set_zone_channel(StageRigDSP *dsp, int zone_idx, int channel);
+extern void stagerig_set_zone_enabled(StageRigDSP *dsp, int zone_idx, int enabled);
 extern void stagerig_panic(StageRigDSP *dsp);
 extern void stagerig_get_telemetry_v2(StageRigDSP *dsp, float *out_zone_peaks, float *out_pad_peaks,
+                                      float *out_drum_peaks, float *out_synth_master_peak,
+                                      float *out_pad_master_peak, float *out_master_peak, int *out_voices);
+extern void stagerig_get_telemetry_v3(StageRigDSP *dsp, float *out_zone_peaks, int zone_cap, float *out_pad_peaks,
                                       float *out_drum_peaks, float *out_synth_master_peak,
                                       float *out_pad_master_peak, float *out_master_peak, int *out_voices);
 
@@ -215,12 +224,30 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSendPerformanceCc(
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePitchBend(JNIEnv *env, jclass c, jlong p, jint bend) {
     (void)env; (void)c; stagerig_pitch_bend(DSP(p), bend);
 }
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeNoteOnCh(JNIEnv *env, jclass c, jlong p, jint ch, jint note, jint vel) {
+    (void)env; (void)c; stagerig_note_on_ch(DSP(p), ch, note, vel);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeNoteOffCh(JNIEnv *env, jclass c, jlong p, jint ch, jint note) {
+    (void)env; (void)c; stagerig_note_off_ch(DSP(p), ch, note);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSendPerformanceCcCh(JNIEnv *env, jclass c, jlong p, jint ch, jint cc, jint v) {
+    (void)env; (void)c; stagerig_send_performance_cc_ch(DSP(p), ch, cc, v);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePitchBendCh(JNIEnv *env, jclass c, jlong p, jint ch, jint bend) {
+    (void)env; (void)c; stagerig_pitch_bend_ch(DSP(p), ch, bend);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneChannel(JNIEnv *env, jclass c, jlong p, jint z, jint ch) {
+    (void)env; (void)c; stagerig_set_zone_channel(DSP(p), z, ch);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneEnabled(JNIEnv *env, jclass c, jlong p, jint z, jint en) {
+    (void)env; (void)c; stagerig_set_zone_enabled(DSP(p), z, en);
+}
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePanic(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_panic(DSP(p));
 }
 
 /*
- * nativeGetTelemetry(ptr, zone[4], pad[5], drum[4], misc[6])
+ * nativeGetTelemetry(ptr, zone[4 or 8], pad[5], drum[4], misc[6])
  * misc = { synthMasterPeak, padMasterPeak, masterPeak, activeVoices, streamActive(0/1), xrunCount }
  */
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetTelemetry(JNIEnv *env, jclass c, jlong p,
@@ -229,16 +256,19 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetTelemetry(JNIEn
     (void)c;
     StageRigDSP *dsp = DSP(p);
     if (!dsp) return;
-    float zp[4] = {0}, pp[5] = {0}, dp[4] = {0};
+    float zp[8] = {0}, pp[5] = {0}, dp[4] = {0};
+    int zcap = zone ? (int)(*env)->GetArrayLength(env, zone) : 0;
+    if (zcap < 0) zcap = 0;
+    if (zcap > 8) zcap = 8;
     float smp = 0.0f, pmp = 0.0f, mp = 0.0f;
     int voices = 0;
-    stagerig_get_telemetry_v2(dsp, zp, pp, dp, &smp, &pmp, &mp, &voices);
+    stagerig_get_telemetry_v3(dsp, zp, zcap > 0 ? zcap : 4, pp, dp, &smp, &pmp, &mp, &voices);
 
     int active = 0, aborted = 0;
     uint64_t cbs = 0, xr = 0, ago = 0;
     stagerig_get_stream_stats(dsp, &active, &aborted, &cbs, &xr, &ago);
 
-    if (zone) (*env)->SetFloatArrayRegion(env, zone, 0, 4, zp);
+    if (zone && zcap > 0) (*env)->SetFloatArrayRegion(env, zone, 0, zcap, zp);
     if (pad) (*env)->SetFloatArrayRegion(env, pad, 0, 5, pp);
     if (drum) (*env)->SetFloatArrayRegion(env, drum, 0, 4, dp);
     if (misc) {

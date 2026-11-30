@@ -139,9 +139,45 @@ jobs:
             dist/P61x_Console_Windows_*.zip
           retention-days: 30
 
+  build-macos:
+    name: Build macOS DMG & ZIP
+    needs: soundpacks
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read Version Metadata
+        id: meta
+        run: |
+          python3 - << 'PY' >> "$GITHUB_OUTPUT"
+          import json
+          with open("version.json", "r", encoding="utf-8") as f:
+              d = json.load(f)
+          print(f"version_name={d['versionName']}")
+          PY
+
+      - name: Install FluidSynth, PortAudio & dylibbundler
+        run: |
+          brew install pkg-config fluid-synth portaudio libsndfile dylibbundler
+
+      - name: Build macOS App, DMG & ZIP
+        run: |
+          chmod +x scripts/build_macos.sh
+          ./scripts/build_macos.sh
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: P61x-Console-macOS-v${{ steps.meta.outputs.version_name }}
+          path: |
+            dist/P61x_Console_macOS_*.dmg
+            dist/P61x_Console_macOS_*.zip
+          retention-days: 30
+
   publish-release:
     name: Publish GitHub Release
-    needs: [build-apk, build-windows]
+    needs: [build-apk, build-windows, build-macos]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
     runs-on: ubuntu-latest
     permissions:
@@ -174,6 +210,12 @@ jobs:
           name: P61x-Console-Windows-v${{ steps.meta.outputs.version_name }}
           path: dist
 
+      - name: Download macOS Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: P61x-Console-macOS-v${{ steps.meta.outputs.version_name }}
+          path: dist
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -184,4 +226,6 @@ jobs:
             dist/P61x_Console_*.apk
             dist/P61x_Console_Setup_*.exe
             dist/P61x_Console_Windows_*.zip
+            dist/P61x_Console_macOS_*.dmg
+            dist/P61x_Console_macOS_*.zip
           make_latest: true

@@ -23,14 +23,14 @@ public final class P61xAudioHelper {
 
     // Non-destructive Global Transpose state (-12 .. +12 semitones)
     private static final Object TR_LOCK = new Object();
-    private static final int[] BASE_TRANSPOSE = new int[] { 0, 0, 0, 0 };
-    private static final int[] BASE_KEY_LOW = new int[] { 21, 21, 21, 21 };
-    private static final int[] BASE_KEY_HIGH = new int[] { 108, 108, 108, 108 };
-    private static final int[] BASE_VEL_LOW = new int[] { 0, 0, 0, 0 };
-    private static final int[] BASE_VEL_HIGH = new int[] { 127, 127, 127, 127 };
-    private static final int[] BASE_SUSTAIN = new int[] { 1, 1, 1, 1 };
-    private static final int[] BASE_ENABLED = new int[] { 1, 1, 1, 1 };
-    private static final boolean[] ZONE_SEEN = new boolean[] { false, false, false, false };
+    private static final int[] BASE_TRANSPOSE = new int[] { 0, 0, 0, 0, 0, 0, 0, 0 };
+    private static final int[] BASE_KEY_LOW = new int[] { 21, 21, 21, 21, 21, 21, 21, 21 };
+    private static final int[] BASE_KEY_HIGH = new int[] { 108, 108, 108, 108, 108, 108, 108, 108 };
+    private static final int[] BASE_VEL_LOW = new int[] { 0, 0, 0, 0, 0, 0, 0, 0 };
+    private static final int[] BASE_VEL_HIGH = new int[] { 127, 127, 127, 127, 127, 127, 127, 127 };
+    private static final int[] BASE_SUSTAIN = new int[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+    private static final int[] BASE_ENABLED = new int[] { 1, 1, 1, 1, 0, 0, 0, 0 };
+    private static final boolean[] ZONE_SEEN = new boolean[] { false, false, false, false, false, false, false, false };
     private static volatile long cachedDspPtr = 0L;
     private static volatile int globalTranspose = 0;
 
@@ -52,7 +52,7 @@ public final class P61xAudioHelper {
             long ptr, int zone, int zoneTranspose, int keyLow, int keyHigh,
             int velLow, int velHigh, int sustain, int enabled) {
         int eff = zoneTranspose;
-        if (zone >= 0 && zone < 4) {
+        if (zone >= 0 && zone < P61xZoneManager.MAX_ZONES) {
             synchronized (TR_LOCK) {
                 cachedDspPtr = ptr;
                 BASE_TRANSPOSE[zone] = zoneTranspose;
@@ -74,32 +74,33 @@ public final class P61xAudioHelper {
     public static int setGlobalTranspose(int semitones) {
         int clamped = clamp(semitones, -12, 12);
         long ptr;
-        int[] tr = new int[4];
-        int[] kl = new int[4];
-        int[] kh = new int[4];
-        int[] vl = new int[4];
-        int[] vh = new int[4];
-        int[] sus = new int[4];
-        int[] en = new int[4];
-        boolean[] seen = new boolean[4];
+        int n = P61xZoneManager.MAX_ZONES;
+        int[] tr = new int[n];
+        int[] kl = new int[n];
+        int[] kh = new int[n];
+        int[] vl = new int[n];
+        int[] vh = new int[n];
+        int[] sus = new int[n];
+        int[] en = new int[n];
+        boolean[] seen = new boolean[n];
 
         synchronized (TR_LOCK) {
             globalTranspose = clamped;
             ptr = cachedDspPtr;
-            for (int z = 0; z < 4; z++) {
+            for (int z = 0; z < n; z++) {
                 tr[z] = clamp(BASE_TRANSPOSE[z] + clamped, -36, 36);
                 kl[z] = BASE_KEY_LOW[z];
                 kh[z] = BASE_KEY_HIGH[z];
                 vl[z] = BASE_VEL_LOW[z];
                 vh[z] = BASE_VEL_HIGH[z];
                 sus[z] = BASE_SUSTAIN[z];
-                en[z] = BASE_ENABLED[z];
+                en[z] = P61xZoneManager.isZoneEnabledEffective(z) ? 1 : BASE_ENABLED[z];
                 seen[z] = ZONE_SEEN[z];
             }
         }
 
         if (ptr != 0L) {
-            for (int z = 0; z < 4; z++) {
+            for (int z = 0; z < n; z++) {
                 if (seen[z]) {
                     try {
                         NativeDsp.nativeSetZoneParams(ptr, z, tr[z], kl[z], kh[z], vl[z], vh[z], sus[z], en[z]);

@@ -29,9 +29,17 @@ def main():
     expected_code = str(ver["versionCode"])
     expected_name = str(ver["versionName"])
 
-    aapt2 = os.path.join(bt, "aapt2")
-    zipalign = os.path.join(bt, "zipalign")
-    apksigner = os.path.join(bt, "apksigner")
+    def _bt_tool(name):
+        if os.name == "nt":
+            for ext in (".exe", ".bat", ".cmd"):
+                cand = os.path.join(bt, name + ext)
+                if os.path.isfile(cand):
+                    return cand
+        return os.path.join(bt, name)
+
+    aapt2 = _bt_tool("aapt2")
+    zipalign = _bt_tool("zipalign")
+    apksigner = _bt_tool("apksigner")
 
     # 1. ZIP CRC & structure
     with zipfile.ZipFile(apk_path, "r") as zf:
@@ -85,10 +93,13 @@ def main():
         assert 'id="btnPadsModeFaders"' in html, "Missing Pads FADERS toggle"
         assert 'id="btnExportCtrlProfile"' in html, "Missing #btnExportCtrlProfile"
         assert 'id="btnImportCtrlProfile"' in html, "Missing #btnImportCtrlProfile"
+        assert 'id="btnAddZone"' in html, "Missing #btnAddZone"
+        assert 'id="zoneChannelSelect"' in html, "Missing #zoneChannelSelect"
+        assert 'id="maxZonesSelect"' in html, "Missing #maxZonesSelect"
         for bad in ("\U0001F3B5", "\U0001F3B9", "STAGE RIG WORKSTATION", "Arraste no knob ou na barra", "SHIMMER PAD"):
             assert bad not in html, f"Removed UI text/emoji still present: {bad!r}"
         ui_map_def = json.loads(zf.read("assets/config_defaults/ui_mappings.json").decode("utf-8"))
-        assert len(ui_map_def) == 21 and "vol_master_pad" in ui_map_def, f"Unexpected default ui_mappings count: {len(ui_map_def)}"
+        assert len(ui_map_def) == 0, f"Expected 0 default MIDI mappings, got {len(ui_map_def)}"
         origin_prof = json.loads(zf.read("assets/config_defaults/controller_profiles/Origin_62_P61x_AMW.json").decode("utf-8"))
         assert "vol_master_pad" in origin_prof.get("ui_mappings", {}), "Origin_62_P61x_AMW missing vol_master_pad"
         assert len(origin_prof.get("ui_mappings", {})) == 21, f"Origin_62_P61x_AMW should have 21 mappings"

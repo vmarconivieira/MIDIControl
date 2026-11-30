@@ -37,6 +37,103 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#define __ATOMIC_RELAXED 0
+#define __ATOMIC_ACQUIRE 2
+#define __ATOMIC_RELEASE 3
+#define __ATOMIC_ACQ_REL 4
+
+static inline int rig_atomic_load_i(const volatile int *p) {
+    _ReadWriteBarrier();
+    int v = *p;
+    _ReadWriteBarrier();
+    return v;
+}
+static inline uint32_t rig_atomic_load_u32(const volatile uint32_t *p) {
+    _ReadWriteBarrier();
+    uint32_t v = *p;
+    _ReadWriteBarrier();
+    return v;
+}
+static inline uint64_t rig_atomic_load_u64(const volatile uint64_t *p) {
+    _ReadWriteBarrier();
+    uint64_t v = *p;
+    _ReadWriteBarrier();
+    return v;
+}
+static inline float *rig_atomic_load_ptr(float * const volatile *p) {
+    _ReadWriteBarrier();
+    float *v = *p;
+    _ReadWriteBarrier();
+    return v;
+}
+static inline void rig_atomic_store_i(volatile int *p, int v) {
+    _ReadWriteBarrier();
+    *p = v;
+    _ReadWriteBarrier();
+}
+static inline void rig_atomic_store_u32(volatile uint32_t *p, uint32_t v) {
+    _ReadWriteBarrier();
+    *p = v;
+    _ReadWriteBarrier();
+}
+static inline void rig_atomic_store_u64(volatile uint64_t *p, uint64_t v) {
+    _ReadWriteBarrier();
+    *p = v;
+    _ReadWriteBarrier();
+}
+static inline int rig_cas_u32(volatile uint32_t *p, uint32_t *exp, uint32_t des) {
+    long oldv = (long)(*exp);
+    long prev = _InterlockedCompareExchange((volatile long *)p, (long)des, oldv);
+    if (prev == oldv) return 1;
+    *exp = (uint32_t)prev;
+    return 0;
+}
+static inline int rig_cas_ptr(float * volatile *p, float **exp, float *des) {
+    void *oldv = (void *)(*exp);
+    void *prev = _InterlockedCompareExchangePointer((void * volatile *)p, (void *)des, oldv);
+    if (prev == oldv) return 1;
+    *exp = (float *)prev;
+    return 0;
+}
+static inline void rig_atomic_max_u32(uint32_t *bits_ptr, float val) {
+    uint32_t expected = rig_atomic_load_u32((const volatile uint32_t *)bits_ptr);
+    for (;;) {
+        float cur;
+        memcpy(&cur, &expected, sizeof(cur));
+        if (val <= cur) return;
+        uint32_t desired;
+        memcpy(&desired, &val, sizeof(desired));
+        if (rig_cas_u32((volatile uint32_t *)bits_ptr, &expected, desired)) return;
+    }
+}
+#define __atomic_load_n(p, m) _Generic((p), \
+    int *: rig_atomic_load_i((const volatile int *)(p)), \
+    volatile int *: rig_atomic_load_i((const volatile int *)(p)), \
+    uint32_t *: rig_atomic_load_u32((const volatile uint32_t *)(p)), \
+    volatile uint32_t *: rig_atomic_load_u32((const volatile uint32_t *)(p)), \
+    uint64_t *: rig_atomic_load_u64((const volatile uint64_t *)(p)), \
+    volatile LONG *: (LONG)rig_atomic_load_i((const volatile int *)(p)), \
+    float **: rig_atomic_load_ptr((float * const volatile *)(p)))
+#define __atomic_store_n(p, v, m) _Generic((p), \
+    int *: rig_atomic_store_i((volatile int *)(p), (int)(v)), \
+    volatile int *: rig_atomic_store_i((volatile int *)(p), (int)(v)), \
+    uint32_t *: rig_atomic_store_u32((volatile uint32_t *)(p), (uint32_t)(v)), \
+    volatile uint32_t *: rig_atomic_store_u32((volatile uint32_t *)(p), (uint32_t)(v)), \
+    uint64_t *: rig_atomic_store_u64((volatile uint64_t *)(p), (uint64_t)(v)), \
+    volatile LONG *: InterlockedExchange((volatile LONG *)(p), (LONG)(v)))
+#define __atomic_exchange_n(p, v, m) ((int)_InterlockedExchange((volatile long *)(p), (long)(v)))
+#define __atomic_add_fetch(p, v, m) ((uint64_t)(_InterlockedExchangeAdd64((volatile LONGLONG *)(p), (LONGLONG)(v)) + (LONGLONG)(v)))
+#define STAGERIG_CAS_PTR(p, exp, des) rig_cas_ptr((p), (exp), (des))
+#define STAGERIG_CAS_U32(p, exp, des) rig_cas_u32((p), (exp), (des))
+#define roundf(x) ((float)floor((double)(x) + ((x) >= 0.0f ? 0.5 : -0.5)))
+#define fmaxf(a, b) (((a) > (b)) ? (a) : (b))
+#define fminf(a, b) (((a) < (b)) ? (a) : (b))
+#else
+#define STAGERIG_CAS_PTR(p, exp, des) __atomic_compare_exchange_n((p), (exp), (des), 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)
+#define STAGERIG_CAS_U32(p, exp, des) __atomic_compare_exchange_n((p), (exp), (des), 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)
+#endif
 #define DSP_EXPORT __declspec(dllexport)
 
 /* Minimal self-contained FluidSynth & PortAudio ABI declarations for MinGW-w64 direct DLL linking */
@@ -85,6 +182,16 @@ typedef void PaStream;
 #define paOutputUnderflow ((PaStreamCallbackFlags)0x00000004)
 #define paOutputOverflow ((PaStreamCallbackFlags)0x00000008)
 #define paContinue (0)
+#define paWASAPI (13)
+
+typedef struct PaHostApiInfo {
+    int structVersion;
+    int type;
+    const char *name;
+    int deviceCount;
+    PaDeviceIndex defaultInputDevice;
+    PaDeviceIndex defaultOutputDevice;
+} PaHostApiInfo;
 
 typedef struct PaDeviceInfo {
     int structVersion;
@@ -134,6 +241,9 @@ PaError Pa_Initialize(void);
 PaError Pa_Terminate(void);
 PaDeviceIndex Pa_GetDeviceCount(void);
 PaDeviceIndex Pa_GetDefaultOutputDevice(void);
+PaHostApiIndex Pa_HostApiTypeIdToHostApiIndex(int type);
+const PaHostApiInfo *Pa_GetHostApiInfo(PaHostApiIndex hostApi);
+PaError Pa_IsFormatSupported(const PaStreamParameters *inputParameters, const PaStreamParameters *outputParameters, double sampleRate);
 const PaDeviceInfo *Pa_GetDeviceInfo(PaDeviceIndex device);
 PaError Pa_OpenStream(
     PaStream **stream,
@@ -260,7 +370,8 @@ static inline uint64_t mono_ns_now(void) {
 #define M_PI 3.14159265358979323846
 #endif
 
-#define NUM_ZONES 4
+#define NUM_ZONES 8
+#define NUM_ZONES_LEGACY 4
 #define NUM_EQ_BANDS 5
 #define NUM_PAD_LAYERS 5
 #define NUM_DRUM_PADS 4
@@ -349,6 +460,7 @@ typedef struct {
     int vel_hi;         /* 0..127 */
     int sustain_enable; /* 0 or 1 */
     int expr_enable;    /* 0 or 1 */
+    int midi_channel;   /* 0 = Omni, 1..16 = MIDI Channel (default 1) */
 
     int sfid;
     int bank;
@@ -509,13 +621,18 @@ static inline float u2f(uint32_t u) {
     return f;
 }
 
+#if defined(__ANDROID__) || !defined(_WIN32)
+#define STAGERIG_CAS_PTR(p, exp, des) __atomic_compare_exchange_n((p), (exp), (des), 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)
+#define STAGERIG_CAS_U32(p, exp, des) __atomic_compare_exchange_n((p), (exp), (des), 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)
+#endif
+
 static void atomic_max_float_bits(uint32_t *bits_ptr, float val) {
     uint32_t expected = __atomic_load_n(bits_ptr, __ATOMIC_RELAXED);
     for (;;) {
         float cur = u2f(expected);
         if (val <= cur) return;
         uint32_t desired = f2u(val);
-        if (__atomic_compare_exchange_n(bits_ptr, &expected, desired, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)) {
+        if (STAGERIG_CAS_U32(bits_ptr, &expected, desired)) {
             return;
         }
     }
@@ -829,6 +946,12 @@ static void flush_zone_notes_on_rt(StageRigDSP *dsp, int z) {
     }
 }
 
+static inline int zone_matches_channel(ZoneState *zs, int in_ch) {
+    if (!__atomic_load_n(&zs->enabled, __ATOMIC_ACQUIRE)) return 0;
+    int zch = __atomic_load_n(&zs->midi_channel, __ATOMIC_ACQUIRE);
+    return (in_ch <= 0 || zch <= 0 || zch == in_ch);
+}
+
 static void drain_event_ring(StageRigDSP *dsp) {
     uint32_t head = __atomic_load_n(&dsp->event_head, __ATOMIC_ACQUIRE);
     uint32_t tail = dsp->event_tail;
@@ -840,9 +963,12 @@ static void drain_event_ring(StageRigDSP *dsp) {
             case EVT_NOTE_ON: {
                 int note = e.data1;
                 int velocity = e.data2;
+                int in_ch = (int)e.ch;
                 if (note < 0 || note > 127) break;
                 if (velocity <= 0) {
                     for (int z = 0; z < NUM_ZONES; z++) {
+                        int zch = __atomic_load_n(&dsp->zones[z].midi_channel, __ATOMIC_ACQUIRE);
+                        if (in_ch > 0 && zch > 0 && zch != in_ch) continue;
                         int8_t played = dsp->zones[z].active_notes[note];
                         if (played >= 0) {
                             fluid_synth_noteoff(dsp->synth, z, played);
@@ -856,6 +982,7 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     ZoneState *zs = &dsp->zones[z];
                     int sfid = __atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE);
                     if (sfid <= 0) continue;
+                    if (!zone_matches_channel(zs, in_ch)) continue;
                     int kl = __atomic_load_n(&zs->key_low, __ATOMIC_ACQUIRE);
                     int kh = __atomic_load_n(&zs->key_hi, __ATOMIC_ACQUIRE);
                     int vl = __atomic_load_n(&zs->vel_low, __ATOMIC_ACQUIRE);
@@ -878,14 +1005,18 @@ static void drain_event_ring(StageRigDSP *dsp) {
             }
             case EVT_NOTE_OFF: {
                 int note = e.data1;
+                int in_ch = (int)e.ch;
                 if (note < 0 || note > 127) break;
                 for (int z = 0; z < NUM_ZONES; z++) {
                     ZoneState *zs = &dsp->zones[z];
+                    int zch = __atomic_load_n(&zs->midi_channel, __ATOMIC_ACQUIRE);
+                    if (in_ch > 0 && zch > 0 && zch != in_ch) continue;
                     int8_t played = zs->active_notes[note];
                     if (played >= 0) {
                         fluid_synth_noteoff(dsp->synth, z, played);
                         zs->active_notes[note] = -1;
-                    } else {
+                    } else if (__atomic_load_n(&zs->enabled, __ATOMIC_ACQUIRE) &&
+                               __atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE) > 0) {
                         int fallback = note + __atomic_load_n(&zs->transpose, __ATOMIC_ACQUIRE);
                         if (fallback >= 0 && fallback <= 127) {
                             fluid_synth_noteoff(dsp->synth, z, fallback);
@@ -897,10 +1028,12 @@ static void drain_event_ring(StageRigDSP *dsp) {
             case EVT_PERF_CC: {
                 int cc_num = e.data1;
                 int val = e.data2;
+                int in_ch = (int)e.ch;
                 if (val < 0) val = 0;
                 if (val > 127) val = 127;
                 for (int z = 0; z < NUM_ZONES; z++) {
                     ZoneState *zs = &dsp->zones[z];
+                    if (!zone_matches_channel(zs, in_ch)) continue;
                     if (cc_num == 64 && !__atomic_load_n(&zs->sustain_enable, __ATOMIC_ACQUIRE)) continue;
                     if (cc_num == 11 && !__atomic_load_n(&zs->expr_enable, __ATOMIC_ACQUIRE)) continue;
                     fluid_synth_cc(dsp->synth, z, cc_num, val);
@@ -909,9 +1042,12 @@ static void drain_event_ring(StageRigDSP *dsp) {
             }
             case EVT_PITCH_BEND: {
                 int bend = e.data1;
+                int in_ch = (int)e.ch;
                 if (bend < 0) bend = 0;
                 if (bend > 16383) bend = 16383;
                 for (int z = 0; z < NUM_ZONES; z++) {
+                    ZoneState *zs = &dsp->zones[z];
+                    if (!zone_matches_channel(zs, in_ch)) continue;
                     fluid_synth_pitch_bend(dsp->synth, z, bend);
                 }
                 break;
@@ -1154,6 +1290,7 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
 #endif
     fluid_settings_setint(dsp->settings, "synth.audio-channels", NUM_ZONES);
     fluid_settings_setint(dsp->settings, "synth.audio-groups", NUM_ZONES);
+    fluid_settings_setint(dsp->settings, "synth.effects-groups", NUM_ZONES);
     fluid_settings_setint(dsp->settings, "synth.reverb.active", 0);
     fluid_settings_setint(dsp->settings, "synth.chorus.active", 0);
     fluid_settings_setnum(dsp->settings, "synth.gain", 0.62);
@@ -1161,7 +1298,6 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
     fluid_settings_setint(dsp->settings, "synth.cpu-cores", 1);
 #ifdef __ANDROID__
     fluid_settings_setint(dsp->settings, "synth.dynamic-sample-loading", 1);
-    fluid_settings_setint(dsp->settings, "synth.effects-groups", NUM_ZONES);
 #else
     fluid_settings_setint(dsp->settings, "synth.dynamic-sample-loading", 0);
 #endif
@@ -1177,8 +1313,8 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
     dsp->req_sample_rate = (int)dsp->sample_rate;
 
     init_reverb(dsp);
-    __atomic_store_n(&dsp->dly_fb_bits, f2u(0.36f), __ATOMIC_RELEASE);
-    __atomic_store_n(&dsp->dly_lvl_bits, f2u(0.52f), __ATOMIC_RELEASE);
+    __atomic_store_n(&dsp->dly_fb_bits, f2u(0.22f), __ATOMIC_RELEASE);
+    __atomic_store_n(&dsp->dly_lvl_bits, f2u(0.27f), __ATOMIC_RELEASE);
     update_delay_timing(dsp, 72.0f);
 
     /* 4-Layer Continuous Pad (Shimmer Layer 4 disabled), 4-Slot Drum & Dual Master defaults */
@@ -1206,12 +1342,12 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
 
     for (int z = 0; z < NUM_ZONES; z++) {
         ZoneState *zs = &dsp->zones[z];
-        zs->enabled = 1;
+        zs->enabled = (z < 4) ? 1 : 0;
         zs->muted = 0;
         zs->soloed = 0;
         zs->volume_cc = 100;
         zs->reverb_cc = 65;
-        zs->delay_cc = 40;
+        zs->delay_cc = 22;
         zs->chorus_cc = 0;
         zs->pan_cc = 64;
         zs->cutoff_cc = 127;
@@ -1228,12 +1364,13 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
         zs->vel_hi = 127;
         zs->sustain_enable = 1;
         zs->expr_enable = 1;
+        zs->midi_channel = 1;
         zs->sfid = -1;
         zs->bank = 0;
         zs->prog = 0;
-        zs->cur_gain = 0.75f;
+        zs->cur_gain = (z < 4) ? 0.75f : 0.0f;
         zs->cur_rev_send = 0.4f;
-        zs->cur_dly_send = 0.25f;
+        zs->cur_dly_send = 0.08f;
         zs->cur_chorus_mix = 0.0f;
         zs->cur_pan_l = 1.0f;
         zs->cur_pan_r = 1.0f;
@@ -1556,6 +1693,26 @@ DSP_EXPORT void stagerig_get_stream_stats(
     if (last_cb_ms_ago) *last_cb_ms_ago = ago_ms;
 }
 #else
+#ifdef _WIN32
+static PaDeviceIndex stagerig_preferred_default_device(void) {
+    PaHostApiIndex wasapi = Pa_HostApiTypeIdToHostApiIndex(paWASAPI);
+    if (wasapi >= 0) {
+        const PaHostApiInfo *hi = Pa_GetHostApiInfo(wasapi);
+        if (hi && hi->defaultOutputDevice != paNoDevice) {
+            const PaDeviceInfo *di = Pa_GetDeviceInfo(hi->defaultOutputDevice);
+            if (di && di->maxOutputChannels >= 2) {
+                return hi->defaultOutputDevice;
+            }
+        }
+    }
+    return Pa_GetDefaultOutputDevice();
+}
+#else
+static PaDeviceIndex stagerig_preferred_default_device(void) {
+    return Pa_GetDefaultOutputDevice();
+}
+#endif
+
 DSP_EXPORT int stagerig_pa_device_count(void) {
     ensure_pa_init();
     int cnt = (int)Pa_GetDeviceCount();
@@ -1579,7 +1736,7 @@ DSP_EXPORT int stagerig_pa_get_device_info(
         return -1;
     }
     const PaDeviceInfo *info = Pa_GetDeviceInfo((PaDeviceIndex)idx);
-    PaDeviceIndex def_idx = Pa_GetDefaultOutputDevice();
+    PaDeviceIndex def_idx = stagerig_preferred_default_device();
     if (!info) {
         release_pa_init();
         return -1;
@@ -1593,6 +1750,10 @@ DSP_EXPORT int stagerig_pa_get_device_info(
     if (is_default) *is_default = (idx == (int)def_idx) ? 1 : 0;
     release_pa_init();
     return 0;
+}
+
+DSP_EXPORT double stagerig_get_sample_rate(StageRigDSP *dsp) {
+    return dsp ? (double)dsp->sample_rate : 44100.0;
 }
 
 DSP_EXPORT int stagerig_start_stream(
@@ -1623,7 +1784,9 @@ DSP_EXPORT int stagerig_start_stream(
     }
 
     int count = (int)Pa_GetDeviceCount();
-    PaDeviceIndex target_dev = Pa_GetDefaultOutputDevice();
+    PaDeviceIndex pref_def = stagerig_preferred_default_device();
+    PaDeviceIndex sys_def = Pa_GetDefaultOutputDevice();
+    PaDeviceIndex target_dev = pref_def;
     if (device_name && device_name[0] != '\0' && strcmp(device_name, "default") != 0) {
         for (int i = 0; i < count; i++) {
             const PaDeviceInfo *d = Pa_GetDeviceInfo((PaDeviceIndex)i);
@@ -1634,13 +1797,18 @@ DSP_EXPORT int stagerig_start_stream(
         }
     }
 
-    PaDeviceIndex attempts[2] = {target_dev, Pa_GetDefaultOutputDevice()};
-    int n_attempts = (attempts[0] != attempts[1] && attempts[1] != paNoDevice) ? 2 : 1;
+    PaDeviceIndex attempts[3] = {target_dev, pref_def, sys_def};
+    int n_attempts = 3;
     int opened_ok = 0;
 
     for (int a = 0; a < n_attempts && !opened_ok; a++) {
         PaDeviceIndex dev_idx = attempts[a];
         if (dev_idx == paNoDevice) continue;
+        int dup = 0;
+        for (int p = 0; p < a; p++) {
+            if (attempts[p] == dev_idx) { dup = 1; break; }
+        }
+        if (dup) continue;
         const PaDeviceInfo *dev_info = Pa_GetDeviceInfo(dev_idx);
         if (!dev_info || dev_info->maxOutputChannels < 2) continue;
 
@@ -1931,6 +2099,24 @@ DSP_EXPORT void stagerig_set_zone_params(
     __atomic_store_n(&zs->expr_enable, expr_enable ? 1 : 0, __ATOMIC_RELEASE);
 }
 
+DSP_EXPORT void stagerig_set_zone_channel(StageRigDSP *dsp, int zone_idx, int channel) {
+    if (!dsp || zone_idx < 0 || zone_idx >= NUM_ZONES) return;
+    int ch_clamped = (channel < 0) ? 0 : ((channel > 16) ? 16 : channel);
+    int old_ch = __atomic_exchange_n(&dsp->zones[zone_idx].midi_channel, ch_clamped, __ATOMIC_ACQ_REL);
+    if (old_ch != ch_clamped) {
+        rt_enqueue_event(dsp, EVT_ZONE_FLUSH_NOTES, (uint8_t)zone_idx, 0, 0);
+    }
+}
+
+DSP_EXPORT void stagerig_set_zone_enabled(StageRigDSP *dsp, int zone_idx, int enabled) {
+    if (!dsp || zone_idx < 0 || zone_idx >= NUM_ZONES) return;
+    int en = enabled ? 1 : 0;
+    int old_en = __atomic_exchange_n(&dsp->zones[zone_idx].enabled, en, __ATOMIC_ACQ_REL);
+    if (old_en && !en) {
+        rt_enqueue_event(dsp, EVT_ZONE_FLUSH_NOTES, (uint8_t)zone_idx, 0, 0);
+    }
+}
+
 DSP_EXPORT void stagerig_set_bpm(StageRigDSP *dsp, float bpm) {
     if (!dsp) return;
     update_delay_timing(dsp, bpm);
@@ -1948,8 +2134,8 @@ DSP_EXPORT void stagerig_set_master_fx(
     if (!isfinite(rev_room)) rev_room = 0.84f;
     if (!isfinite(rev_damp)) rev_damp = 0.28f;
     if (!isfinite(rev_level)) rev_level = 1.10f;
-    if (!isfinite(dly_feedback)) dly_feedback = 0.36f;
-    if (!isfinite(dly_level)) dly_level = 0.52f;
+    if (!isfinite(dly_feedback)) dly_feedback = 0.22f;
+    if (!isfinite(dly_level)) dly_level = 0.27f;
 
     if (rev_room < 0.1f) rev_room = 0.1f;
     if (rev_room > 0.96f) rev_room = 0.96f;
@@ -1977,7 +2163,7 @@ DSP_EXPORT void stagerig_set_pad_layer(StageRigDSP *dsp, int layer_idx, const fl
     if (!copy) return;
     memcpy(copy, interleaved_lr, bytes);
     float *expected = NULL;
-    if (__atomic_compare_exchange_n(&dsp->pad_bufs[layer_idx], &expected, copy, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED)) {
+    if (STAGERIG_CAS_PTR(&dsp->pad_bufs[layer_idx], &expected, copy)) {
         __atomic_store_n(&dsp->pad_lengths[layer_idx], frames, __ATOMIC_RELEASE);
     } else {
         free(copy);
@@ -2099,24 +2285,44 @@ DSP_EXPORT void stagerig_trigger_drum_pad(StageRigDSP *dsp, int pad_idx, int vel
     rt_enqueue_event(dsp, EVT_DRUM_TRIGGER, (uint8_t)pad_idx, (int16_t)v, (int16_t)(stop_only ? 1 : 0));
 }
 
-DSP_EXPORT void stagerig_note_on(StageRigDSP *dsp, int note, int velocity) {
+DSP_EXPORT void stagerig_note_on_ch(StageRigDSP *dsp, int ch, int note, int velocity) {
     if (!dsp || !dsp->synth || note < 0 || note > 127) return;
-    rt_enqueue_event(dsp, EVT_NOTE_ON, 0, (int16_t)note, (int16_t)velocity);
+    int ch_clamped = (ch < 0) ? 0 : ((ch > 16) ? 16 : ch);
+    rt_enqueue_event(dsp, EVT_NOTE_ON, (uint8_t)ch_clamped, (int16_t)note, (int16_t)velocity);
+}
+
+DSP_EXPORT void stagerig_note_off_ch(StageRigDSP *dsp, int ch, int note) {
+    if (!dsp || !dsp->synth || note < 0 || note > 127) return;
+    int ch_clamped = (ch < 0) ? 0 : ((ch > 16) ? 16 : ch);
+    rt_enqueue_event(dsp, EVT_NOTE_OFF, (uint8_t)ch_clamped, (int16_t)note, 0);
+}
+
+DSP_EXPORT void stagerig_send_performance_cc_ch(StageRigDSP *dsp, int ch, int cc_num, int val) {
+    if (!dsp || !dsp->synth) return;
+    int ch_clamped = (ch < 0) ? 0 : ((ch > 16) ? 16 : ch);
+    rt_enqueue_event(dsp, EVT_PERF_CC, (uint8_t)ch_clamped, (int16_t)cc_num, (int16_t)val);
+}
+
+DSP_EXPORT void stagerig_pitch_bend_ch(StageRigDSP *dsp, int ch, int bend_val) {
+    if (!dsp || !dsp->synth) return;
+    int ch_clamped = (ch < 0) ? 0 : ((ch > 16) ? 16 : ch);
+    rt_enqueue_event(dsp, EVT_PITCH_BEND, (uint8_t)ch_clamped, (int16_t)bend_val, 0);
+}
+
+DSP_EXPORT void stagerig_note_on(StageRigDSP *dsp, int note, int velocity) {
+    stagerig_note_on_ch(dsp, 1, note, velocity);
 }
 
 DSP_EXPORT void stagerig_note_off(StageRigDSP *dsp, int note) {
-    if (!dsp || !dsp->synth || note < 0 || note > 127) return;
-    rt_enqueue_event(dsp, EVT_NOTE_OFF, 0, (int16_t)note, 0);
+    stagerig_note_off_ch(dsp, 1, note);
 }
 
 DSP_EXPORT void stagerig_send_performance_cc(StageRigDSP *dsp, int cc_num, int val) {
-    if (!dsp || !dsp->synth) return;
-    rt_enqueue_event(dsp, EVT_PERF_CC, 0, (int16_t)cc_num, (int16_t)val);
+    stagerig_send_performance_cc_ch(dsp, 1, cc_num, val);
 }
 
 DSP_EXPORT void stagerig_pitch_bend(StageRigDSP *dsp, int bend_val) {
-    if (!dsp || !dsp->synth) return;
-    rt_enqueue_event(dsp, EVT_PITCH_BEND, 0, (int16_t)bend_val, 0);
+    stagerig_pitch_bend_ch(dsp, 1, bend_val);
 }
 
 DSP_EXPORT void stagerig_panic(StageRigDSP *dsp) {
@@ -2124,9 +2330,10 @@ DSP_EXPORT void stagerig_panic(StageRigDSP *dsp) {
     rt_enqueue_event(dsp, EVT_PANIC, 0, 0, 0);
 }
 
-DSP_EXPORT void stagerig_get_telemetry_v2(
+DSP_EXPORT void stagerig_get_telemetry_v3(
     StageRigDSP *dsp,
     float *out_zone_peaks,
+    int zone_cap,
     float *out_pad_peaks,
     float *out_drum_peaks,
     float *out_synth_master_peak,
@@ -2138,9 +2345,10 @@ DSP_EXPORT void stagerig_get_telemetry_v2(
 #ifdef __ANDROID__
     maintain_quality(dsp);
 #endif
+    int copy_zones = (zone_cap < 0) ? 0 : ((zone_cap > NUM_ZONES) ? NUM_ZONES : zone_cap);
     for (int z = 0; z < NUM_ZONES; z++) {
         uint32_t bits = __atomic_exchange_n(&dsp->zones[z].peak_vu_bits, 0U, __ATOMIC_ACQ_REL);
-        if (out_zone_peaks) out_zone_peaks[z] = u2f(bits);
+        if (out_zone_peaks && z < copy_zones) out_zone_peaks[z] = u2f(bits);
     }
     for (int p = 0; p < NUM_PAD_LAYERS; p++) {
         uint32_t bits = __atomic_exchange_n(&dsp->pad_peak_bits[p], 0U, __ATOMIC_ACQ_REL);
@@ -2157,6 +2365,29 @@ DSP_EXPORT void stagerig_get_telemetry_v2(
     if (out_pad_master_peak) *out_pad_master_peak = u2f(pm_bits);
     if (out_master_peak) *out_master_peak = u2f(m_bits);
     if (out_voices) *out_voices = __atomic_load_n(&dsp->active_voices, __ATOMIC_RELAXED);
+}
+
+DSP_EXPORT void stagerig_get_telemetry_v2(
+    StageRigDSP *dsp,
+    float *out_zone_peaks,
+    float *out_pad_peaks,
+    float *out_drum_peaks,
+    float *out_synth_master_peak,
+    float *out_pad_master_peak,
+    float *out_master_peak,
+    int *out_voices
+) {
+    stagerig_get_telemetry_v3(
+        dsp,
+        out_zone_peaks,
+        out_zone_peaks ? NUM_ZONES_LEGACY : 0,
+        out_pad_peaks,
+        out_drum_peaks,
+        out_synth_master_peak,
+        out_pad_master_peak,
+        out_master_peak,
+        out_voices
+    );
 }
 
 DSP_EXPORT void stagerig_get_telemetry_ex(
@@ -2222,6 +2453,8 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
                 update_zone_filters(zs, (double)dsp->sample_rate);
             }
 
+            int enabled = __atomic_load_n(&zs->enabled, __ATOMIC_ACQUIRE);
+            int sfid = __atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE);
             int muted = __atomic_load_n(&zs->muted, __ATOMIC_ACQUIRE);
             int soloed = __atomic_load_n(&zs->soloed, __ATOMIC_ACQUIRE);
             int vol_cc = __atomic_load_n(&zs->volume_cc, __ATOMIC_ACQUIRE);
@@ -2230,7 +2463,7 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
             int cho_cc = __atomic_load_n(&zs->chorus_cc, __ATOMIC_ACQUIRE);
             int pan_cc = __atomic_load_n(&zs->pan_cc, __ATOMIC_ACQUIRE);
 
-            int eff_active = any_solo ? (soloed && !muted) : (!muted);
+            int eff_active = (enabled && sfid > 0) && (any_solo ? (soloed && !muted) : (!muted));
             if (!eff_active || vol_cc <= 0) {
                 target_gains[z] = 0.0f;
             } else {
@@ -2238,7 +2471,7 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
                 target_gains[z] = powf(norm, 1.35f) * 1.05f;
             }
             target_rev[z] = ((float)rev_cc / 127.0f) * 0.72f;
-            target_dly[z] = ((float)dly_cc / 127.0f) * 0.65f;
+            target_dly[z] = ((float)dly_cc / 127.0f) * 0.36f;
             target_cho[z] = ((float)cho_cc / 127.0f) * 0.52f;
 
             float pan_norm = (float)pan_cc / 127.0f;
@@ -2342,7 +2575,7 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
         float block_master_peak = 0.0f;
         float block_synth_peak = 0.0f;
         float block_pad_peak = 0.0f;
-        float zone_block_peaks[NUM_ZONES] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float zone_block_peaks[NUM_ZONES] = {0.0f};
 
         const float smooth_a = 0.0055f;
         const float lim_att = 1.0f - expf(-1.0f / (0.00015f * dsp->sample_rate));
@@ -2457,7 +2690,7 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
             dsp->delay_buf_r[w_idx] = dly_in_r + dsp->delay_lp_l * dly_fb;
             dsp->delay_write_idx = (w_idx + 1) & DELAY_BUF_MASK;
 
-            rev_in = rev_in + (dsp->delay_lp_l + dsp->delay_lp_r) * 0.16f;
+            rev_in = rev_in + (dsp->delay_lp_l + dsp->delay_lp_r) * 0.09f;
 
             /* --- 2. Stereo Cathedral Reverb --- */
             float rev_l = 0.0f;

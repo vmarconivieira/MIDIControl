@@ -26,6 +26,8 @@ from typing import Optional
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(BASE_DIR)
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 _RUNTIME_LOG_HANDLE = None
 
 
@@ -33,7 +35,10 @@ def _early_windows_log_setup() -> str:
     global _RUNTIME_LOG_HANDLE
     if os.environ.get("P61X_RUNTIME_LOG") and _RUNTIME_LOG_HANDLE is not None:
         return os.environ["P61X_RUNTIME_LOG"]
-    log_dir = os.path.join(BASE_DIR, "logs")
+    if ".app/Contents/" in BASE_DIR.replace("\\", "/") or BASE_DIR.startswith("/Applications/"):
+        log_dir = os.path.expanduser("~/Library/Logs/P61xConsole")
+    else:
+        log_dir = os.path.join(BASE_DIR, "logs")
     try:
         os.makedirs(log_dir, exist_ok=True)
         probe = os.path.join(log_dir, ".write_test")
@@ -41,8 +46,11 @@ def _early_windows_log_setup() -> str:
             pf.write("ok")
         os.remove(probe)
     except Exception:
-        local_app = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-        log_dir = os.path.join(local_app, "P61x Console", "logs")
+        if sys.platform == "darwin":
+            log_dir = os.path.expanduser("~/Library/Logs/P61xConsole")
+        else:
+            local_app = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+            log_dir = os.path.join(local_app, "P61x Console", "logs")
         os.makedirs(log_dir, exist_ok=True)
     log_path = os.path.join(log_dir, "p61x_runtime.log")
     os.environ["P61X_RUNTIME_LOG"] = log_path
@@ -84,6 +92,18 @@ def _fatal_pre_qt_error(msg: str) -> None:
 _early_windows_log_setup()
 
 if sys.platform == "win32":
+    if hasattr(os, "add_dll_directory"):
+        for _dll_dir in (
+            BASE_DIR,
+            os.path.join(BASE_DIR, "runtime"),
+            os.path.join(BASE_DIR, "dsp"),
+            os.path.join(BASE_DIR, "bin"),
+        ):
+            if os.path.isdir(_dll_dir):
+                try:
+                    os.add_dll_directory(_dll_dir)
+                except Exception:
+                    pass
     os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     os.environ.setdefault(
         "QTWEBENGINE_CHROMIUM_FLAGS",
@@ -128,10 +148,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.3.7")), int(data.get("versionCode", 13))
+                return str(data.get("versionName", "1.4.0")), int(data.get("versionCode", 16))
             except Exception:
                 pass
-    return "1.3.7", 13
+    return "1.4.0", 16
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -195,13 +215,33 @@ class StandaloneBackend(QObject):
     """QWebChannel bridge exposing P61x Console v1.3.5 4-Zone Synth, 98-Timbre Catalog, SoundPacks, Pads, Drums & MIDI to the UI."""
 
     bridgeEvent = Signal(str)
+    _requestQuit = Signal()
 
     def __init__(self, midi_engine: StandaloneMidiEngine, main_window: Optional[QMainWindow] = None) -> None:
         super().__init__()
         self.engine = midi_engine
         self.main_window = main_window
         self._event_queue = collections.deque(maxlen=2048)
+        self._requestQuit.connect(self._perform_update_quit)
         self.engine.event_callback = self._on_bridge_event
+
+    @Slot()
+    def _perform_update_quit(self) -> None:
+        def _do_quit() -> None:
+            try:
+                if self.main_window is not None:
+                    self.main_window.close()
+            except Exception:
+                pass
+            try:
+                self.engine.shutdown()
+            except Exception:
+                pass
+            app = QApplication.instance()
+            if app is not None:
+                app.quit()
+
+        QTimer.singleShot(350, _do_quit)
 
     def _on_bridge_event(self, payload: dict) -> None:
         try:
@@ -252,6 +292,9 @@ class StandaloneBackend(QObject):
                 "muted": self.engine.audio.synth_master_muted,
                 "target": self.engine.audio.master_target,
             },
+            "max_zones": self.engine.audio.max_zones,
+            "active_zones": int(self.engine.zone_state.get("zone_count", 4)),
+            "midi_channels": list(self.engine.zone_state.get("channels", [1] * 8)),
             "ui_mappings": ui_maps,
             "active_controller_profile": self.engine.active_controller_profile,
             "controller_profiles": self.engine.list_controller_profiles(),
@@ -347,6 +390,21 @@ class StandaloneBackend(QObject):
     @Slot(int, int, int)
     def setZoneEnvelope(self, zone_idx: int, attack: int, release: int) -> None:
         self.engine.set_zone_envelope(int(zone_idx), int(attack), int(release))
+
+    @Slot(int, int, result=str)
+    def setZoneChannel(self, zone_idx: int, channel: int) -> str:
+        res = self.engine.set_zone_channel(int(zone_idx), int(channel))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, result=str)
+    def setActiveZoneCount(self, count: int) -> str:
+        res = self.engine.set_active_zone_count(int(count))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, result=str)
+    def setMaxZonesSetting(self, max_zones: int) -> str:
+        res = self.engine.set_max_zones_setting(int(max_zones))
+        return json.dumps(res, ensure_ascii=False)
 
     @Slot(int, result=int)
     def setGlobalTranspose(self, semitones: int) -> int:
@@ -565,14 +623,26 @@ class StandaloneBackend(QObject):
             "vol_z2": "z1_vol",
             "vol_z3": "z2_vol",
             "vol_z4": "z3_vol",
+            "vol_z5": "z4_vol",
+            "vol_z6": "z5_vol",
+            "vol_z7": "z6_vol",
+            "vol_z8": "z7_vol",
             "mute_z1": "z0_mute",
             "mute_z2": "z1_mute",
             "mute_z3": "z2_mute",
             "mute_z4": "z3_mute",
+            "mute_z5": "z4_mute",
+            "mute_z6": "z5_mute",
+            "mute_z7": "z6_mute",
+            "mute_z8": "z7_mute",
             "solo_z1": "z0_solo",
             "solo_z2": "z1_solo",
             "solo_z3": "z2_solo",
             "solo_z4": "z3_solo",
+            "solo_z5": "z4_solo",
+            "solo_z6": "z5_solo",
+            "solo_z7": "z6_solo",
+            "solo_z8": "z7_solo",
             "rev_z1": "z0_rev",
             "dly_z1": "z0_dly",
             "rev_z2": "z1_rev",
@@ -581,6 +651,14 @@ class StandaloneBackend(QObject):
             "dly_z3": "z2_dly",
             "rev_z4": "z3_rev",
             "dly_z4": "z3_dly",
+            "rev_z5": "z4_rev",
+            "dly_z5": "z4_dly",
+            "rev_z6": "z5_rev",
+            "dly_z6": "z5_dly",
+            "rev_z7": "z6_rev",
+            "dly_z7": "z6_dly",
+            "rev_z8": "z7_rev",
+            "dly_z8": "z7_dly",
             "btn_panic": "master_panic",
             "vol_pad1": "pad0_vol",
             "vol_pad2": "pad1_vol",
@@ -756,10 +834,13 @@ class StandaloneBackend(QObject):
                 if sys.platform == "win32":
                     dl_url = str(remote.get("windowsSetupUrl") or rel_url)
                     dl_size = int(remote.get("windowsSetupSizeBytes", 0) or 0)
+                elif sys.platform == "darwin":
+                    dl_url = str(remote.get("macDmgUrl") or remote.get("macZipUrl") or rel_url)
+                    dl_size = int(remote.get("macDmgSizeBytes") or remote.get("macZipSizeBytes") or 0)
                 else:
                     dl_url = str(remote.get("apkUrl") or rel_url)
                     dl_size = int(remote.get("apkSizeBytes", 0) or 0)
-                if dl_size <= 0 and dl_url.lower().endswith((".exe", ".zip", ".apk")):
+                if dl_size <= 0 and dl_url.lower().endswith((".exe", ".zip", ".apk", ".dmg")):
                     try:
                         hreq = urllib.request.Request(
                             dl_url,
@@ -780,7 +861,7 @@ class StandaloneBackend(QObject):
                         "remoteVersionCode": r_code,
                         "remoteTag": str(remote.get("tag", f"v{r_name}")),
                         "hasUpdate": r_code > APP_VERSION_CODE,
-                        "hasApkAsset": dl_url.lower().endswith((".exe", ".zip", ".apk")),
+                        "hasApkAsset": dl_url.lower().endswith((".exe", ".zip", ".apk", ".dmg")),
                         "apkUrl": dl_url,
                         "apkSizeBytes": dl_size,
                         "releaseUrl": rel_url,
@@ -863,10 +944,23 @@ class StandaloneBackend(QObject):
                         "message": "Iniciando instalador P61x Console...",
                     }
                 )
-                subprocess.Popen([dest], close_fds=True)
-                app = QApplication.instance()
-                if app is not None:
-                    QTimer.singleShot(450, app.quit)
+                popen_kwargs: dict = {"close_fds": True, "cwd": os.path.dirname(dest)}
+                if sys.platform == "win32":
+                    popen_kwargs["creationflags"] = (
+                        getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+                        | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+                    )
+                try:
+                    subprocess.Popen([dest], **popen_kwargs)
+                except OSError:
+                    if sys.platform == "win32":
+                        popen_kwargs["creationflags"] = (
+                            getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+                        )
+                    subprocess.Popen([dest], **popen_kwargs)
+                self._requestQuit.emit()
             except Exception as e:
                 self._on_bridge_event(
                     {
@@ -1011,53 +1105,54 @@ def run_cli_check() -> int:
     return 0
 
 
+def _get_windows_pid_file() -> str:
+    log_dir = os.path.dirname(os.environ.get("P61X_RUNTIME_LOG") or os.path.join(BASE_DIR, "logs", "p61x_runtime.log"))
+    os.makedirs(log_dir, exist_ok=True)
+    return os.path.join(log_dir, "p61x_instance.pid")
+
+
 def _cleanup_previous_instances() -> None:
     if sys.platform == "win32":
         import time
+        import ctypes
 
-        cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        killed = False
-        for mod in ("stagerig_dsp.dll", "libfluidsynth-3.dll"):
+        pid_file = _get_windows_pid_file()
+        my_pid = os.getpid()
+        if os.path.isfile(pid_file):
             try:
-                res = subprocess.run(
-                    ["taskkill", "/F", "/T", "/FI", f"MODULES eq {mod}", "/IM", "*"],
-                    capture_output=True,
-                    text=True,
-                    timeout=2.0,
-                    creationflags=cflags,
-                )
-                if res.returncode == 0:
-                    killed = True
+                old_pid = int(open(pid_file, "r", encoding="utf-8").read().strip() or "0")
             except Exception:
-                pass
-        if killed:
-            time.sleep(0.4)
+                old_pid = 0
+            if old_pid > 0 and old_pid != my_pid:
+                try:
+                    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+                    PROCESS_TERMINATE = 0x0001
+                    SYNCHRONIZE = 0x00100000
+                    h = ctypes.windll.kernel32.OpenProcess(
+                        PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE,
+                        False,
+                        old_pid,
+                    )
+                    if h:
+                        try:
+                            buf = ctypes.create_unicode_buffer(1024)
+                            sz = ctypes.c_uint32(1024)
+                            ok = ctypes.windll.kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(sz))
+                            img_path = buf.value.lower() if ok else ""
+                            if "p61x" in img_path and "setup" not in os.path.basename(img_path):
+                                ctypes.windll.kernel32.TerminateProcess(h, 0)
+                                ctypes.windll.kernel32.WaitForSingleObject(h, 1500)
+                                time.sleep(0.15)
+                        finally:
+                            ctypes.windll.kernel32.CloseHandle(h)
+                except Exception:
+                    pass
+        try:
+            with open(pid_file, "w", encoding="utf-8") as f:
+                f.write(str(my_pid))
+        except Exception:
+            pass
         return
-    import time
-
-    my_pid = os.getpid()
-    try:
-        res = subprocess.run(
-            ["pgrep", "-f", "(NumaStandalonePlayer|numa-standalone-player|p61x-keyboard)/main.py"],
-            capture_output=True,
-            text=True,
-            timeout=1.0,
-        )
-        killed = False
-        for line in res.stdout.splitlines():
-            line = line.strip()
-            if line.isdigit():
-                pid = int(line)
-                if pid != my_pid:
-                    try:
-                        os.kill(pid, signal.SIGTERM)
-                        killed = True
-                    except Exception:
-                        pass
-        if killed:
-            time.sleep(0.35)
-    except Exception:
-        pass
 
 
 def _setup_windows_runtime_stdio() -> str:
@@ -1094,10 +1189,10 @@ def main() -> int:
     args, qt_args = parser.parse_known_args()
 
     print(f"[Boot 1/5] P61x Console v{APP_VERSION_NAME} iniciando (pid={os.getpid()})...", flush=True)
-    _cleanup_previous_instances()
-
     if args.check:
         return run_cli_check()
+
+    _cleanup_previous_instances()
 
     os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     if sys.platform == "win32":
@@ -1129,7 +1224,15 @@ def main() -> int:
 
         signal.signal(signal.SIGINT, lambda *_: app.quit())
         signal.signal(signal.SIGTERM, lambda *_: app.quit())
-        return app.exec()
+        rc = app.exec()
+        if sys.platform == "win32":
+            try:
+                pf = _get_windows_pid_file()
+                if os.path.isfile(pf) and open(pf, encoding="utf-8").read().strip() == str(os.getpid()):
+                    os.remove(pf)
+            except Exception:
+                pass
+        return rc
     except Exception:
         import traceback
         tb = traceback.format_exc()

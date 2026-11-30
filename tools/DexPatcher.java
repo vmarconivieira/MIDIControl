@@ -216,7 +216,8 @@ public class DexPatcher {
                 || type.startsWith("Lcom/p61x/keyboard/P61xSoundPackManager")
                 || type.startsWith("Lcom/p61x/keyboard/UsbMidiEnhanced")
                 || type.startsWith("Lcom/p61x/keyboard/P61xAudioHelper")
-                || type.startsWith("Lcom/p61x/keyboard/BleMidiHelper");
+                || type.startsWith("Lcom/p61x/keyboard/BleMidiHelper")
+                || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager");
     }
 
     public static void main(String[] args) throws Exception {
@@ -244,8 +245,18 @@ public class DexPatcher {
 
         Map<String, Method> patchMainMethods = indexMethods(patchClasses.get("Lcom/p61x/keyboard/MainActivity;"));
         Map<String, Method> patchBridgeMethods = indexMethods(patchClasses.get("Lcom/p61x/keyboard/MainActivity$MobileBridge;"));
+        Map<String, Method> patchNativeMethods = indexMethods(patchClasses.get("Lcom/p61x/keyboard/NativeDsp;"));
         Map<String, Method> patchEngineMethods = indexMethods(patchClasses.get("Lcom/p61x/keyboard/P61xEngine;"));
         Map<String, Method> patchMidiMethods = indexMethods(patchClasses.get("Lcom/p61x/keyboard/UsbMidiController;"));
+
+        List<String> newNativeDirectKeys = Arrays.asList(
+                "nativeNoteOnCh(JIII)V",
+                "nativeNoteOffCh(JII)V",
+                "nativeSendPerformanceCcCh(JIII)V",
+                "nativePitchBendCh(JII)V",
+                "nativeSetZoneChannel(JII)V",
+                "nativeSetZoneEnabled(JII)V"
+        );
 
         List<String> newBridgeKeys = Arrays.asList(
                 "getAppVersion()Ljava/lang/String;",
@@ -262,8 +273,35 @@ public class DexPatcher {
                 "getAudioRouteStatus()Ljava/lang/String;",
                 "getSoundPacksStatus()Ljava/lang/String;",
                 "downloadSoundPack(Ljava/lang/String;)V",
-                "removeSoundPack(Ljava/lang/String;)Ljava/lang/String;"
+                "removeSoundPack(Ljava/lang/String;)Ljava/lang/String;",
+                "setZoneChannel(II)Ljava/lang/String;",
+                "setActiveZoneCount(I)Ljava/lang/String;",
+                "setMaxZonesSetting(I)Ljava/lang/String;"
         );
+
+        Set<String> engineDirectReplacedKeys = new HashSet<>(Arrays.asList(
+                "loadPersistedState()V",
+                "loadSoundfontLruLocked(Ljava/lang/String;)I",
+                "savePresetArrVal(Ljava/lang/String;II)V",
+                "tickTelemetryAndWatchdog()V"
+        ));
+
+        Set<String> engineVirtualReplacedKeys = new HashSet<>(Arrays.asList(
+                "selectAudioConfig(Ljava/lang/String;I)Ljava/lang/String;",
+                "applyPreset(Ljava/lang/String;I)V",
+                "setZoneTimbre(ILjava/lang/String;)Ljava/lang/String;",
+                "setZoneVolume(II)V",
+                "setZoneMute(IZ)V",
+                "setZoneSolo(IZ)V",
+                "setZoneFx(ILjava/lang/String;I)V",
+                "setZoneChorus(II)V",
+                "setZoneEnvelope(III)V",
+                "setZoneEq(IFFFFF)V",
+                "setZoneParams(IIIIIIIIZ)V",
+                "sendNoteOn(II)V",
+                "sendNoteOff(I)V",
+                "sendRawMidi(Ljava/lang/String;)V"
+        ));
 
         List<String> addedEngineVirtualKeys = Arrays.asList(
                 "getDspPtrForPatch()J",
@@ -271,7 +309,10 @@ public class DexPatcher {
                 "getHwBlockSizeForPatch()I",
                 "getHwSampleRateForPatch()I",
                 "getLatencyMsForPatch()D",
-                "applyAudioBlockSizeForPatch(I)Ljava/lang/String;"
+                "applyAudioBlockSizeForPatch(I)Ljava/lang/String;",
+                "setZoneChannel(II)Ljava/lang/String;",
+                "setActiveZoneCount(I)Ljava/lang/String;",
+                "setMaxZonesSetting(I)Ljava/lang/String;"
         );
 
         Set<String> midiReplacedKeys = new HashSet<>(Arrays.asList(
@@ -286,6 +327,7 @@ public class DexPatcher {
         boolean patchedMain = false;
         boolean patchedMain1 = false;
         boolean patchedBridge = false;
+        boolean patchedNative = false;
         boolean patchedEngine = false;
         boolean patchedMidi = false;
         int[] redirectedZoneParams = new int[] { 0 };
@@ -398,9 +440,35 @@ public class DexPatcher {
                         cls.getDirectMethods(), newVirtual
                 ));
                 patchedBridge = true;
+            } else if ("Lcom/p61x/keyboard/NativeDsp;".equals(type)) {
+                List<Method> newDirect = new ArrayList<>();
+                Set<String> existing = new HashSet<>();
+                for (Method m : cls.getDirectMethods()) {
+                    newDirect.add(m);
+                    existing.add(methodKey(m));
+                }
+                for (String nk : newNativeDirectKeys) {
+                    if (existing.contains(nk)) {
+                        throw new IllegalStateException("NativeDsp method already exists: " + nk);
+                    }
+                    Method nm = patchNativeMethods.get(nk);
+                    if (nm == null) {
+                        throw new IllegalStateException("Missing NativeDsp method in patch: " + nk);
+                    }
+                    newDirect.add(nm);
+                    System.out.println("[OK] Added NativeDsp." + nk);
+                }
+                outClasses.add(new ImmutableClassDef(
+                        cls.getType(), cls.getAccessFlags(), cls.getSuperclass(), cls.getInterfaces(),
+                        cls.getSourceFile(), cls.getAnnotations(), cls.getStaticFields(), cls.getInstanceFields(),
+                        newDirect, cls.getVirtualMethods()
+                ));
+                patchedNative = true;
             } else if ("Lcom/p61x/keyboard/P61xEngine;".equals(type)) {
                 List<Method> newDirect = new ArrayList<>();
                 boolean wrappedPads = false;
+                boolean wrappedSaveApp = false;
+                int directReplaced = 0;
                 for (Method m : cls.getDirectMethods()) {
                     String k = methodKey(m);
                     if ("loadAllContinuousPads()V".equals(k)) {
@@ -412,25 +480,52 @@ public class DexPatcher {
                         newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
                         wrappedPads = true;
                         System.out.println("[OK] Wrapped P61xEngine.loadAllContinuousPads()V with Throwable guard");
+                    } else if ("saveAppState()V".equals(k)) {
+                        newDirect.add(new ImmutableMethod(
+                                m.getDefiningClass(), "saveAppState$orig", m.getParameters(),
+                                m.getReturnType(), AccessFlags.PRIVATE.getValue(), m.getAnnotations(),
+                                m.getHiddenApiRestrictions(), m.getImplementation()
+                        ));
+                        newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
+                        wrappedSaveApp = true;
+                        System.out.println("[OK] Wrapped P61xEngine.saveAppState()V with max_zones persistence");
+                    } else if (engineDirectReplacedKeys.contains(k)) {
+                        newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
+                        directReplaced++;
+                        System.out.println("[OK] Upgraded P61xEngine." + k);
                     } else {
                         newDirect.add(redirectNativeSetZoneParams(m, redirectedZoneParams));
                     }
                 }
-                if (!wrappedPads) throw new IllegalStateException("Missing P61xEngine.loadAllContinuousPads()V");
+                if (!wrappedPads || !wrappedSaveApp || directReplaced != engineDirectReplacedKeys.size()) {
+                    throw new IllegalStateException("P61xEngine direct patch count mismatch: directReplaced=" + directReplaced);
+                }
 
                 List<Method> newVirtual = new ArrayList<>();
-                boolean replacedAudioCfg = false;
+                boolean wrappedInitJson = false;
+                int virtualReplaced = 0;
                 for (Method m : cls.getVirtualMethods()) {
                     String k = methodKey(m);
-                    if ("selectAudioConfig(Ljava/lang/String;I)Ljava/lang/String;".equals(k)) {
+                    if ("getInitialStateJson()Ljava/lang/String;".equals(k)) {
+                        newVirtual.add(new ImmutableMethod(
+                                m.getDefiningClass(), "getInitialStateJson$orig", m.getParameters(),
+                                m.getReturnType(), AccessFlags.PRIVATE.getValue(), m.getAnnotations(),
+                                m.getHiddenApiRestrictions(), m.getImplementation()
+                        ));
                         newVirtual.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
-                        replacedAudioCfg = true;
-                        System.out.println("[OK] Upgraded P61xEngine.selectAudioConfig -> P61xAudioHelper");
+                        wrappedInitJson = true;
+                        System.out.println("[OK] Wrapped P61xEngine.getInitialStateJson() with multi-zone state");
+                    } else if (engineVirtualReplacedKeys.contains(k)) {
+                        newVirtual.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
+                        virtualReplaced++;
+                        System.out.println("[OK] Upgraded P61xEngine." + k);
                     } else {
                         newVirtual.add(redirectNativeSetZoneParams(m, redirectedZoneParams));
                     }
                 }
-                if (!replacedAudioCfg) throw new IllegalStateException("Missing P61xEngine.selectAudioConfig");
+                if (!wrappedInitJson || virtualReplaced != engineVirtualReplacedKeys.size()) {
+                    throw new IllegalStateException("P61xEngine virtual patch count mismatch: virtualReplaced=" + virtualReplaced);
+                }
 
                 for (String ek : addedEngineVirtualKeys) {
                     Method em = patchEngineMethods.get(ek);
@@ -439,10 +534,7 @@ public class DexPatcher {
                     System.out.println("[OK] Added P61xEngine." + ek);
                 }
 
-                if (redirectedZoneParams[0] != 2) {
-                    throw new IllegalStateException("Expected 2 redirected nativeSetZoneParams calls, found " + redirectedZoneParams[0]);
-                }
-                System.out.println("[OK] Redirected " + redirectedZoneParams[0] + " NativeDsp.nativeSetZoneParams calls -> P61xAudioHelper.setZoneParamsWithGlobalTranspose");
+                System.out.println("[OK] Redirected " + redirectedZoneParams[0] + " remaining NativeDsp.nativeSetZoneParams calls -> P61xAudioHelper");
 
                 outClasses.add(new ImmutableClassDef(
                         cls.getType(), cls.getAccessFlags(), cls.getSuperclass(), cls.getInterfaces(),
@@ -452,8 +544,19 @@ public class DexPatcher {
                 patchedEngine = true;
             } else if ("Lcom/p61x/keyboard/UsbMidiController;".equals(type)) {
                 List<Method> newDirect = new ArrayList<>();
+                boolean replacedDispatch = false;
                 for (Method m : cls.getDirectMethods()) {
-                    newDirect.add(m);
+                    String k = methodKey(m);
+                    if ("dispatchMessage(Ljava/lang/String;III)V".equals(k)) {
+                        newDirect.add(replaceBodyKeepingSignature(m, patchMidiMethods.get(k)));
+                        replacedDispatch = true;
+                        System.out.println("[OK] Upgraded UsbMidiController.dispatchMessage -> per-channel DSP");
+                    } else {
+                        newDirect.add(m);
+                    }
+                }
+                if (!replacedDispatch) {
+                    throw new IllegalStateException("Missing UsbMidiController.dispatchMessage");
                 }
                 List<Method> newVirtual = new ArrayList<>();
                 int replacedCount = 0;
@@ -486,7 +589,7 @@ public class DexPatcher {
             }
         }
 
-        if (!patchedMain || !patchedMain1 || !patchedBridge || !patchedEngine || !patchedMidi) {
+        if (!patchedMain || !patchedMain1 || !patchedBridge || !patchedNative || !patchedEngine || !patchedMidi) {
             throw new IllegalStateException("Failed to patch all target classes");
         }
         outClasses.addAll(classesToAdd);

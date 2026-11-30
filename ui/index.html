@@ -34,6 +34,10 @@
       --z2-color: #fb923c;
       --z3-color: #38bdf8;
       --z4-color: #22c55e;
+      --z5-color: #a855f7;
+      --z6-color: #ec4899;
+      --z7-color: #14b8a6;
+      --z8-color: #60a5fa;
       --master-synth-color: #f59e0b;
       --master-pad-color: #ec4899;
 
@@ -62,6 +66,10 @@
       --z2-color: #e879f9;
       --z3-color: #38bdf8;
       --z4-color: #34d399;
+      --z5-color: #a855f7;
+      --z6-color: #fbbf24;
+      --z7-color: #2dd4bf;
+      --z8-color: #60a5fa;
       --master-synth-color: #ff2b85;
       --master-pad-color: #ff4794;
     }
@@ -82,6 +90,10 @@
       --z2-color: #38bdf8;
       --z3-color: #10b981;
       --z4-color: #f59e0b;
+      --z5-color: #818cf8;
+      --z6-color: #ec4899;
+      --z7-color: #2dd4bf;
+      --z8-color: #f97316;
       --master-synth-color: #38bdf8;
       --master-pad-color: #a855f7;
     }
@@ -106,6 +118,10 @@
       --z2-color: #fb923c;
       --z3-color: #84cc16;
       --z4-color: #38bdf8;
+      --z5-color: #a855f7;
+      --z6-color: #f43f5e;
+      --z7-color: #2dd4bf;
+      --z8-color: #facc15;
       --master-synth-color: #fbbf24;
       --master-pad-color: #f97316;
     }
@@ -743,12 +759,41 @@
        ========================================================================= */
     .mixer-grid {
       flex: 1; min-height: 0;
-      display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)) 10px repeat(2, minmax(125px, 1fr));
-      gap: 8px; align-items: stretch;
+      display: flex; flex-direction: row; align-items: stretch; gap: 7px;
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+    }
+    .mixer-grid .channel-strip {
+      flex: 1 1 0; min-width: 104px;
     }
     .mixer-divider {
-      width: 2px; margin: 14px auto; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.16), transparent);
+      width: 2px; flex: 0 0 2px; margin: 14px 2px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.16), transparent);
     }
+    .add-zone-strip-btn {
+      flex: 0 0 36px; min-width: 36px; border-radius: 12px;
+      border: 1.5px dashed rgba(255,255,255,0.22); background: rgba(255,255,255,0.025);
+      color: var(--text-secondary); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      font-size: 13px; font-weight: 900; transition: border-color .14s, color .14s, background .14s;
+    }
+    .add-zone-strip-btn:hover {
+      border-color: var(--mt-accent); color: var(--mt-accent-bright); background: var(--mt-accent-soft);
+    }
+    .add-zone-strip-btn.is-hidden,
+    .channel-strip.zone-hidden,
+    .zone-tab-btn.zone-hidden { display: none !important; }
+    .zone-ch-pill {
+      padding: 1px 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04); color: var(--text-secondary);
+      font-size: 8.5px; font-weight: 800; cursor: pointer;
+    }
+    .zone-ch-pill:hover { border-color: var(--mt-accent); color: var(--mt-accent-bright); }
+    .btn-zone-remove {
+      position: absolute; top: 3px; right: 3px; width: 16px; height: 16px;
+      border-radius: 50%; border: 1px solid rgba(239,68,68,0.45);
+      background: rgba(15,18,26,0.92); color: #fca5a5; font-size: 9px; line-height: 1;
+      display: none; align-items: center; justify-content: center; cursor: pointer; z-index: 4;
+    }
+    .channel-strip[data-removable="1"] .btn-zone-remove { display: inline-flex; }
 
     .channel-strip {
       background: linear-gradient(180deg, #11151e 0%, #090b10 100%);
@@ -1483,7 +1528,9 @@
       .mt-knob-cap { width: 29px; height: 29px; }
       .mt-knob-pointer { height: 8px; margin-top: 3px; }
       .mt-knob-label { font-size: 7.5px; }
-      .mixer-grid { gap: 6px; grid-template-columns: repeat(4, minmax(92px, 1fr)) 6px repeat(2, minmax(94px, 1fr)); overflow-x: auto; }
+      .mixer-grid { gap: 5px; overflow-x: auto; }
+      .mixer-grid .channel-strip { min-width: 82px; }
+      .add-zone-strip-btn { flex: 0 0 30px; min-width: 30px; }
       .channel-strip { padding: 5px 6px; gap: 4px; }
       .strip-head-btn { height: 26px; font-size: 10.5px; padding: 0 6px; }
       .btn-strip-on, .btn-strip-util { height: 26px; font-size: 10px; }
@@ -1655,124 +1702,12 @@
       <div class="view-stage">
         <!-- ================= MIXER VIEW (FULL-HEIGHT FADERS) ================= -->
         <section id="viewMixer" class="view-pane active">
-          <!-- 6 Sculpted Faders (4 Zones | Timbres Master + Pads Master) -->
+          <!-- Dynamic Multi-Zone Faders (4..8 Zones + Masters) -->
           <div class="mixer-grid">
-            <!-- Zone Strips 1..4 rendered cleanly via HTML for instant QWebChannel binding -->
-            <div class="channel-strip" data-zone="0" id="stripZone0">
-              <button class="strip-head-btn has-timbre" data-open-timbre="0">
-                <span class="strip-head-label" id="zoneTimbreLbl0">Model D 1983</span>
-              </button>
-              <div class="strip-submeta mono">
-                <span class="zone-pill-tag" style="color:var(--z1-color)">Z1</span>
-                <span id="zoneSplitLbl0" class="zone-split-link" data-open-studio="0" title="Abrir Split &amp; EQ da Zona 1">A0–C8</span>
-              </div>
-              <div class="fader-stage">
-                <div class="fader-bezel learnable" data-control-id="vol_z1" data-control-label="Volume Zona 1">
-                  <span class="midi-badge" data-badge-for="vol_z1"></span>
-                  <div class="fader-slot-wrap">
-                    <div class="fader-center-groove"></div>
-                    <input id="faderZ0" class="fader-range-hidden" type="range" min="0" max="127" value="105" orient="vertical">
-                    <div class="mt-fader-cap"></div>
-                  </div>
-                  <div class="led-ladder" data-vu-right="0"></div>
-                </div>
-              </div>
-              <div class="fader-val-badge mono" id="faderValZ0">105</div>
-              <button class="btn-strip-on is-on learnable" id="btnOnZ0" data-zone="0" data-control-id="mute_z1" data-control-label="ON / Mute Zona 1">
-                <span class="midi-badge" data-badge-for="mute_z1"></span>ON
-              </button>
-              <div class="strip-bottom-row">
-                <button class="btn-strip-util btn-solo learnable" id="btnSoloZ0" data-zone="0" data-control-id="solo_z1" data-control-label="Solo (R) Zona 1" title="Solo Zona 1"><span class="midi-badge" data-badge-for="solo_z1"></span>R</button>
-                <button class="btn-strip-util btn-fx-focus" data-focus-zone="0" title="Abrir FX, EQ e Split da Zona 1">FX</button>
-              </div>
-            </div>
-
-            <div class="channel-strip" data-zone="1" id="stripZone1">
-              <button class="strip-head-btn has-timbre" data-open-timbre="1">
-                <span class="strip-head-label" id="zoneTimbreLbl1">EP-Mark I</span>
-              </button>
-              <div class="strip-submeta mono">
-                <span class="zone-pill-tag" style="color:var(--z2-color)">Z2</span>
-                <span id="zoneSplitLbl1" class="zone-split-link" data-open-studio="1" title="Abrir Split &amp; EQ da Zona 2">A0–C8</span>
-              </div>
-              <div class="fader-stage">
-                <div class="fader-bezel learnable" data-control-id="vol_z2" data-control-label="Volume Zona 2">
-                  <span class="midi-badge" data-badge-for="vol_z2"></span>
-                  <div class="fader-slot-wrap">
-                    <div class="fader-center-groove"></div>
-                    <input id="faderZ1" class="fader-range-hidden" type="range" min="0" max="127" value="80" orient="vertical">
-                    <div class="mt-fader-cap"></div>
-                  </div>
-                  <div class="led-ladder" data-vu-right="1"></div>
-                </div>
-              </div>
-              <div class="fader-val-badge mono" id="faderValZ1">80</div>
-              <button class="btn-strip-on is-on learnable" id="btnOnZ1" data-zone="1" data-control-id="mute_z2" data-control-label="ON / Mute Zona 2">
-                <span class="midi-badge" data-badge-for="mute_z2"></span>ON
-              </button>
-              <div class="strip-bottom-row">
-                <button class="btn-strip-util btn-solo learnable" id="btnSoloZ1" data-zone="1" data-control-id="solo_z2" data-control-label="Solo (R) Zona 2" title="Solo Zona 2"><span class="midi-badge" data-badge-for="solo_z2"></span>R</button>
-                <button class="btn-strip-util btn-fx-focus" data-focus-zone="1" title="Abrir FX, EQ e Split da Zona 2">FX</button>
-              </div>
-            </div>
-
-            <div class="channel-strip" data-zone="2" id="stripZone2">
-              <button class="strip-head-btn has-timbre" data-open-timbre="2">
-                <span class="strip-head-label" id="zoneTimbreLbl2">Fantasia Bells</span>
-              </button>
-              <div class="strip-submeta mono">
-                <span class="zone-pill-tag" style="color:var(--z3-color)">Z3</span>
-                <span id="zoneSplitLbl2" class="zone-split-link" data-open-studio="2" title="Abrir Split &amp; EQ da Zona 3">A0–C8</span>
-              </div>
-              <div class="fader-stage">
-                <div class="fader-bezel learnable" data-control-id="vol_z3" data-control-label="Volume Zona 3">
-                  <span class="midi-badge" data-badge-for="vol_z3"></span>
-                  <div class="fader-slot-wrap">
-                    <div class="fader-center-groove"></div>
-                    <input id="faderZ2" class="fader-range-hidden" type="range" min="0" max="127" value="50" orient="vertical">
-                    <div class="mt-fader-cap"></div>
-                  </div>
-                  <div class="led-ladder" data-vu-right="2"></div>
-                </div>
-              </div>
-              <div class="fader-val-badge mono" id="faderValZ2">50</div>
-              <button class="btn-strip-on is-on learnable" id="btnOnZ2" data-zone="2" data-control-id="mute_z3" data-control-label="ON / Mute Zona 3">
-                <span class="midi-badge" data-badge-for="mute_z3"></span>ON
-              </button>
-              <div class="strip-bottom-row">
-                <button class="btn-strip-util btn-solo learnable" id="btnSoloZ2" data-zone="2" data-control-id="solo_z3" data-control-label="Solo (R) Zona 3" title="Solo Zona 3"><span class="midi-badge" data-badge-for="solo_z3"></span>R</button>
-                <button class="btn-strip-util btn-fx-focus" data-focus-zone="2" title="Abrir FX, EQ e Split da Zona 3">FX</button>
-              </div>
-            </div>
-
-            <div class="channel-strip" data-zone="3" id="stripZone3">
-              <button class="strip-head-btn has-timbre" data-open-timbre="3">
-                <span class="strip-head-label" id="zoneTimbreLbl3">Nord Red Ambient Pad</span>
-              </button>
-              <div class="strip-submeta mono">
-                <span class="zone-pill-tag" style="color:var(--z4-color)">Z4</span>
-                <span id="zoneSplitLbl3" class="zone-split-link" data-open-studio="3" title="Abrir Split &amp; EQ da Zona 4">A0–C8</span>
-              </div>
-              <div class="fader-stage">
-                <div class="fader-bezel learnable" data-control-id="vol_z4" data-control-label="Volume Zona 4">
-                  <span class="midi-badge" data-badge-for="vol_z4"></span>
-                  <div class="fader-slot-wrap">
-                    <div class="fader-center-groove"></div>
-                    <input id="faderZ3" class="fader-range-hidden" type="range" min="0" max="127" value="80" orient="vertical">
-                    <div class="mt-fader-cap"></div>
-                  </div>
-                  <div class="led-ladder" data-vu-right="3"></div>
-                </div>
-              </div>
-              <div class="fader-val-badge mono" id="faderValZ3">80</div>
-              <button class="btn-strip-on is-on learnable" id="btnOnZ3" data-zone="3" data-control-id="mute_z4" data-control-label="ON / Mute Zona 4">
-                <span class="midi-badge" data-badge-for="mute_z4"></span>ON
-              </button>
-              <div class="strip-bottom-row">
-                <button class="btn-strip-util btn-solo learnable" id="btnSoloZ3" data-zone="3" data-control-id="solo_z4" data-control-label="Solo (R) Zona 4" title="Solo Zona 4"><span class="midi-badge" data-badge-for="solo_z4"></span>R</button>
-                <button class="btn-strip-util btn-fx-focus" data-focus-zone="3" title="Abrir FX, EQ e Split da Zona 4">FX</button>
-              </div>
-            </div>
+            <div id="mixerZonesHost" style="display:contents;"></div>
+            <button id="btnAddZone" class="add-zone-strip-btn" type="button" title="Adicionar zona / novo timbre">
+              <i class="fa-solid fa-plus"></i>
+            </button>
 
             <div class="mixer-divider"></div>
 
@@ -1782,7 +1717,7 @@
                 <span class="strip-head-label">TIMBRES MASTER</span>
               </button>
               <div class="strip-submeta mono">
-                <span class="zone-pill-tag" style="color:var(--mt-accent-bright)">Z1–Z4</span>
+                <span id="synthMasterZoneRange" class="zone-pill-tag" style="color:var(--mt-accent-bright)">Z1–Z4</span>
                 <span>SYNTH BUS</span>
               </div>
               <div class="fader-stage">
@@ -2128,8 +2063,8 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">VERSÃO INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.3.3</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 9</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.4.0</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 16</span>
         </div>
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">VIGENTE NO GITHUB</span>
@@ -2169,6 +2104,10 @@
           <button class="zone-tab-btn" data-tab-zone="1">Z2</button>
           <button class="zone-tab-btn" data-tab-zone="2">Z3</button>
           <button class="zone-tab-btn" data-tab-zone="3">Z4</button>
+          <button class="zone-tab-btn zone-hidden" data-tab-zone="4">Z5</button>
+          <button class="zone-tab-btn zone-hidden" data-tab-zone="5">Z6</button>
+          <button class="zone-tab-btn zone-hidden" data-tab-zone="6">Z7</button>
+          <button class="zone-tab-btn zone-hidden" data-tab-zone="7">Z8</button>
           <button id="subtabTimbreBtn" class="zone-tab-btn active" style="margin-left:6px;"><i class="fa-solid fa-music"></i> TIMBRES (<span id="timbreCountChip">98</span>)</button>
           <button id="subtabFxBtn" class="zone-tab-btn"><i class="fa-solid fa-sliders"></i> FX &amp; FILTROS</button>
           <button id="subtabStudioBtn" class="zone-tab-btn"><i class="fa-solid fa-wave-square"></i> SPLIT &amp; EQ</button>
@@ -2244,6 +2183,18 @@
               <button class="btn-tool quick-start-key" data-low="21" data-high="108" style="height:24px; font-size:10px;">Full Piano</button>
               <button class="btn-tool quick-start-key" data-low="21" data-high="59" style="height:24px; font-size:10px;">Mão Esq. (&lt;C4)</button>
               <button class="btn-tool quick-start-key" data-low="60" data-high="108" style="height:24px; font-size:10px;">Mão Dir. (C4+)</button>
+            </div>
+            <div>
+              <label class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800; display:block; margin-bottom:4px;">CANAL MIDI DE ENTRADA</label>
+              <select id="zoneChannelSelect" class="bank-select">
+                <option value="1">Canal 1 (Padrão)</option>
+                <option value="2">Canal 2</option><option value="3">Canal 3</option><option value="4">Canal 4</option>
+                <option value="5">Canal 5</option><option value="6">Canal 6</option><option value="7">Canal 7</option>
+                <option value="8">Canal 8</option><option value="9">Canal 9</option><option value="10">Canal 10</option>
+                <option value="11">Canal 11</option><option value="12">Canal 12</option><option value="13">Canal 13</option>
+                <option value="14">Canal 14</option><option value="15">Canal 15</option><option value="16">Canal 16</option>
+                <option value="0">Todos os Canais (Omni)</option>
+              </select>
             </div>
             <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; cursor:pointer; margin-top:2px;">
               <input id="zoneSustainCheck" type="checkbox" checked style="accent-color:var(--mt-accent); width:16px; height:16px;">
@@ -2426,6 +2377,14 @@
           <button id="btnApplyAudioCfg" class="btn-tool active" style="justify-content:center;">Aplicar Buffer</button>
           <button id="btnRestartNuma" class="btn-tool" style="justify-content:center;">Reiniciar Áudio</button>
         </div>
+        <div>
+          <label class="mono" style="font-size:9.5px; color:var(--text-muted); display:block; margin-bottom:4px;">MÁXIMO DE TIMBRES NO MIXER (BOTÃO +)</label>
+          <select id="maxZonesSelect" class="bank-select">
+            <option value="4">4 timbres (Clássico)</option>
+            <option value="6" selected>6 timbres (Padrão)</option>
+            <option value="8">8 timbres (Estendido)</option>
+          </select>
+        </div>
         <button id="btnSettingsOpenFx" class="btn-tool" style="justify-content:space-between;">
           <span>Abrir Master FX &amp; Tap Tempo</span><i class="fa-solid fa-chevron-right"></i>
         </button>
@@ -2556,6 +2515,8 @@
     let activeView = "mixer";
     let focusedZone = 0;
     let topRackMode = "filtros"; // "filtros" | "eq"
+    let maxZonesSetting = 6;
+    let activeZoneCount = 4;
     let activeInspectorZone = 0;
     let inspectorSubtab = "timbre";
     let activeTimbreCat = "ALL";
@@ -3013,7 +2974,7 @@
     const FILTROS_DEFS = [
       { key: "rev",    label: "REVERB",    min: 0, max: 127, def: 50, bipolar: false, ctrlPrefix: "rev_z" },
       { key: "chorus", label: "CHORUS",    min: 0, max: 127, def: 0,  bipolar: false, ctrlPrefix: "chorus_z" },
-      { key: "dly",    label: "DELAY",     min: 0, max: 127, def: 30, bipolar: false, ctrlPrefix: "dly_z" },
+      { key: "dly",    label: "DELAY",     min: 0, max: 127, def: 22, bipolar: false, ctrlPrefix: "dly_z" },
       { key: "pan",    label: "PAN",       min: 0, max: 127, def: 64, bipolar: true,  ctrlPrefix: "pan_z" },
       { key: "tone",   label: "TONE",      min: 0, max: 127, def: 64, bipolar: true,  ctrlPrefix: "tone_z" },
       { key: "rel",    label: "RELEASE",   min: 0, max: 127, def: 64, bipolar: false, ctrlPrefix: "rel_z" },
@@ -3034,8 +2995,8 @@
       { key: "mfx_rev_room",  label: "REV TAM.",   min: 20, max: 95,  def: 84,  bipolar: false, ctrlId: "mfx_rev_room",  unit: "%",   isMaster: true },
       { key: "mfx_rev_damp",  label: "REV DAMP",   min: 0,  max: 100, def: 28,  bipolar: false, ctrlId: "mfx_rev_damp",  unit: "%",   isMaster: true },
       { key: "mfx_rev_level", label: "REV RET.",   min: 0,  max: 200, def: 110, bipolar: false, ctrlId: "mfx_rev_level", unit: "%",   isMaster: true },
-      { key: "mfx_dly_fb",    label: "DLY FDBK",   min: 0,  max: 80,  def: 36,  bipolar: false, ctrlId: "mfx_dly_fb",    unit: "%",   isMaster: true },
-      { key: "mfx_dly_level", label: "DLY RET.",   min: 0,  max: 140, def: 52,  bipolar: false, ctrlId: "mfx_dly_level", unit: "%",   isMaster: true },
+      { key: "mfx_dly_fb",    label: "DLY FDBK",   min: 0,  max: 80,  def: 22,  bipolar: false, ctrlId: "mfx_dly_fb",    unit: "%",   isMaster: true },
+      { key: "mfx_dly_level", label: "DLY RET.",   min: 0,  max: 140, def: 27,  bipolar: false, ctrlId: "mfx_dly_level", unit: "%",   isMaster: true },
       { key: "mfx_bpm",       label: "BPM SYNC",   min: 40, max: 200, def: 120, bipolar: false, ctrlId: "mfx_bpm",       unit: " BPM",isMaster: true }
     ];
 
@@ -3058,8 +3019,8 @@
       revRoom: 84,
       revDamp: 28,
       revLevel: 110,
-      dlyFb: 36,
-      dlyLevel: 52,
+      dlyFb: 22,
+      dlyLevel: 27,
       bpm: 120
     };
 
@@ -3237,7 +3198,7 @@
       }
       const p = programs[currentProgramIndex] || {};
       if (key === "rev") return (p.rev && p.rev[zIdx] !== undefined) ? p.rev[zIdx] : 50;
-      if (key === "dly") return (p.dly && p.dly[zIdx] !== undefined) ? p.dly[zIdx] : 30;
+      if (key === "dly") return (p.dly && p.dly[zIdx] !== undefined) ? p.dly[zIdx] : 22;
       if (key === "chorus") return (p.chorus_ccs && p.chorus_ccs[zIdx] !== undefined) ? p.chorus_ccs[zIdx] : 0;
       if (key === "pan") return (p.pans && p.pans[zIdx] !== undefined) ? p.pans[zIdx] : 64;
       if (key === "tone") return (p.tones && p.tones[zIdx] !== undefined) ? p.tones[zIdx] : 64;
@@ -3300,13 +3261,14 @@
       const p = programs[currentProgramIndex];
       if (!p) return;
       const ensure = (arrKey, dVal) => {
-        if (!Array.isArray(p[arrKey]) || p[arrKey].length < 4) p[arrKey] = [dVal, dVal, dVal, dVal];
+        if (!Array.isArray(p[arrKey])) p[arrKey] = [];
+        while (p[arrKey].length < 8) p[arrKey].push(dVal);
       };
       if (key === "rev") {
         ensure("rev", 50); p.rev[zIdx] = Math.round(newVal);
         if (sendToBackend && numaBackend) numaBackend.setZoneFx(zIdx, "rev", p.rev[zIdx]);
       } else if (key === "dly") {
-        ensure("dly", 30); p.dly[zIdx] = Math.round(newVal);
+        ensure("dly", 22); p.dly[zIdx] = Math.round(newVal);
         if (sendToBackend && numaBackend) numaBackend.setZoneFx(zIdx, "dly", p.dly[zIdx]);
       } else if (key === "chorus") {
         ensure("chorus_ccs", 0); p.chorus_ccs[zIdx] = Math.round(newVal);
@@ -3333,7 +3295,7 @@
         }
       } else if (key.startsWith("eq")) {
         const b = parseInt(key.slice(2));
-        if (!Array.isArray(p.eqs) || p.eqs.length < 4) p.eqs = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
+        ensurePresetArrays8(p);
         p.eqs[zIdx][b] = Math.round(newVal * 2) / 2;
         const eq = p.eqs[zIdx];
         if (sendToBackend && numaBackend) numaBackend.setZoneEq(zIdx, eq[0], eq[1], eq[2], eq[3], eq[4]);
@@ -3786,17 +3748,18 @@
     }
 
     function resetZoneFx(zIdx) {
-      const z = Math.max(0, Math.min(3, zIdx));
+      const z = Math.max(0, Math.min(7, zIdx));
       FILTROS_DEFS.forEach(def => applyZoneKnobValue(z, def.key, def.def, true));
       syncZoneModalKnobs();
       setStatusMessage(`Zona ${z + 1}: FX e filtros restaurados`);
     }
 
     function resetZoneEq(zIdx) {
-      const z = Math.max(0, Math.min(3, zIdx));
+      const z = Math.max(0, Math.min(7, zIdx));
       const p = programs[currentProgramIndex];
       if (p) {
-        if (!Array.isArray(p.eqs) || p.eqs.length < 4) p.eqs = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
+        if (!Array.isArray(p.eqs)) p.eqs = [];
+        while (p.eqs.length < 8) p.eqs.push([0,0,0,0,0]);
         p.eqs[z] = [0, 0, 0, 0, 0];
       }
       if (numaBackend && numaBackend.setZoneEq) numaBackend.setZoneEq(z, 0, 0, 0, 0, 0);
@@ -3887,7 +3850,8 @@
         const zonesRow = document.createElement("div");
         zonesRow.className = "setlist-card-zones";
         let zoneTags = 0;
-        for (let z = 0; z < 4; z++) {
+        const zMax = Math.max(4, Math.min(8, p.zone_count || models.length || 4));
+        for (let z = 0; z < zMax; z++) {
           const m = models[z];
           if (m && !mutes[z]) {
             const zChip = document.createElement("span");
@@ -3942,12 +3906,20 @@
         if (missing > 0) setStatusMessage(`${missing} timbre(s) deste patch não instalado(s). Menu, Pacotes de Timbres.`);
       }
 
-      for (let z = 0; z < 4; z++) {
-        const vol = (p.volumes && p.volumes[z] !== undefined) ? p.volumes[z] : 100;
+      ensurePresetArrays8(p);
+      let nextActive = Math.max(4, Math.min(maxZonesSetting, parseInt(p.zone_count || 4, 10) || 4));
+      for (let z = nextActive; z < maxZonesSetting; z++) {
+        if (p.libs[z] && String(p.libs[z]).trim()) nextActive = z + 1;
+      }
+      activeZoneCount = nextActive;
+
+      for (let z = 0; z < 8; z++) {
+        const vol = (p.volumes && p.volumes[z] !== undefined) ? p.volumes[z] : 90;
         const muted = !!(p.mutes && p.mutes[z]);
         const kl = (p.key_lows && p.key_lows[z] !== undefined) ? p.key_lows[z] : 21;
         const kh = (p.key_his && p.key_his[z] !== undefined) ? p.key_his[z] : 108;
-        const model = (p.zone_models && p.zone_models[z]) ? p.zone_models[z] : `+ SF2`;
+        const ch = (p.channels && p.channels[z] !== undefined) ? p.channels[z] : 1;
+        const model = (p.zone_models && p.zone_models[z]) ? p.zone_models[z] : "";
 
         const sl = document.getElementById(`faderZ${z}`);
         const vt = document.getElementById(`faderValZ${z}`);
@@ -3955,17 +3927,24 @@
         const strip = document.getElementById(`stripZone${z}`);
         const tLbl = document.getElementById(`zoneTimbreLbl${z}`);
         const sLbl = document.getElementById(`zoneSplitLbl${z}`);
+        const chLbl = document.getElementById(`zoneChTag${z}`);
         const soloBtn = document.getElementById(`btnSoloZ${z}`);
 
-        sl.value = vol;
-        vt.textContent = vol;
-        syncFaderVisual(sl);
-        onBtn.classList.toggle("is-on", !muted);
-        strip.classList.toggle("is-muted", muted);
-        soloBtn.classList.remove("solo-active");
-        tLbl.textContent = model || "+ SF2";
-        sLbl.textContent = `${formatMidiNote(kl)}–${formatMidiNote(kh)}`;
+        if (sl) {
+          sl.value = vol;
+          syncFaderVisual(sl);
+        }
+        if (vt) vt.textContent = vol;
+        if (onBtn) onBtn.classList.toggle("is-on", !muted);
+        if (strip) strip.classList.toggle("is-muted", muted);
+        if (soloBtn) soloBtn.classList.remove("solo-active");
+        if (tLbl) tLbl.textContent = model || "+ Timbre";
+        if (sLbl) sLbl.textContent = `${formatMidiNote(kl)}–${formatMidiNote(kh)}`;
+        if (chLbl) chLbl.textContent = ch === 0 ? "Omni" : `Ch${ch}`;
       }
+      if (focusedZone >= activeZoneCount) focusedZone = activeZoneCount - 1;
+      if (activeInspectorZone >= activeZoneCount) activeInspectorZone = activeZoneCount - 1;
+      updateZoneLayoutUI();
 
       document.querySelectorAll("#drawerSetlistItems .setlist-card").forEach(el => {
         el.classList.toggle("active", parseInt(el.dataset.programIndex || "-1", 10) === currentProgramIndex);
@@ -3980,8 +3959,172 @@
       setStatusMessage(`Cena carregada: ${p.name}`);
     }
 
+    function ensurePresetArrays8(p) {
+      if (!p) return;
+      const pad = (k, defVal) => {
+        if (!Array.isArray(p[k])) p[k] = [];
+        while (p[k].length < 8) p[k].push(typeof defVal === "function" ? defVal() : defVal);
+      };
+      pad("libs", "");
+      pad("zone_names", "Zona Livre");
+      pad("zone_models", "");
+      pad("volumes", 90);
+      pad("mutes", false);
+      pad("rev", 50);
+      pad("dly", 18);
+      pad("chorus_ccs", 0);
+      pad("attack_ccs", 64);
+      pad("release_ccs", 64);
+      pad("transposes", 0);
+      pad("key_lows", 21);
+      pad("key_his", 108);
+      pad("pans", 64);
+      pad("cutoffs", 127);
+      pad("resonances", 0);
+      pad("tones", 64);
+      pad("sustain_enables", true);
+      pad("channels", 1);
+      if (!Array.isArray(p.eqs)) p.eqs = [];
+      while (p.eqs.length < 8) p.eqs.push([0, 0, 0, 0, 0]);
+    }
+
+    function buildMixerZoneStrips() {
+      const host = document.getElementById("mixerZonesHost");
+      if (!host || host.childElementCount > 0) return;
+      for (let z = 0; z < 8; z++) {
+        const zNum = z + 1;
+        const strip = document.createElement("div");
+        strip.className = `channel-strip${z >= 4 ? " zone-hidden" : ""}`;
+        strip.dataset.zone = String(z);
+        strip.id = `stripZone${z}`;
+        if (z >= 4) strip.dataset.removable = "1";
+        strip.innerHTML = `
+          ${z >= 4 ? `<button type="button" class="btn-zone-remove" data-remove-zone="${z}" title="Fechar Zona ${zNum}">&times;</button>` : ""}
+          <button class="strip-head-btn has-timbre" data-open-timbre="${z}">
+            <span class="strip-head-label" id="zoneTimbreLbl${z}">+ Timbre</span>
+          </button>
+          <div class="strip-submeta mono">
+            <span class="zone-pill-tag" style="color:var(--z${zNum}-color)">Z${zNum}</span>
+            <span id="zoneChTag${z}" class="zone-ch-pill" data-open-studio="${z}" title="Canal MIDI da Zona ${zNum}">Ch1</span>
+            <span id="zoneSplitLbl${z}" class="zone-split-link" data-open-studio="${z}" title="Abrir Split &amp; EQ da Zona ${zNum}">A0–C8</span>
+          </div>
+          <div class="fader-stage">
+            <div class="fader-bezel learnable" data-control-id="vol_z${zNum}" data-control-label="Volume Zona ${zNum}">
+              <span class="midi-badge" data-badge-for="vol_z${zNum}"></span>
+              <div class="fader-slot-wrap">
+                <div class="fader-center-groove"></div>
+                <input id="faderZ${z}" class="fader-range-hidden" type="range" min="0" max="127" value="90" orient="vertical">
+                <div class="mt-fader-cap"></div>
+              </div>
+              <div class="led-ladder" data-vu-right="${z}"></div>
+            </div>
+          </div>
+          <div class="fader-val-badge mono" id="faderValZ${z}">90</div>
+          <button class="btn-strip-on is-on learnable" id="btnOnZ${z}" data-zone="${z}" data-control-id="mute_z${zNum}" data-control-label="ON / Mute Zona ${zNum}">
+            <span class="midi-badge" data-badge-for="mute_z${zNum}"></span>ON
+          </button>
+          <div class="strip-bottom-row">
+            <button class="btn-strip-util btn-solo learnable" id="btnSoloZ${z}" data-zone="${z}" data-control-id="solo_z${zNum}" data-control-label="Solo (R) Zona ${zNum}" title="Solo Zona ${zNum}"><span class="midi-badge" data-badge-for="solo_z${zNum}"></span>R</button>
+            <button class="btn-strip-util btn-fx-focus" data-focus-zone="${z}" title="Abrir FX, EQ e Split da Zona ${zNum}">FX</button>
+          </div>
+        `;
+        host.appendChild(strip);
+      }
+      _stripZoneCache = null;
+    }
+
+    function updateZoneLayoutUI() {
+      for (let z = 0; z < 8; z++) {
+        const hidden = z >= activeZoneCount;
+        const strip = document.getElementById(`stripZone${z}`);
+        if (strip) {
+          strip.classList.toggle("zone-hidden", hidden);
+          if (z >= 4) strip.dataset.removable = hidden ? "0" : "1";
+        }
+        const tab = document.querySelector(`.zone-tab-btn[data-tab-zone="${z}"]`);
+        if (tab) tab.classList.toggle("zone-hidden", hidden);
+      }
+      const addBtn = document.getElementById("btnAddZone");
+      if (addBtn) {
+        addBtn.classList.toggle("is-hidden", activeZoneCount >= maxZonesSetting);
+        addBtn.title = `Adicionar timbre (${activeZoneCount}/${maxZonesSetting} zonas)`;
+      }
+      const rangeLbl = document.getElementById("synthMasterZoneRange");
+      if (rangeLbl) rangeLbl.textContent = `Z1–Z${activeZoneCount}`;
+      requestAnimationFrame(syncAllFadersVisual);
+    }
+
+    function setActiveZonesUI(newCount, sendToBackend = true) {
+      const clamped = Math.max(4, Math.min(maxZonesSetting, parseInt(newCount || 4, 10)));
+      activeZoneCount = clamped;
+      const p = programs[currentProgramIndex];
+      if (p) p.zone_count = clamped;
+      if (focusedZone >= clamped) focusedZone = clamped - 1;
+      if (activeInspectorZone >= clamped) activeInspectorZone = clamped - 1;
+      updateZoneLayoutUI();
+      if (sendToBackend && numaBackend && numaBackend.setActiveZoneCount) {
+        numaBackend.setActiveZoneCount(clamped);
+      }
+    }
+
+    function removeExtraZoneAt(zIdx) {
+      if (zIdx < 4 || zIdx >= activeZoneCount) return;
+      const oldCount = activeZoneCount;
+      const newCount = Math.max(4, oldCount - 1);
+      const p = programs[currentProgramIndex];
+      const keys = ["libs","zone_names","zone_models","volumes","mutes","rev","dly","chorus_ccs","attack_ccs","release_ccs","transposes","key_lows","key_his","pans","cutoffs","resonances","tones","sustain_enables","channels","eqs"];
+      if (p) {
+        ensurePresetArrays8(p);
+        for (let z = zIdx; z < oldCount - 1; z++) {
+          keys.forEach(k => {
+            p[k][z] = Array.isArray(p[k][z + 1]) ? [...p[k][z + 1]] : p[k][z + 1];
+          });
+        }
+        const last = oldCount - 1;
+        p.libs[last] = ""; p.zone_names[last] = "Zona Livre"; p.zone_models[last] = "";
+        p.volumes[last] = 90; p.mutes[last] = false; p.channels[last] = 1;
+        p.rev[last] = 20; p.dly[last] = 15; p.chorus_ccs[last] = 0;
+        p.attack_ccs[last] = 64; p.release_ccs[last] = 64;
+        p.transposes[last] = 0; p.key_lows[last] = 21; p.key_his[last] = 108;
+        p.pans[last] = 64; p.cutoffs[last] = 127; p.resonances[last] = 0;
+        p.tones[last] = 64; p.sustain_enables[last] = true; p.eqs[last] = [0, 0, 0, 0, 0];
+        p.zone_count = newCount;
+      }
+      activeZoneCount = newCount;
+      selectProgram(currentProgramIndex, false);
+      if (numaBackend) {
+        if (p && zIdx < newCount) {
+          for (let z = zIdx; z < newCount; z++) {
+            if (numaBackend.setZoneVolume) numaBackend.setZoneVolume(z, p.volumes[z]);
+            if (numaBackend.setZoneMute) numaBackend.setZoneMute(z, !!p.mutes[z]);
+            if (numaBackend.setZoneChannel) numaBackend.setZoneChannel(z, p.channels[z] ?? 1);
+            if (numaBackend.setZoneParams) {
+              numaBackend.setZoneParams(z, p.transposes[z], p.key_lows[z], p.key_his[z], p.pans[z], p.cutoffs[z], p.resonances[z], p.tones[z], !!p.sustain_enables[z]);
+            }
+            if (numaBackend.setZoneFx) {
+              numaBackend.setZoneFx(z, "rev", p.rev[z]);
+              numaBackend.setZoneFx(z, "dly", p.dly[z]);
+            }
+            if (numaBackend.setZoneChorus) numaBackend.setZoneChorus(z, p.chorus_ccs[z]);
+            if (numaBackend.setZoneEnvelope) numaBackend.setZoneEnvelope(z, p.attack_ccs[z], p.release_ccs[z]);
+            if (numaBackend.setZoneEq && Array.isArray(p.eqs[z])) {
+              numaBackend.setZoneEq(z, p.eqs[z][0], p.eqs[z][1], p.eqs[z][2], p.eqs[z][3], p.eqs[z][4]);
+            }
+            if (numaBackend.setZoneTimbre && p.libs[z]) {
+              numaBackend.setZoneTimbre(z, p.libs[z], () => {});
+            }
+          }
+        }
+        const last = oldCount - 1;
+        if (numaBackend.setZoneChannel) numaBackend.setZoneChannel(last, 1);
+        if (numaBackend.setZoneVolume) numaBackend.setZoneVolume(last, 90);
+        if (numaBackend.setActiveZoneCount) numaBackend.setActiveZoneCount(activeZoneCount);
+      }
+      setStatusMessage(`Zona removida (${activeZoneCount} ativas)`);
+    }
+
     function setFocusedZone(zIdx) {
-      focusedZone = Math.max(0, Math.min(3, zIdx));
+      focusedZone = Math.max(0, Math.min(activeZoneCount - 1, zIdx));
       syncZoneModalKnobs();
     }
 
@@ -4419,12 +4562,13 @@
             const info = JSON.parse(resJson);
             const p = programs[currentProgramIndex];
             if (p) {
-              if (!p.libs) p.libs = ["", "", "", ""];
-              if (!p.zone_models) p.zone_models = ["", "", "", ""];
+              ensurePresetArrays8(p);
               p.libs[z] = info.lib_id || libId;
+              p.zone_names[z] = info.zone_title || "Zona " + (z + 1);
               p.zone_models[z] = info.model_name || libId;
             }
-            document.getElementById(`zoneTimbreLbl${z}`).textContent = info.model_name || libId;
+            const lblEl = document.getElementById(`zoneTimbreLbl${z}`);
+            if (lblEl) lblEl.textContent = info.model_name || libId;
             renderTimbreGrid();
             if (z === focusedZone) renderTopKnobs();
             setStatusMessage(`Zona ${z + 1} timbre: ${info.model_name || libId}`);
@@ -4467,12 +4611,14 @@
       document.getElementById("zoneTransposeVal").textContent = `${tr > 0 ? "+" : ""}${tr} st`;
       document.getElementById("zoneKeyLowSelect").value = String((p.key_lows && p.key_lows[activeInspectorZone] !== undefined) ? p.key_lows[activeInspectorZone] : 21);
       document.getElementById("zoneKeyHighSelect").value = String((p.key_his && p.key_his[activeInspectorZone] !== undefined) ? p.key_his[activeInspectorZone] : 108);
+      const chSel = document.getElementById("zoneChannelSelect");
+      if (chSel) chSel.value = String((p.channels && p.channels[activeInspectorZone] !== undefined) ? p.channels[activeInspectorZone] : 1);
       document.getElementById("zoneSustainCheck").checked = (p.sustain_enables && p.sustain_enables[activeInspectorZone] !== undefined) ? !!p.sustain_enables[activeInspectorZone] : true;
       syncZoneModalKnobs();
     }
 
     function openZoneInspector(zIdx, subtab = "timbre") {
-      activeInspectorZone = Math.max(0, Math.min(3, zIdx));
+      activeInspectorZone = Math.max(0, Math.min(activeZoneCount - 1, zIdx));
       setFocusedZone(activeInspectorZone);
       switchInspectorSubtab(subtab);
       syncInspectorTabsFromPreset();
@@ -4487,9 +4633,7 @@
       const z = activeInspectorZone;
       const p = programs[currentProgramIndex];
       if (!p) return;
-      if (!p.key_lows) p.key_lows = [21,21,21,21];
-      if (!p.key_his) p.key_his = [108,108,108,108];
-      if (!p.sustain_enables) p.sustain_enables = [true,true,true,true];
+      ensurePresetArrays8(p);
 
       const kl = parseInt(document.getElementById("zoneKeyLowSelect").value || 21);
       const khEl = document.getElementById("zoneKeyHighSelect");
@@ -4515,7 +4659,7 @@
       const z = activeInspectorZone;
       const p = programs[currentProgramIndex];
       if (!p) return;
-      if (!p.eqs) p.eqs = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
+      ensurePresetArrays8(p);
       const vals = p.eqs[z] || [0,0,0,0,0];
       if (numaBackend && numaBackend.setZoneEq) numaBackend.setZoneEq(z, vals[0], vals[1], vals[2], vals[3], vals[4]);
       syncZoneModalKnobs();
@@ -4703,7 +4847,7 @@
         togglePadPlayback();
       } else if (ctrlId.startsWith("pad_key_") && canTriggerToggle(ctrlId, value)) {
         selectPadKey(parseInt(ctrlId.replace("pad_key_", "")), true);
-      } else if (/^(rev|dly|chorus|pan|tone|cut|res|atk|rel)_z[1-4]$/.test(ctrlId)) {
+      } else if (/^(rev|dly|chorus|pan|tone|cut|res|atk|rel)_z[1-8]$/.test(ctrlId)) {
         const [k, zStr] = ctrlId.split("_z");
         applyZoneKnobValue(parseInt(zStr) - 1, k, val, true);
       } else if (ctrlId.startsWith("mfx_")) {
@@ -4825,7 +4969,7 @@
 
       if (activeView === "mixer") {
         if (!_stripZoneCache) {
-          _stripZoneCache = [0, 1, 2, 3].map(i => document.getElementById(`stripZone${i}`));
+          _stripZoneCache = [0, 1, 2, 3, 4, 5, 6, 7].map(i => document.getElementById(`stripZone${i}`));
         }
         if (Array.isArray(ev.zone_vu)) {
           for (let idx = 0; idx < ev.zone_vu.length; idx++) {
@@ -5629,6 +5773,13 @@
           renderDrumPadsUI();
         }
         if (st.audio_config) populateAudioConfig(st.audio_config);
+        const mzRaw = Number(st.max_zones ?? (st.audio_config && st.audio_config.max_zones) ?? 6);
+        maxZonesSetting = mzRaw <= 4 ? 4 : (mzRaw <= 6 ? 6 : 8);
+        const mzEl = document.getElementById("maxZonesSelect");
+        if (mzEl) mzEl.value = String(maxZonesSetting);
+        if (typeof st.active_zones === "number") {
+          activeZoneCount = Math.max(4, Math.min(maxZonesSetting, st.active_zones));
+        }
         populateNativePorts(st.input_ports || [], st.connected_input, "auto");
         updateNumaStatusBadge(st.numa_status || {});
         buildBankOptions();
@@ -5722,6 +5873,9 @@
         getSoundPacksStatus: (cb) => wrapCb("getSoundPacksStatus", cb),
         downloadSoundPack: (id) => wrapCb("downloadSoundPack", String(id || "")),
         removeSoundPack: (id, cb) => wrapCb("removeSoundPack", String(id || ""), cb),
+        setZoneChannel: (z, ch, cb) => wrapCb("setZoneChannel", Number(z), Number(ch), cb),
+        setActiveZoneCount: (c, cb) => wrapCb("setActiveZoneCount", Number(c), cb),
+        setMaxZonesSetting: (mz, cb) => wrapCb("setMaxZonesSetting", Number(mz), cb),
       };
     }
 
@@ -6066,8 +6220,14 @@
         }
       });
 
-      /* Sculpted Zone 1-4 Faders, ON/Mute, Solo (R), FX Modal, Split Shortcut & Timbre Picker */
-      for (let z = 0; z < 4; z++) {
+      /* Wire Dynamic Zone 1-8 Strips, '+' Adder & Channel Controls */
+      document.getElementById("btnAddZone")?.addEventListener("click", () => {
+        if (activeZoneCount < maxZonesSetting) {
+          setActiveZonesUI(activeZoneCount + 1, true);
+          setStatusMessage(`Zona ${activeZoneCount} adicionada — toque no cabeçalho para escolher o timbre`);
+        }
+      });
+      for (let z = 0; z < 8; z++) {
         const sl = document.getElementById(`faderZ${z}`);
         const valEl = document.getElementById(`faderValZ${z}`);
         sl.addEventListener("input", () => {
@@ -6093,7 +6253,7 @@
         document.getElementById(`btnOnZ${z}`).addEventListener("click", () => {
           const p = programs[currentProgramIndex];
           if (!p) return;
-          if (!p.mutes) p.mutes = [false, false, false, false];
+          ensurePresetArrays8(p);
           p.mutes[z] = !p.mutes[z];
           document.getElementById(`btnOnZ${z}`).classList.toggle("is-on", !p.mutes[z]);
           document.getElementById(`stripZone${z}`).classList.toggle("is-muted", p.mutes[z]);
@@ -6107,7 +6267,13 @@
 
         document.querySelector(`.btn-fx-focus[data-focus-zone="${z}"]`)?.addEventListener("click", () => openZoneInspector(z, "fx"));
         document.querySelector(`[data-open-timbre="${z}"]`)?.addEventListener("click", () => openZoneInspector(z, "timbre"));
-        document.querySelector(`[data-open-studio="${z}"]`)?.addEventListener("click", () => openZoneInspector(z, "studio"));
+        document.querySelectorAll(`[data-open-studio="${z}"]`).forEach(el => {
+          el.addEventListener("click", () => openZoneInspector(z, "studio"));
+        });
+        document.querySelector(`[data-remove-zone="${z}"]`)?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeExtraZoneAt(z);
+        });
       }
 
       /* Dual Independent Masters (TIMBRES MASTER & PADS MASTER) */
@@ -6240,7 +6406,7 @@
       const shiftTransp = (delta) => {
         const p = programs[currentProgramIndex];
         if (!p) return;
-        if (!p.transposes) p.transposes = [0,0,0,0];
+        ensurePresetArrays8(p);
         p.transposes[activeInspectorZone] = Math.max(-24, Math.min(24, (p.transposes[activeInspectorZone] || 0) + delta));
         syncInspectorTabsFromPreset();
         pushZoneInspectorParams();
@@ -6251,6 +6417,19 @@
       document.getElementById("btnZoneOctUp").addEventListener("click", () => shiftTransp(12));
       kLow.addEventListener("change", pushZoneInspectorParams);
       kHi.addEventListener("change", pushZoneInspectorParams);
+      document.getElementById("zoneChannelSelect")?.addEventListener("change", (e) => {
+        const z = activeInspectorZone;
+        const ch = Math.max(0, Math.min(16, parseInt(e.target.value, 10)));
+        const p = programs[currentProgramIndex];
+        if (p) {
+          ensurePresetArrays8(p);
+          p.channels[z] = ch;
+        }
+        const chLbl = document.getElementById(`zoneChTag${z}`);
+        if (chLbl) chLbl.textContent = ch === 0 ? "Omni" : `Ch${ch}`;
+        if (numaBackend && numaBackend.setZoneChannel) numaBackend.setZoneChannel(z, ch);
+        setStatusMessage(`Zona ${z + 1}: entrada ${ch === 0 ? "Todos os canais (Omni)" : "Canal " + ch}`);
+      });
       document.getElementById("zoneSustainCheck").addEventListener("change", pushZoneInspectorParams);
       document.getElementById("btnLearnKeyLow").addEventListener("click", () => {
         keyCaptureTarget = keyCaptureTarget === "low" ? null : "low";
@@ -6489,6 +6668,18 @@
         }
         setStatusMessage(`Buffer DSP ajustado para ${bsz} frames`);
       });
+      document.getElementById("maxZonesSelect")?.addEventListener("change", (e) => {
+        const mz = parseInt(e.target.value, 10) || 6;
+        maxZonesSetting = mz <= 4 ? 4 : (mz <= 6 ? 6 : 8);
+        if (activeZoneCount > maxZonesSetting) {
+          activeZoneCount = maxZonesSetting;
+          const p = programs[currentProgramIndex];
+          if (p) p.zone_count = activeZoneCount;
+        }
+        updateZoneLayoutUI();
+        if (numaBackend && numaBackend.setMaxZonesSetting) numaBackend.setMaxZonesSetting(maxZonesSetting);
+        setStatusMessage(`Limite de timbres no mixer definido para ${maxZonesSetting}`);
+      });
       document.getElementById("btnRestartNuma").addEventListener("click", () => {
         if (numaBackend && numaBackend.restartAudioEngine) {
           numaBackend.restartAudioEngine(() => { setTimeout(refreshAudioRouteUI, 350); });
@@ -6595,6 +6786,7 @@
     }
 
     window.addEventListener("load", () => {
+      buildMixerZoneStrips();
       buildPadFaders();
       initLedLadders();
       wirePointerFaders();

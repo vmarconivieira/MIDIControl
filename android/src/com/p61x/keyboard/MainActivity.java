@@ -147,5 +147,23 @@ public final class MainActivity extends Activity {
         public String getAudioRouteStatus() {
             return P61xAudioHelper.getAudioRouteStatusJson(MainActivity.this, P61xPatch.getReadyEngine());
         }
+
+        @JavascriptInterface
+        public String setZoneChannel(int zoneIdx, int channel) {
+            P61xEngine eng = P61xPatch.getReadyEngine();
+            return eng != null ? eng.setZoneChannel(zoneIdx, channel) : "{}";
+        }
+
+        @JavascriptInterface
+        public String setActiveZoneCount(int count) {
+            P61xEngine eng = P61xPatch.getReadyEngine();
+            return eng != null ? eng.setActiveZoneCount(count) : "{}";
+        }
+
+        @JavascriptInterface
+        public String setMaxZonesSetting(int maxZones) {
+            P61xEngine eng = P61xPatch.getReadyEngine();
+            return eng != null ? eng.setMaxZonesSetting(maxZones) : "{}";
+        }
     }
 }

@@ -158,15 +158,21 @@ done
 # 7. Compile self-contained NSIS Windows Setup Installer EXE
 echo "[STEP] Building NSIS installer: $OUT_EXE..."
 NSI_GEN="$BUILD_DIR/p61x_setup.nsi"
-python3 - "$WIN_SRC/installer/p61x_setup.nsi.in" "$NSI_GEN" "$VERSION_NAME" "$OUT_EXE" "$ICON_FILE" "$STAGE_DIR" << 'PY'
+STOP_PS1="$WIN_SRC/installer/stop_p61x.ps1"
+python3 - "$WIN_SRC/installer/p61x_setup.nsi.in" "$NSI_GEN" "$VERSION_NAME" "$OUT_EXE" "$ICON_FILE" "$STAGE_DIR" "$STOP_PS1" << 'PY'
 import sys
-src, dst, vname, out_exe, icon, stage_dir = sys.argv[1:7]
+src, dst, vname, out_exe, icon, stage_dir, stop_ps1 = sys.argv[1:8]
 txt = open(src, encoding="utf-8").read()
 txt = (txt
        .replace("@VERSION_NAME@", vname)
        .replace("@OUT_EXE@", out_exe)
        .replace("@ICON_PATH@", icon)
-       .replace("@STAGE_DIR@", stage_dir))
+       .replace("@STAGE_DIR@", stage_dir)
+       .replace("__VERSION_NAME__", vname)
+       .replace("__OUT_EXE__", out_exe)
+       .replace("__ICON_PATH__", icon)
+       .replace("__STAGE_DIR__", stage_dir)
+       .replace("__STOP_PS1__", stop_ps1))
 open(dst, "w", encoding="utf-8").write(txt)
 PY
 

@@ -3,12 +3,44 @@ package com.p61x.keyboard;
 import android.content.Context;
 import android.util.Log;
 import java.io.File;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public final class P61xEngine {
     private static final int[] KEY_SEMITONES = new int[12];
 
     private final Context ctx = null;
     private final File padPcmDir = null;
+    private final Object engineLock = new Object();
+    private File configDir;
+    private JSONObject banks;
+    private String currentBank;
+    private int currentPresetIndex;
+    private List<String> favorites;
+    private LinkedHashMap<String, Integer> loadedSfids;
+    private String[] zoneActivePaths;
+    private float[] lastZonePeaks;
+    private float[] lastPadPeaks;
+    private float[] lastDrumPeaks;
+    private float lastSynthMasterPeak;
+    private float lastPadMasterPeak;
+    private float lastMasterPeak;
+    private int activeVoices;
+    private boolean streamActive;
+    private int tickCounter;
+    private boolean lastVuNonZero;
+    private float revRoom;
+    private float revDamp;
+    private float revLevel;
+    private float dlyFb;
+    private float dlyLevel;
+    private JSONObject uiMappings;
+    private String activeControllerProfile;
+    private String uiTheme;
     private volatile long dspPtr;
     private volatile int hwBlockSize;
     private volatile int hwSampleRate;
@@ -18,11 +50,23 @@ public final class P61xEngine {
     public void initialize() {}
     public void onResume() {}
     public void shutdown() {}
+    public long getDspPtr() { return this.dspPtr; }
+    public String getPadStateJson() { return "{}"; }
+    public String getDrumPadsStateJson() { return "[]"; }
 
     private void syncPadToDsp() {}
     private float[] readCachedFloatPcm(File f) { return null; }
     private void writeCachedFloatPcm(File f, float[] data) {}
     private void loadAllContinuousPads$orig() {}
+    private String getInitialStateJson$orig() { return "{}"; }
+    private void saveAppState$orig() {}
+    private void emit(JSONObject ev) {}
+    private JSONObject findTimbreEntry(String libId) { return null; }
+    private JSONObject getCurrentPresetObj() { return null; }
+    private String resolveAndExtractSf2(JSONObject entry) { return null; }
+    private String readFileString(File f) { return null; }
+    private void writeFileString(File f, String content) {}
+    private static JSONArray toJsonArr(float[] arr) { return new JSONArray(); }
 
     void fixPadSemitonesForPatch() {
         int[] ks = KEY_SEMITONES;
@@ -119,5 +163,639 @@ public final class P61xEngine {
 
     public String selectAudioConfig(String deviceId, int blockSize) {
         return P61xAudioHelper.selectAudioConfig(this, deviceId, blockSize);
+    }
+
+    // -------------------------------------------------------------------------
+    // Upgraded Multi-Zone (4..8 Zones), Channel Routing, 9h Delay & 0-CC Defaults
+    // -------------------------------------------------------------------------
+    private void loadPersistedState() {
+        synchronized (this.engineLock) {
+            this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
+            this.lastZonePeaks = new float[P61xZoneManager.MAX_ZONES];
+            for (int i = 0; i < P61xZoneManager.MAX_ZONES; i++) {
+                this.zoneActivePaths[i] = "";
+            }
+
+            try {
+                File uiFile = new File(this.configDir, "ui_mappings.json");
+                String uiRaw = readFileString(uiFile);
+                if (uiRaw != null && !uiRaw.trim().isEmpty()) {
+                    this.uiMappings = new JSONObject(uiRaw);
+                } else {
+                    this.uiMappings = new JSONObject();
+                }
+            } catch (Throwable t) {
+                this.uiMappings = new JSONObject();
+            }
+
+            try {
+                File favFile = new File(this.configDir, "favorites.json");
+                String favRaw = readFileString(favFile);
+                if (this.favorites != null) {
+                    this.favorites.clear();
+                    if (favRaw != null && !favRaw.trim().isEmpty()) {
+                        JSONArray favArr = new JSONArray(favRaw);
+                        for (int i = 0; i < favArr.length(); i++) {
+                            String id = favArr.optString(i, "").trim();
+                            if (!id.isEmpty()) {
+                                this.favorites.add(id);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+
+            this.revRoom = 0.84f;
+            this.revDamp = 0.28f;
+            this.revLevel = 1.10f;
+            this.dlyFb = 0.22f;
+            this.dlyLevel = 0.27f;
+            int maxZonesCfg = P61xZoneManager.DEFAULT_MAX_ZONES;
+
+            try {
+                File appFile = new File(this.configDir, "app_state.json");
+                String appRaw = readFileString(appFile);
+                if (appRaw != null && !appRaw.trim().isEmpty()) {
+                    JSONObject st = new JSONObject(appRaw);
+                    this.uiTheme = st.optString("ui_theme", "modern");
+                    this.currentBank = st.optString("current_bank", "0 - Live Rig");
+                    this.currentPresetIndex = st.optInt("current_preset_index", 0);
+                    this.activeControllerProfile = st.optString("active_controller_profile", "");
+                    this.revRoom = (float) st.optDouble("rev_room", 0.84);
+                    this.revDamp = (float) st.optDouble("rev_damp", 0.28);
+                    this.revLevel = (float) st.optDouble("rev_level", 1.10);
+                    this.dlyFb = (float) st.optDouble("dly_feedback", 0.22);
+                    this.dlyLevel = (float) st.optDouble("dly_level", 0.27);
+                    maxZonesCfg = st.optInt("max_zones", P61xZoneManager.DEFAULT_MAX_ZONES);
+                }
+            } catch (Throwable ignored) {
+            }
+            P61xZoneManager.setMaxZones(maxZonesCfg);
+
+            if (this.dspPtr != 0L) {
+                NativeDsp.nativeSetMasterFx(
+                        this.dspPtr, this.revRoom, this.revDamp, this.revLevel, this.dlyFb, this.dlyLevel);
+            }
+
+            P61xZoneManager.padAllBanksTo8Zones(this.banks);
+
+            if (this.banks != null && (this.currentBank == null || !this.banks.has(this.currentBank))) {
+                if (this.banks.has("0 - Live Rig")) {
+                    this.currentBank = "0 - Live Rig";
+                } else {
+                    Iterator<String> ks = this.banks.keys();
+                    if (ks.hasNext()) {
+                        this.currentBank = ks.next();
+                    }
+                }
+                this.currentPresetIndex = 0;
+            }
+        }
+    }
+
+    private void saveAppState() {
+        saveAppState$orig();
+        try {
+            File appFile = new File(this.configDir, "app_state.json");
+            String raw = readFileString(appFile);
+            JSONObject obj = (raw != null && !raw.trim().isEmpty()) ? new JSONObject(raw) : new JSONObject();
+            obj.put("max_zones", P61xZoneManager.getMaxZones());
+            writeFileString(appFile, obj.toString());
+        } catch (Throwable t) {
+            Log.w("P61xConsole", "saveAppState max_zones failed", t);
+        }
+    }
+
+    private int loadSoundfontLruLocked(String sf2Path) {
+        if (this.dspPtr == 0L || sf2Path == null || sf2Path.isEmpty()) {
+            return -1;
+        }
+        Integer existing = this.loadedSfids.get(sf2Path);
+        if (existing != null && existing.intValue() > 0) {
+            return existing.intValue();
+        }
+        if (this.loadedSfids.size() >= 10) {
+            String evictPath = null;
+            for (String candidate : this.loadedSfids.keySet()) {
+                boolean active = false;
+                if (this.zoneActivePaths != null) {
+                    for (String act : this.zoneActivePaths) {
+                        if (candidate.equals(act)) {
+                            active = true;
+                            break;
+                        }
+                    }
+                }
+                if (!active) {
+                    evictPath = candidate;
+                    break;
+                }
+            }
+            if (evictPath != null) {
+                Integer oldSfid = this.loadedSfids.remove(evictPath);
+                if (oldSfid != null && oldSfid.intValue() > 0) {
+                    NativeDsp.nativeUnloadSoundfont(this.dspPtr, oldSfid.intValue());
+                }
+            }
+        }
+        int sfid = NativeDsp.nativeLoadSoundfont(this.dspPtr, sf2Path);
+        if (sfid > 0) {
+            this.loadedSfids.put(sf2Path, Integer.valueOf(sfid));
+        }
+        return sfid;
+    }
+
+    private void savePresetArrVal(String key, int z, int val) {
+        if (z < 0 || z >= P61xZoneManager.MAX_ZONES) return;
+        JSONObject p = getCurrentPresetObj();
+        if (p == null) return;
+        int defVal = 0;
+        if ("volumes".equals(key)) defVal = 90;
+        else if ("key_his".equals(key)) defVal = 108;
+        else if ("key_lows".equals(key)) defVal = 21;
+        else if ("cutoffs".equals(key)) defVal = 127;
+        else if ("pans".equals(key) || "tones".equals(key) || "attack_ccs".equals(key) || "release_ccs".equals(key)) defVal = 64;
+        else if ("rev".equals(key)) defVal = 50;
+        else if ("dly".equals(key)) defVal = 18;
+        else if ("channels".equals(key)) defVal = 1;
+        P61xZoneManager.ensureIntArray(p, key, z, val, defVal);
+    }
+
+    private void tickTelemetryAndWatchdog() {
+        long ptr = this.dspPtr;
+        if (ptr == 0L) return;
+
+        float[] rawZ = new float[P61xZoneManager.MAX_ZONES];
+        float[] rawP = new float[5];
+        float[] rawD = new float[4];
+        float[] misc = new float[6];
+        NativeDsp.nativeGetTelemetry(ptr, rawZ, rawP, rawD, misc);
+
+        this.streamActive = misc[4] > 0.5f;
+        this.activeVoices = Math.round(misc[3]);
+        this.tickCounter++;
+
+        if (!this.streamActive && (this.tickCounter % 30) == 0) {
+            try {
+                double lat = NativeDsp.nativeStartStream(ptr, (double) this.hwSampleRate, this.hwBlockSize);
+                if (lat > 0.0) {
+                    this.latencyMs = lat;
+                    this.streamActive = true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (this.lastZonePeaks == null || this.lastZonePeaks.length != P61xZoneManager.MAX_ZONES) {
+            this.lastZonePeaks = new float[P61xZoneManager.MAX_ZONES];
+        }
+        boolean anyVu = this.activeVoices > 0;
+        for (int z = 0; z < P61xZoneManager.MAX_ZONES; z++) {
+            float v = Math.max(rawZ[z], this.lastZonePeaks[z] * 0.72f);
+            this.lastZonePeaks[z] = v;
+            if (v > 0.002f) anyVu = true;
+        }
+        for (int p = 0; p < Math.min(5, this.lastPadPeaks.length); p++) {
+            float v = Math.max(rawP[p], this.lastPadPeaks[p] * 0.72f);
+            this.lastPadPeaks[p] = v;
+            if (v > 0.002f) anyVu = true;
+        }
+        for (int d = 0; d < Math.min(4, this.lastDrumPeaks.length); d++) {
+            float v = Math.max(rawD[d], this.lastDrumPeaks[d] * 0.72f);
+            this.lastDrumPeaks[d] = v;
+            if (v > 0.002f) anyVu = true;
+        }
+        this.lastSynthMasterPeak = Math.max(misc[0], this.lastSynthMasterPeak * 0.72f);
+        this.lastPadMasterPeak = Math.max(misc[1], this.lastPadMasterPeak * 0.72f);
+        this.lastMasterPeak = Math.max(misc[2], this.lastMasterPeak * 0.72f);
+        if (this.lastMasterPeak > 0.002f) anyVu = true;
+
+        if (!anyVu && !this.lastVuNonZero && (this.tickCounter % 8) != 0) {
+            return;
+        }
+        this.lastVuNonZero = anyVu;
+
+        try {
+            JSONObject ev = new JSONObject();
+            ev.put("event", "vu_telemetry");
+            ev.put("zone_vu", toJsonArr(this.lastZonePeaks));
+            ev.put("pad_vu", toJsonArr(this.lastPadPeaks));
+            ev.put("drum_vu", toJsonArr(this.lastDrumPeaks));
+            ev.put("synth_master_vu", (double) this.lastSynthMasterPeak);
+            ev.put("pad_master_vu", (double) this.lastPadMasterPeak);
+            ev.put("master_vu", (double) this.lastMasterPeak);
+            ev.put("active_voices", this.activeVoices);
+            ev.put("latency_ms", this.latencyMs);
+            ev.put("stream_active", this.streamActive);
+            emit(ev);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public String getInitialStateJson() {
+        try {
+            JSONObject obj = new JSONObject(getInitialStateJson$orig());
+            obj.put("max_zones", P61xZoneManager.getMaxZones());
+            obj.put("active_zones", P61xZoneManager.getActiveZoneCount());
+            obj.put("midi_channels", P61xZoneManager.getChannelsJsonArray());
+            return obj.toString();
+        } catch (Throwable t) {
+            return getInitialStateJson$orig();
+        }
+    }
+
+    public void applyPreset(String bankName, int presetIdx) {
+        synchronized (this.engineLock) {
+            if (this.banks != null && bankName != null && this.banks.has(bankName)) {
+                this.currentBank = bankName;
+            }
+            JSONArray plist = this.banks != null ? this.banks.optJSONArray(this.currentBank) : null;
+            if (plist == null || plist.length() == 0) {
+                return;
+            }
+            this.currentPresetIndex = Math.max(0, Math.min(plist.length() - 1, presetIdx));
+            JSONObject preset = plist.optJSONObject(this.currentPresetIndex);
+            if (preset == null) {
+                return;
+            }
+            P61xZoneManager.padPreset(preset);
+            if (this.zoneActivePaths == null || this.zoneActivePaths.length != P61xZoneManager.MAX_ZONES) {
+                this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
+            }
+
+            long ptr = this.dspPtr;
+            if (ptr != 0L) {
+                NativeDsp.nativeSetBpm(ptr, (float) preset.optDouble("bpm", 120.0));
+            }
+
+            int activeZ = P61xZoneManager.computeActiveZoneCount(preset);
+            P61xZoneManager.setActiveZoneCountState(activeZ);
+
+            JSONArray libs = preset.optJSONArray("libs");
+            JSONArray vols = preset.optJSONArray("volumes");
+            JSONArray mutes = preset.optJSONArray("mutes");
+            JSONArray revs = preset.optJSONArray("rev");
+            JSONArray dlys = preset.optJSONArray("dly");
+            JSONArray transposes = preset.optJSONArray("transposes");
+            JSONArray keyLows = preset.optJSONArray("key_lows");
+            JSONArray keyHis = preset.optJSONArray("key_his");
+            JSONArray pans = preset.optJSONArray("pans");
+            JSONArray cutoffs = preset.optJSONArray("cutoffs");
+            JSONArray resonances = preset.optJSONArray("resonances");
+            JSONArray tones = preset.optJSONArray("tones");
+            JSONArray chorusArr = preset.optJSONArray("chorus_ccs");
+            if (chorusArr == null) chorusArr = preset.optJSONArray("chorus");
+            JSONArray atkArr = preset.optJSONArray("attack_ccs");
+            JSONArray relArr = preset.optJSONArray("release_ccs");
+            JSONArray eqs = preset.optJSONArray("eqs");
+            JSONArray sustains = preset.optJSONArray("sustain_enables");
+            JSONArray channels = preset.optJSONArray("channels");
+
+            boolean[] usedChannels = new boolean[17];
+            usedChannels[1] = true;
+
+            for (int z = 0; z < P61xZoneManager.MAX_ZONES; z++) {
+                String libId = (z < activeZ && libs != null) ? libs.optString(z, "").trim() : "";
+                String sfPath = "";
+                int sfid = -1;
+                int pBank = 0;
+                int pProg = 0;
+                if (!libId.isEmpty()) {
+                    JSONObject ent = findTimbreEntry(libId);
+                    if (ent != null) {
+                        String extPath = resolveAndExtractSf2(ent);
+                        if (extPath != null && !extPath.isEmpty()) {
+                            sfPath = extPath;
+                            sfid = loadSoundfontLruLocked(extPath);
+                            pBank = ent.optInt("bank", 0);
+                            pProg = ent.optInt("prog", 0);
+                        }
+                    }
+                }
+                this.zoneActivePaths[z] = sfPath;
+                boolean hasLoaded = !libId.isEmpty() && sfid > 0;
+                P61xZoneManager.setZoneHasLib(z, hasLoaded);
+                boolean effEn = (z < activeZ) && hasLoaded;
+
+                int ch = channels != null ? Math.max(0, Math.min(16, channels.optInt(z, 1))) : 1;
+                P61xZoneManager.setZoneChannelState(z, ch);
+                if (ch >= 1 && ch <= 16) usedChannels[ch] = true;
+
+                if (ptr != 0L) {
+                    if (hasLoaded) {
+                        NativeDsp.nativeSetZoneProgram(ptr, z, sfid, pBank, pProg);
+                    }
+                    int vol = vols != null ? vols.optInt(z, 90) : 90;
+                    int mut = (mutes != null && mutes.optBoolean(z, false)) ? 1 : 0;
+                    int rev = revs != null ? revs.optInt(z, 50) : 50;
+                    int dly = dlys != null ? dlys.optInt(z, 18) : 18;
+                    int pan = pans != null ? pans.optInt(z, 64) : 64;
+                    int cut = cutoffs != null ? cutoffs.optInt(z, 127) : 127;
+                    int res = resonances != null ? resonances.optInt(z, 0) : 0;
+                    int tone = tones != null ? tones.optInt(z, 64) : 64;
+                    int cho = chorusArr != null ? chorusArr.optInt(z, 0) : 0;
+                    int atk = atkArr != null ? atkArr.optInt(z, 64) : 64;
+                    int rel = relArr != null ? relArr.optInt(z, 64) : 64;
+                    int tr = transposes != null ? transposes.optInt(z, 0) : 0;
+                    int kl = keyLows != null ? keyLows.optInt(z, 21) : 21;
+                    int kh = keyHis != null ? keyHis.optInt(z, 108) : 108;
+                    boolean sus = sustains == null || sustains.optBoolean(z, true);
+
+                    NativeDsp.nativeSetZoneVolume(ptr, z, vol);
+                    NativeDsp.nativeSetZoneMute(ptr, z, mut);
+                    NativeDsp.nativeSetZoneSolo(ptr, z, 0);
+                    NativeDsp.nativeSetZoneFx(ptr, z, 0, rev);
+                    NativeDsp.nativeSetZoneFx(ptr, z, 1, dly);
+                    NativeDsp.nativeSetZonePan(ptr, z, pan);
+                    NativeDsp.nativeSetZoneTone(ptr, z, tone);
+                    NativeDsp.nativeSetZoneFilter(ptr, z, cut, res, tone);
+                    NativeDsp.nativeSetZoneChorus(ptr, z, cho);
+                    NativeDsp.nativeSetZoneEnvelope(ptr, z, atk, rel);
+                    P61xAudioHelper.setZoneParamsWithGlobalTranspose(
+                            ptr, z, tr, kl, kh, 0, 127, sus ? 1 : 0, effEn ? 1 : 0);
+
+                    float b0 = 0f, b1 = 0f, b2 = 0f, b3 = 0f, b4 = 0f;
+                    JSONArray eqRow = eqs != null ? eqs.optJSONArray(z) : null;
+                    if (eqRow != null) {
+                        b0 = (float) eqRow.optDouble(0, 0.0);
+                        b1 = (float) eqRow.optDouble(1, 0.0);
+                        b2 = (float) eqRow.optDouble(2, 0.0);
+                        b3 = (float) eqRow.optDouble(3, 0.0);
+                        b4 = (float) eqRow.optDouble(4, 0.0);
+                    }
+                    NativeDsp.nativeSetZoneEq(ptr, z, b0, b1, b2, b3, b4);
+                    NativeDsp.nativeSetZoneChannel(ptr, z, ch);
+                    NativeDsp.nativeSetZoneEnabled(ptr, z, effEn ? 1 : 0);
+                }
+            }
+
+            if (ptr != 0L) {
+                for (int c = 1; c <= 16; c++) {
+                    if (usedChannels[c]) {
+                        NativeDsp.nativeSendPerformanceCcCh(ptr, c, 11, 127);
+                        NativeDsp.nativeSendPerformanceCcCh(ptr, c, 64, 0);
+                        NativeDsp.nativeSendPerformanceCcCh(ptr, c, 1, 0);
+                        NativeDsp.nativePitchBendCh(ptr, c, 8192);
+                    }
+                }
+            }
+            saveAppState();
+        }
+    }
+
+    public String setZoneTimbre(int zoneIdx, String libId) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return "{}";
+        synchronized (this.engineLock) {
+            JSONObject ent = findTimbreEntry(libId);
+            if (ent == null) return "{}";
+            String sfPath = resolveAndExtractSf2(ent);
+            if (sfPath == null || sfPath.isEmpty()) return "{}";
+            if (this.zoneActivePaths == null || this.zoneActivePaths.length != P61xZoneManager.MAX_ZONES) {
+                this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
+            }
+            this.zoneActivePaths[zoneIdx] = sfPath;
+            int sfid = loadSoundfontLruLocked(sfPath);
+            int pBank = ent.optInt("bank", 0);
+            int pProg = ent.optInt("prog", 0);
+            if (this.dspPtr != 0L && sfid > 0) {
+                NativeDsp.nativeSetZoneProgram(this.dspPtr, zoneIdx, sfid, pBank, pProg);
+                P61xZoneManager.setZoneHasLib(zoneIdx, true);
+                int en = (zoneIdx < P61xZoneManager.getActiveZoneCount()) ? 1 : 0;
+                NativeDsp.nativeSetZoneEnabled(this.dspPtr, zoneIdx, en);
+            }
+
+            String resolvedId = ent.optString("lib_id", libId);
+            String zoneTitle = ent.optString("zone_title", ent.optString("category_name", "Zona " + (zoneIdx + 1)));
+            String modelName = ent.optString("model_name", ent.optString("name", ""));
+            JSONObject preset = getCurrentPresetObj();
+            String tag = "";
+            if (preset != null) {
+                P61xZoneManager.ensureStringArray(preset, "libs", zoneIdx, resolvedId, "");
+                P61xZoneManager.ensureStringArray(preset, "zone_names", zoneIdx, zoneTitle, "Zona Livre");
+                P61xZoneManager.ensureStringArray(preset, "zone_models", zoneIdx, modelName, "");
+                tag = P61xZoneManager.computeActiveTag(preset, P61xZoneManager.getActiveZoneCount());
+                if (!tag.isEmpty()) {
+                    try { preset.put("tag", tag); } catch (Throwable ignored) {}
+                }
+            }
+            try {
+                JSONObject out = new JSONObject();
+                out.put("zone_idx", zoneIdx);
+                out.put("lib_id", resolvedId);
+                out.put("zone_title", zoneTitle);
+                out.put("model_name", modelName);
+                out.put("tag", tag);
+                return out.toString();
+            } catch (Throwable t) {
+                return "{}";
+            }
+        }
+    }
+
+    public String setZoneChannel(int zoneIdx, int channel) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return "{}";
+        synchronized (this.engineLock) {
+            int ch = P61xZoneManager.setZoneChannelState(zoneIdx, channel);
+            if (this.dspPtr != 0L) {
+                NativeDsp.nativeSetZoneChannel(this.dspPtr, zoneIdx, ch);
+            }
+            JSONObject preset = getCurrentPresetObj();
+            if (preset != null) {
+                P61xZoneManager.ensureIntArray(preset, "channels", zoneIdx, ch, 1);
+            }
+            try {
+                JSONObject out = new JSONObject();
+                out.put("zone_idx", zoneIdx);
+                out.put("channel", ch);
+                return out.toString();
+            } catch (Throwable t) {
+                return "{}";
+            }
+        }
+    }
+
+    public String setActiveZoneCount(int count) {
+        synchronized (this.engineLock) {
+            int cnt = P61xZoneManager.setActiveZoneCountState(count);
+            JSONObject preset = getCurrentPresetObj();
+            if (preset != null) {
+                P61xZoneManager.padPreset(preset);
+                try { preset.put("zone_count", cnt); } catch (Throwable ignored) {}
+                JSONArray libs = preset.optJSONArray("libs");
+                for (int z = 0; z < P61xZoneManager.MAX_ZONES; z++) {
+                    boolean hasLib = libs != null && !libs.optString(z, "").trim().isEmpty();
+                    P61xZoneManager.setZoneHasLib(z, hasLib);
+                    if (this.dspPtr != 0L) {
+                        NativeDsp.nativeSetZoneEnabled(this.dspPtr, z, (z < cnt && hasLib) ? 1 : 0);
+                    }
+                }
+            }
+            try {
+                JSONObject out = new JSONObject();
+                out.put("active_zones", cnt);
+                out.put("max_zones", P61xZoneManager.getMaxZones());
+                return out.toString();
+            } catch (Throwable t) {
+                return "{}";
+            }
+        }
+    }
+
+    public String setMaxZonesSetting(int maxZones) {
+        synchronized (this.engineLock) {
+            int mz = P61xZoneManager.setMaxZones(maxZones);
+            int az = P61xZoneManager.getActiveZoneCount();
+            JSONObject preset = getCurrentPresetObj();
+            if (preset != null) {
+                try { preset.put("zone_count", az); } catch (Throwable ignored) {}
+            }
+            if (this.dspPtr != 0L) {
+                for (int z = az; z < P61xZoneManager.MAX_ZONES; z++) {
+                    NativeDsp.nativeSetZoneEnabled(this.dspPtr, z, 0);
+                }
+            }
+            saveAppState();
+            try {
+                JSONObject out = new JSONObject();
+                out.put("max_zones", mz);
+                out.put("active_zones", az);
+                return out.toString();
+            } catch (Throwable t) {
+                return "{}";
+            }
+        }
+    }
+
+    public void setZoneVolume(int zoneIdx, int val) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        int clamped = Math.max(0, Math.min(127, val));
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneVolume(this.dspPtr, zoneIdx, clamped);
+            savePresetArrVal("volumes", zoneIdx, clamped);
+        }
+    }
+
+    public void setZoneMute(int zoneIdx, boolean muted) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneMute(this.dspPtr, zoneIdx, muted ? 1 : 0);
+            P61xZoneManager.ensureBoolArray(getCurrentPresetObj(), "mutes", zoneIdx, muted, false);
+        }
+    }
+
+    public void setZoneSolo(int zoneIdx, boolean soloed) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        if (this.dspPtr != 0L) NativeDsp.nativeSetZoneSolo(this.dspPtr, zoneIdx, soloed ? 1 : 0);
+    }
+
+    public void setZoneFx(int zoneIdx, String fxType, int val) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        if ("chorus".equals(fxType)) {
+            setZoneChorus(zoneIdx, val);
+            return;
+        }
+        int clamped = Math.max(0, Math.min(127, val));
+        boolean isDly = "dly".equals(fxType);
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneFx(this.dspPtr, zoneIdx, isDly ? 1 : 0, clamped);
+            savePresetArrVal(isDly ? "dly" : "rev", zoneIdx, clamped);
+        }
+    }
+
+    public void setZoneChorus(int zoneIdx, int val) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        int clamped = Math.max(0, Math.min(127, val));
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneChorus(this.dspPtr, zoneIdx, clamped);
+            savePresetArrVal("chorus_ccs", zoneIdx, clamped);
+            savePresetArrVal("chorus", zoneIdx, clamped);
+        }
+    }
+
+    public void setZoneEnvelope(int zoneIdx, int attack, int release) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        int atk = Math.max(0, Math.min(127, attack));
+        int rel = Math.max(0, Math.min(127, release));
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneEnvelope(this.dspPtr, zoneIdx, atk, rel);
+            savePresetArrVal("attack_ccs", zoneIdx, atk);
+            savePresetArrVal("release_ccs", zoneIdx, rel);
+        }
+    }
+
+    public void setZoneEq(int zoneIdx, float b0, float b1, float b2, float b3, float b4) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) NativeDsp.nativeSetZoneEq(this.dspPtr, zoneIdx, b0, b1, b2, b3, b4);
+            P61xZoneManager.ensureEqBandRow(getCurrentPresetObj(), zoneIdx, b0, b1, b2, b3, b4);
+        }
+    }
+
+    public void setZoneParams(
+            int zoneIdx, int transpose, int keyLow, int keyHi,
+            int pan, int cutoff, int resonance, int tone, boolean sustain) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return;
+        int tr = Math.max(-24, Math.min(24, transpose));
+        int kl = Math.max(0, Math.min(127, keyLow));
+        int kh = Math.max(kl, Math.min(127, keyHi));
+        int panV = Math.max(0, Math.min(127, pan));
+        int cutV = Math.max(0, Math.min(127, cutoff));
+        int resV = Math.max(0, Math.min(127, resonance));
+        int toneV = Math.max(0, Math.min(127, tone));
+        synchronized (this.engineLock) {
+            if (this.dspPtr != 0L) {
+                NativeDsp.nativeSetZonePan(this.dspPtr, zoneIdx, panV);
+                NativeDsp.nativeSetZoneTone(this.dspPtr, zoneIdx, toneV);
+                NativeDsp.nativeSetZoneFilter(this.dspPtr, zoneIdx, cutV, resV, toneV);
+                int effEn = P61xZoneManager.isZoneEnabledEffective(zoneIdx) ? 1 : 0;
+                P61xAudioHelper.setZoneParamsWithGlobalTranspose(
+                        this.dspPtr, zoneIdx, tr, kl, kh, 0, 127, sustain ? 1 : 0, effEn);
+            }
+            savePresetArrVal("transposes", zoneIdx, tr);
+            savePresetArrVal("key_lows", zoneIdx, kl);
+            savePresetArrVal("key_his", zoneIdx, kh);
+            savePresetArrVal("pans", zoneIdx, panV);
+            savePresetArrVal("cutoffs", zoneIdx, cutV);
+            savePresetArrVal("resonances", zoneIdx, resV);
+            savePresetArrVal("tones", zoneIdx, toneV);
+            P61xZoneManager.ensureBoolArray(getCurrentPresetObj(), "sustain_enables", zoneIdx, sustain, true);
+        }
+    }
+
+    public void sendNoteOn(int note, int vel) {
+        if (this.dspPtr != 0L) {
+            NativeDsp.nativeNoteOnCh(this.dspPtr, 1, note, vel);
+        }
+    }
+
+    public void sendNoteOff(int note) {
+        if (this.dspPtr != 0L) {
+            NativeDsp.nativeNoteOffCh(this.dspPtr, 1, note);
+        }
+    }
+
+    public void sendRawMidi(String jsonStr) {
+        if (this.dspPtr == 0L || jsonStr == null) return;
+        try {
+            JSONArray arr = new JSONArray(jsonStr);
+            if (arr.length() < 1) return;
+            int status = arr.optInt(0, 0);
+            int cmd = status & 0xF0;
+            int ch = (status & 0x0F) + 1;
+            int d1 = arr.length() > 1 ? arr.optInt(1, 0) : 0;
+            int d2 = arr.length() > 2 ? arr.optInt(2, 0) : 0;
+            if (cmd == 0x90) {
+                if (d2 > 0) NativeDsp.nativeNoteOnCh(this.dspPtr, ch, d1, d2);
+                else NativeDsp.nativeNoteOffCh(this.dspPtr, ch, d1);
+            } else if (cmd == 0x80) {
+                NativeDsp.nativeNoteOffCh(this.dspPtr, ch, d1);
+            } else if (cmd == 0xB0 && (d1 == 1 || d1 == 11 || d1 == 64 || d1 == 66 || d1 == 67 || d1 == 74)) {
+                NativeDsp.nativeSendPerformanceCcCh(this.dspPtr, ch, d1, d2);
+            } else if (cmd == 0xE0) {
+                NativeDsp.nativePitchBendCh(this.dspPtr, ch, ((d2 & 0x7F) << 7) | (d1 & 0x7F));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 }
