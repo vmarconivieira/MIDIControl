@@ -188,6 +188,48 @@ rm -f "$PYSIDE_DIR/"{balsam,balsamui,lupdate,lrelease,qmllint,qmlformat,svgtoqml
 find "$RUNTIME_DIR" -type f -name "*.pyi" -delete 2>/dev/null || true
 find "$RUNTIME_DIR" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
+# Restore canonical macOS .framework symlink structure stripped by PyPI .whl packaging so codesign succeeds cleanly
+echo "[STEP] Restoring macOS Qt .framework symlinks..."
+python3 - "$PYSIDE_DIR/Qt/lib" << 'PY'
+import os, shutil, sys
+qt_lib = sys.argv[1]
+count = 0
+for entry in sorted(os.listdir(qt_lib)):
+    if not entry.endswith(".framework"):
+        continue
+    fw = os.path.join(qt_lib, entry)
+    fw_name = entry[:-len(".framework")]
+    ver_a = os.path.join(fw, "Versions", "A")
+    if not os.path.isdir(ver_a):
+        continue
+    cur_link = os.path.join(fw, "Versions", "Current")
+    if os.path.islink(cur_link) or os.path.exists(cur_link):
+        if os.path.islink(cur_link):
+            os.unlink(cur_link)
+        else:
+            shutil.rmtree(cur_link)
+    os.symlink("A", cur_link)
+
+    for sub in ("Resources", "Helpers"):
+        va_sub = os.path.join(ver_a, sub)
+        top_sub = os.path.join(fw, sub)
+        if os.path.exists(va_sub):
+            if os.path.islink(top_sub):
+                os.unlink(top_sub)
+            elif os.path.isdir(top_sub):
+                shutil.rmtree(top_sub)
+            os.symlink(f"Versions/Current/{sub}", top_sub)
+
+    va_bin = os.path.join(ver_a, fw_name)
+    top_bin = os.path.join(fw, fw_name)
+    if os.path.exists(va_bin):
+        if os.path.islink(top_bin) or os.path.isfile(top_bin):
+            os.unlink(top_bin)
+        os.symlink(f"Versions/Current/{fw_name}", top_bin)
+    count += 1
+print(f"[OK] Normalized {count} Qt .framework bundles")
+PY
+
 # 6. Build macOS .icns AppIcon + Info.plist + native Mach-O launcher
 echo "[STEP] Generating AppIcon.icns and Info.plist..."
 ICON_PNG="$WIN_SRC/ui_assets/p61x-keyboard.png"
@@ -245,23 +287,23 @@ clang -O2 -mmacosx-version-min=15.0 -Wall -Wextra \
   -o "$APP_MACOS/P61x Console"
 chmod 755 "$APP_MACOS/P61x Console"
 
-# 7. Sign ALL nested Mach-O binaries (including extensionless Qt framework libs), QtWebEngineProcess.app (with entitlements) and outer .app bundle
-echo "[STEP] Ad-hoc signing all Mach-O binaries & nested helpers..."
+# 7. Sign ALL nested Mach-O binaries bottom-up: loose .dylib/.so/bins -> QtWebEngineProcess.app (with entitlements) -> .framework bundles -> outer .app
+echo "[STEP] Ad-hoc signing all Mach-O binaries & nested bundles..."
 xattr -cr "$APP_DIR"
 chmod -R u+w "$APP_DIR"
 
 python3 - "$APP_CONTENTS" "$APP_MACOS/P61x Console" << 'PY'
-import os, struct, subprocess, sys
+import os, subprocess, sys
 contents_dir, main_exe = sys.argv[1:3]
 targets = []
-for root, _, files in os.walk(contents_dir):
+for root, dirs, files in os.walk(contents_dir):
+    # Skip .framework and nested .app trees here; they are signed cleanly as bundles below
+    dirs[:] = [d for d in dirs if not d.endswith(".framework") and not d.endswith(".app")]
     for fn in files:
         p = os.path.join(root, fn)
         if os.path.islink(p):
             continue
         if os.path.abspath(p) == os.path.abspath(main_exe):
-            continue
-        if "/QtWebEngineProcess.app/" in p.replace("\\", "/"):
             continue
         try:
             with open(p, "rb") as f:
@@ -271,13 +313,12 @@ for root, _, files in os.walk(contents_dir):
         if hdr in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
             targets.append(p)
 
-print(f"[INFO] Signing {len(targets)} nested Mach-O binaries...")
+print(f"[INFO] Signing {len(targets)} standalone Mach-O files...")
 for p in targets:
-    subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", p],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", p], check=True)
 PY
 
-find "$APP_CONTENTS" -type d -name "QtWebEngineProcess.app" -print0 | while IFS= read -r -d '' helper; do
+while IFS= read -r -d '' helper; do
   ent="$helper/Contents/Resources/QtWebEngineProcess.entitlements"
   if [[ -f "$ent" ]]; then
     codesign --force --sign - --timestamp=none --entitlements "$ent" "$helper"
@@ -285,7 +326,11 @@ find "$APP_CONTENTS" -type d -name "QtWebEngineProcess.app" -print0 | while IFS=
     codesign --force --sign - --timestamp=none "$helper"
   fi
   codesign --verify --deep --strict "$helper"
-done
+done < <(find "$APP_CONTENTS" -type d -name "QtWebEngineProcess.app" -print0)
+
+while IFS= read -r -d '' fw; do
+  codesign --force --sign - --timestamp=none "$fw"
+done < <(find "$PYSIDE_DIR/Qt/lib" -maxdepth 1 -type d -name "*.framework" -print0)
 
 codesign --force --sign - --timestamp=none "$APP_MACOS/P61x Console"
 codesign --force --sign - --timestamp=none "$APP_DIR"
