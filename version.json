@@ -16,7 +16,7 @@
   "releaseUrl": "https://github.com/vmarconivieira/MIDIControl/releases/tag/v1.4.1",
   "notes": [
     "Android APK corrigido: correção de verificação DEX ART (getInitialStateJson$orig em direct_methods + remoção de escrita em campos FINAL no P61xEngine + validação estrita via dexdump)",
-    "macOS DMG/ZIP corrigido: suporte a macOS 14 Sonoma+ e 15+, launcher Mach-O nativo, assinatura completa de todos os binários PySide6/Qt e QtWebEngineProcess (entitlements) e decodificação embutida de Worship Pads (libsndfile)",
+    "macOS DMG/ZIP corrigido: launcher Mach-O nativo, assinatura ad-hoc em 100% dos binários PySide6/Qt e QtWebEngineProcess (entitlements), remoção de dependências SQL quebradas e decodificação embutida de Worship Pads (libsndfile)",
     "Windows Setup/ZIP refinado: encerramento silencioso sem erros de console no instalador NSIS e scripts/textos atualizados para v1.4.1",
     "Mantidas todas as novidades: Delay 9h (22%/27%), 0 CCs padrão, Canal MIDI por Zona (1-16/Omni) e Mixer expansível (+) até 6/8 timbres"
   ]
