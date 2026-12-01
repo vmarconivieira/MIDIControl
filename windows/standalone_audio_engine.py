@@ -267,11 +267,13 @@ def decode_audio_file_stereo_f32(file_path: str) -> Optional[np.ndarray]:
 
 
 def _ensure_dsp_library_compiled() -> str:
-    """Compiles dsp/stagerig_dsp.c into dsp/libstagerig_dsp.so on Linux or verifies stagerig_dsp.dll on Windows."""
+    """Compiles dsp/stagerig_dsp.c into dsp/libstagerig_dsp.so on Linux or returns prebuilt bundled DSP libs."""
     if os.path.isfile(DSP_SO_PATH):
         if sys.platform == "win32":
             return DSP_SO_PATH
-        if os.path.isfile(DSP_C_PATH) and os.path.getmtime(DSP_C_PATH) <= os.path.getmtime(DSP_SO_PATH):
+        if ".app/Contents/" in BASE_DIR.replace("\\", "/") or not os.path.isfile(DSP_C_PATH):
+            return DSP_SO_PATH
+        if os.path.getmtime(DSP_C_PATH) <= os.path.getmtime(DSP_SO_PATH):
             return DSP_SO_PATH
 
     if sys.platform == "win32":
