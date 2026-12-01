@@ -115,6 +115,8 @@ java -cp "$BUILD_DIR/cls_tools:$DEXLIB_CP" DexPatcher \
   "$BUILD_DIR/orig.dex" "$BUILD_DIR/dex_patch/classes.dex" "$BUILD_DIR/classes_patched.dex"
 java -cp "$BUILD_DIR/cls_tools:$DEXLIB_CP" DexVerifier \
   "$BUILD_DIR/orig.dex" "$BUILD_DIR/classes_patched.dex"
+"$BT_DIR/dexdump" -f "$BUILD_DIR/classes_patched.dex" >/dev/null
+echo "[OK] Strict ART dexdump verification passed on classes_patched.dex"
 "$BT_DIR/d8" --min-api 27 --lib "$ANDROID_JAR" --output "$BUILD_DIR/d8_check" "$BUILD_DIR/classes_patched.dex"
 
 # 7. Assemble unaligned APK preserving STORED entries for .so & resources.arsc

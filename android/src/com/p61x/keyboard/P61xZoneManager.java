@@ -15,6 +15,8 @@ public final class P61xZoneManager {
     private static volatile int activeZoneCount = DEFAULT_ACTIVE_ZONES;
     private static final int[] ZONE_CHANNELS = new int[] { 1, 1, 1, 1, 1, 1, 1, 1 };
     private static volatile boolean[] ZONE_HAS_LIB = new boolean[MAX_ZONES];
+    public static final String[] ZONE_ACTIVE_PATHS = new String[] { "", "", "", "", "", "", "", "" };
+    public static final float[] LAST_ZONE_PEAKS = new float[MAX_ZONES];
 
     private P61xZoneManager() {}
 

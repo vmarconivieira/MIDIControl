@@ -22,8 +22,8 @@ public final class P61xEngine {
     private int currentPresetIndex;
     private List<String> favorites;
     private LinkedHashMap<String, Integer> loadedSfids;
-    private String[] zoneActivePaths;
-    private float[] lastZonePeaks;
+    private final String[] zoneActivePaths = null;
+    private final float[] lastZonePeaks = null;
     private float[] lastPadPeaks;
     private float[] lastDrumPeaks;
     private float lastSynthMasterPeak;
@@ -170,10 +170,15 @@ public final class P61xEngine {
     // -------------------------------------------------------------------------
     private void loadPersistedState() {
         synchronized (this.engineLock) {
-            this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
-            this.lastZonePeaks = new float[P61xZoneManager.MAX_ZONES];
             for (int i = 0; i < P61xZoneManager.MAX_ZONES; i++) {
-                this.zoneActivePaths[i] = "";
+                P61xZoneManager.ZONE_ACTIVE_PATHS[i] = "";
+                P61xZoneManager.LAST_ZONE_PEAKS[i] = 0.0f;
+                if (this.zoneActivePaths != null && i < this.zoneActivePaths.length) {
+                    this.zoneActivePaths[i] = "";
+                }
+                if (this.lastZonePeaks != null && i < this.lastZonePeaks.length) {
+                    this.lastZonePeaks[i] = 0.0f;
+                }
             }
 
             try {
@@ -279,12 +284,10 @@ public final class P61xEngine {
             String evictPath = null;
             for (String candidate : this.loadedSfids.keySet()) {
                 boolean active = false;
-                if (this.zoneActivePaths != null) {
-                    for (String act : this.zoneActivePaths) {
-                        if (candidate.equals(act)) {
-                            active = true;
-                            break;
-                        }
+                for (String act : P61xZoneManager.ZONE_ACTIVE_PATHS) {
+                    if (candidate.equals(act)) {
+                        active = true;
+                        break;
                     }
                 }
                 if (!active) {
@@ -347,13 +350,13 @@ public final class P61xEngine {
             }
         }
 
-        if (this.lastZonePeaks == null || this.lastZonePeaks.length != P61xZoneManager.MAX_ZONES) {
-            this.lastZonePeaks = new float[P61xZoneManager.MAX_ZONES];
-        }
         boolean anyVu = this.activeVoices > 0;
         for (int z = 0; z < P61xZoneManager.MAX_ZONES; z++) {
-            float v = Math.max(rawZ[z], this.lastZonePeaks[z] * 0.72f);
-            this.lastZonePeaks[z] = v;
+            float v = Math.max(rawZ[z], P61xZoneManager.LAST_ZONE_PEAKS[z] * 0.72f);
+            P61xZoneManager.LAST_ZONE_PEAKS[z] = v;
+            if (this.lastZonePeaks != null && z < this.lastZonePeaks.length) {
+                this.lastZonePeaks[z] = v;
+            }
             if (v > 0.002f) anyVu = true;
         }
         for (int p = 0; p < Math.min(5, this.lastPadPeaks.length); p++) {
@@ -379,7 +382,7 @@ public final class P61xEngine {
         try {
             JSONObject ev = new JSONObject();
             ev.put("event", "vu_telemetry");
-            ev.put("zone_vu", toJsonArr(this.lastZonePeaks));
+            ev.put("zone_vu", toJsonArr(P61xZoneManager.LAST_ZONE_PEAKS));
             ev.put("pad_vu", toJsonArr(this.lastPadPeaks));
             ev.put("drum_vu", toJsonArr(this.lastDrumPeaks));
             ev.put("synth_master_vu", (double) this.lastSynthMasterPeak);
@@ -420,9 +423,6 @@ public final class P61xEngine {
                 return;
             }
             P61xZoneManager.padPreset(preset);
-            if (this.zoneActivePaths == null || this.zoneActivePaths.length != P61xZoneManager.MAX_ZONES) {
-                this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
-            }
 
             long ptr = this.dspPtr;
             if (ptr != 0L) {
@@ -473,7 +473,10 @@ public final class P61xEngine {
                         }
                     }
                 }
-                this.zoneActivePaths[z] = sfPath;
+                P61xZoneManager.ZONE_ACTIVE_PATHS[z] = sfPath;
+                if (this.zoneActivePaths != null && z < this.zoneActivePaths.length) {
+                    this.zoneActivePaths[z] = sfPath;
+                }
                 boolean hasLoaded = !libId.isEmpty() && sfid > 0;
                 P61xZoneManager.setZoneHasLib(z, hasLoaded);
                 boolean effEn = (z < activeZ) && hasLoaded;
@@ -551,10 +554,10 @@ public final class P61xEngine {
             if (ent == null) return "{}";
             String sfPath = resolveAndExtractSf2(ent);
             if (sfPath == null || sfPath.isEmpty()) return "{}";
-            if (this.zoneActivePaths == null || this.zoneActivePaths.length != P61xZoneManager.MAX_ZONES) {
-                this.zoneActivePaths = new String[P61xZoneManager.MAX_ZONES];
+            P61xZoneManager.ZONE_ACTIVE_PATHS[zoneIdx] = sfPath;
+            if (this.zoneActivePaths != null && zoneIdx < this.zoneActivePaths.length) {
+                this.zoneActivePaths[zoneIdx] = sfPath;
             }
-            this.zoneActivePaths[zoneIdx] = sfPath;
             int sfid = loadSoundfontLruLocked(sfPath);
             int pBank = ent.optInt("bank", 0);
             int pProg = ent.optInt("prog", 0);

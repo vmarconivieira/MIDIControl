@@ -40,6 +40,7 @@ def main():
     aapt2 = _bt_tool("aapt2")
     zipalign = _bt_tool("zipalign")
     apksigner = _bt_tool("apksigner")
+    dexdump = _bt_tool("dexdump")
 
     # 1. ZIP CRC & structure
     with zipfile.ZipFile(apk_path, "r") as zf:
@@ -149,6 +150,17 @@ def main():
     assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sig_out, sig_out
     assert "Verified using v3 scheme (APK Signature Scheme v3): true" in sig_out, sig_out
     print("[OK] apksigner verify passed (v1=true, v2=true, v3=true)")
+
+    # 5. Strict ART DexFileVerifier verification via dexdump -f (catches method-list/flag/header defects)
+    if os.path.isfile(dexdump):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            dex_tmp = os.path.join(td, "classes.dex")
+            with zipfile.ZipFile(apk_path, "r") as zf:
+                with open(dex_tmp, "wb") as df:
+                    df.write(zf.read("classes.dex"))
+            run([dexdump, "-f", dex_tmp])
+        print("[OK] dexdump -f strict ART DEX verification passed")
 
     size_mb = os.path.getsize(apk_path) / (1024 * 1024)
     assert size_mb < 100, f"APK too large for Lite build: {size_mb:.1f} MB"

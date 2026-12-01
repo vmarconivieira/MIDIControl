@@ -507,7 +507,7 @@ public class DexPatcher {
                 for (Method m : cls.getVirtualMethods()) {
                     String k = methodKey(m);
                     if ("getInitialStateJson()Ljava/lang/String;".equals(k)) {
-                        newVirtual.add(new ImmutableMethod(
+                        newDirect.add(new ImmutableMethod(
                                 m.getDefiningClass(), "getInitialStateJson$orig", m.getParameters(),
                                 m.getReturnType(), AccessFlags.PRIVATE.getValue(), m.getAnnotations(),
                                 m.getHiddenApiRestrictions(), m.getImplementation()

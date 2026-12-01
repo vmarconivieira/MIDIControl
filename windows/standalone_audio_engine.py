@@ -136,14 +136,25 @@ def _get_sndfile_lib():
     global _SNDFILE_LIB
     if _SNDFILE_LIB is not None:
         return _SNDFILE_LIB
-    candidates = [
-        os.path.join(DSP_DIR, "sndfile.dll"),
-        "libsndfile.so.1",
-        "libsndfile.so",
-        "/opt/homebrew/lib/libsndfile.dylib",
-        "/usr/local/lib/libsndfile.dylib",
-        "libsndfile.dylib",
-    ]
+    if sys.platform == "darwin":
+        mac_cands = []
+        mac_cands.extend(sorted(glob.glob(os.path.join(DSP_DIR, "libs", "libsndfile*.dylib"))))
+        mac_cands.extend(sorted(glob.glob(os.path.join(DSP_DIR, "libsndfile*.dylib"))))
+        mac_cands.extend([
+            "/opt/homebrew/lib/libsndfile.dylib",
+            "/usr/local/lib/libsndfile.dylib",
+            "libsndfile.dylib",
+        ])
+        candidates = mac_cands
+    else:
+        candidates = [
+            os.path.join(DSP_DIR, "sndfile.dll"),
+            "libsndfile.so.1",
+            "libsndfile.so",
+            "/opt/homebrew/lib/libsndfile.dylib",
+            "/usr/local/lib/libsndfile.dylib",
+            "libsndfile.dylib",
+        ]
     for c in candidates:
         try:
             lib = ctypes.CDLL(c)

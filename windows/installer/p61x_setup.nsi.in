@@ -47,9 +47,10 @@ ShowUninstDetails show
     System::Call 'kernel32::SetEnvironmentVariable(t "__P61X_D2", t "$LOCALAPPDATA\Programs\P61x Console")'
     nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "$PLUGINSDIR\stop_p61x.ps1"'
     Pop $0
-    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM "P61x Console.exe"'
+    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM "P61x Console.exe"'
     Pop $0
-    Sleep 600
+    Pop $1
+    Sleep 400
 !macroend
 
 Section "P61x Console" SecMain

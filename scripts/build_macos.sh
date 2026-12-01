@@ -60,7 +60,7 @@ PA_PREFIX="$(brew --prefix portaudio)"
 FLUID_CFLAGS="-I${FLUID_PREFIX}/include -I${PA_PREFIX}/include -I${BREW_PREFIX}/include"
 FLUID_LIBS="-L${FLUID_PREFIX}/lib -L${PA_PREFIX}/lib -L${BREW_PREFIX}/lib -lfluidsynth -lportaudio"
 
-clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=15.0 \
+clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=14.0 \
   -Wall -Wno-unused-function -Wno-unused-variable \
   "$ROOT_DIR/native/stagerig_dsp.c" \
   -o "$APP_CODE/dsp/libstagerig_dsp.dylib" \
@@ -177,11 +177,18 @@ echo "[STEP] Installing PySide6, numpy, python-rtmidi into bundled macOS runtime
 "$RUNTIME_DIR/bin/python3" -m pip install --no-cache-dir \
   "PySide6>=6.7,<6.9" "numpy>=1.26,<2.2" "python-rtmidi>=1.5.0"
 
-# Clean bytecode caches/headers/tests to keep .app compact
-rm -rf "$RUNTIME_DIR/include" "$RUNTIME_DIR/share/doc" "$RUNTIME_DIR/share/man" 2>/dev/null || true
+# Clean unused Qt tools, broken external sqldrivers & bytecode caches to keep bundle self-contained and clean
+PYSIDE_DIR="$RUNTIME_DIR/lib/python3.12/site-packages/PySide6"
+rm -rf "$RUNTIME_DIR/include" "$RUNTIME_DIR/share/doc" "$RUNTIME_DIR/share/man" \
+       "$PYSIDE_DIR/Assistant.app" "$PYSIDE_DIR/Designer.app" "$PYSIDE_DIR/Linguist.app" \
+       "$PYSIDE_DIR/examples" "$PYSIDE_DIR/doc" "$PYSIDE_DIR/include" "$PYSIDE_DIR/typesystems" \
+       "$PYSIDE_DIR/metatypes" "$PYSIDE_DIR/glue" "$PYSIDE_DIR/Qt/qml" \
+       "$PYSIDE_DIR/Qt/plugins/sqldrivers" 2>/dev/null || true
+rm -f "$PYSIDE_DIR/"{balsam,balsamui,lupdate,lrelease,qmllint,qmlformat,svgtoqml} 2>/dev/null || true
+find "$RUNTIME_DIR" -type f -name "*.pyi" -delete 2>/dev/null || true
 find "$RUNTIME_DIR" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
-# 6. Build macOS .icns AppIcon + Info.plist + executable launcher
+# 6. Build macOS .icns AppIcon + Info.plist + native Mach-O launcher
 echo "[STEP] Generating AppIcon.icns and Info.plist..."
 ICON_PNG="$WIN_SRC/ui_assets/p61x-keyboard.png"
 ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
@@ -221,7 +228,7 @@ cat > "$APP_CONTENTS/Info.plist" << PLIST
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
-  <string>15.0</string>
+  <string>14.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>
@@ -232,34 +239,110 @@ cat > "$APP_CONTENTS/Info.plist" << PLIST
 </plist>
 PLIST
 
-cat > "$APP_MACOS/P61x Console" << 'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-MACOS_DIR="$(cd "$(dirname "$0")" && pwd)"
-CONTENTS_DIR="$(cd "$MACOS_DIR/.." && pwd)"
-APP_DIR="$CONTENTS_DIR/Resources/app"
-RUNTIME_DIR="$CONTENTS_DIR/Resources/runtime"
+echo "[STEP] Compiling native Mach-O launcher Contents/MacOS/P61x Console..."
+clang -O2 -mmacosx-version-min=14.0 -Wall -Wextra \
+  "$WIN_SRC/installer/p61x_mac_launcher.c" \
+  -o "$APP_MACOS/P61x Console"
+chmod 755 "$APP_MACOS/P61x Console"
 
-LOG_DIR="$HOME/Library/Logs/P61xConsole"
-mkdir -p "$LOG_DIR"
-export P61X_RUNTIME_LOG="$LOG_DIR/p61x_runtime.log"
-export QT_ENABLE_HIGHDPI_SCALING="1"
-export PYTHONPATH="$APP_DIR${PYTHONPATH:+:$PYTHONPATH}"
-
-exec "$RUNTIME_DIR/bin/python3" "$APP_DIR/main.py" "$@"
-SH
-chmod +x "$APP_MACOS/P61x Console"
-
-# 7. Sign bundle ad-hoc and run in-bundle smoke check
-echo "[STEP] Ad-hoc signing P61x Console.app..."
+# 7. Sign ALL nested Mach-O binaries (including extensionless Qt framework libs), QtWebEngineProcess.app (with entitlements) and outer .app bundle
+echo "[STEP] Ad-hoc signing all Mach-O binaries & nested helpers..."
 xattr -cr "$APP_DIR"
 chmod -R u+w "$APP_DIR"
-for dl in "$APP_CODE/dsp/libs/"*.dylib "$APP_CODE/dsp/libstagerig_dsp.dylib"; do
-  [[ -e "$dl" ]] && codesign --force --sign - --timestamp=none "$dl"
+
+python3 - "$APP_CONTENTS" "$APP_MACOS/P61x Console" << 'PY'
+import os, struct, subprocess, sys
+contents_dir, main_exe = sys.argv[1:3]
+targets = []
+for root, _, files in os.walk(contents_dir):
+    for fn in files:
+        p = os.path.join(root, fn)
+        if os.path.islink(p):
+            continue
+        if os.path.abspath(p) == os.path.abspath(main_exe):
+            continue
+        if "/QtWebEngineProcess.app/" in p.replace("\\", "/"):
+            continue
+        try:
+            with open(p, "rb") as f:
+                hdr = f.read(4)
+        except Exception:
+            continue
+        if hdr in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+            targets.append(p)
+
+print(f"[INFO] Signing {len(targets)} nested Mach-O binaries...")
+for p in targets:
+    subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", p],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
+
+find "$APP_CONTENTS" -type d -name "QtWebEngineProcess.app" -print0 | while IFS= read -r -d '' helper; do
+  ent="$helper/Contents/Resources/QtWebEngineProcess.entitlements"
+  if [[ -f "$ent" ]]; then
+    codesign --force --sign - --timestamp=none --entitlements "$ent" "$helper"
+  else
+    codesign --force --sign - --timestamp=none "$helper"
+  fi
+  codesign --verify --deep --strict "$helper"
 done
-codesign --force --deep --sign - --timestamp=none "$APP_DIR"
+
+codesign --force --sign - --timestamp=none "$APP_MACOS/P61x Console"
+codesign --force --sign - --timestamp=none "$APP_DIR"
 codesign --verify --deep --strict "$APP_DIR"
-echo "[OK] Code signature verified"
+
+python3 - "$APP_DIR" << 'PY'
+import os, struct, sys
+app_dir = sys.argv[1]
+unsigned = []
+bad_deps = []
+for root, _, files in os.walk(app_dir):
+    for fn in files:
+        p = os.path.join(root, fn)
+        if os.path.islink(p):
+            continue
+        try:
+            with open(p, "rb") as f:
+                data = f.read()
+        except Exception:
+            continue
+        if len(data) < 32:
+            continue
+        magic = struct.unpack("<I", data[:4])[0]
+        off = 0
+        if magic in (0xcafebabe, 0xbebafeca):
+            nfat = struct.unpack(">I", data[4:8])[0]
+            if nfat > 0 and len(data) >= 28:
+                _, _, off, _, _ = struct.unpack(">IIIII", data[8:28])
+        if len(data) < off + 32:
+            continue
+        m64, _, _, _, ncmds, _, _, _ = struct.unpack("<8I", data[off:off+32])
+        if m64 != 0xfeedfacf:
+            continue
+        pos = off + 32
+        has_sig = False
+        deps = []
+        for _ in range(ncmds):
+            if pos + 8 > len(data):
+                break
+            cmd, cmdsize = struct.unpack("<II", data[pos:pos+8])
+            if cmd == 0x1d:
+                has_sig = True
+            elif cmd in (0x0c, 0x18, 0x80000018, 0x8000001f):
+                stroff = struct.unpack("<I", data[pos+8:pos+12])[0]
+                s = data[pos+stroff:pos+cmdsize].split(b"\x00", 1)[0].decode("utf-8", "replace")
+                if not s.startswith(("/usr/lib/", "/System/", "@")):
+                    deps.append(s)
+            pos += cmdsize
+        rel = os.path.relpath(p, app_dir)
+        if not has_sig:
+            unsigned.append(rel)
+        if deps:
+            bad_deps.append((rel, deps))
+assert not unsigned, f"Unsigned Mach-O binaries remain: {unsigned[:10]}"
+assert not bad_deps, f"External non-portable dylib refs remain: {bad_deps[:10]}"
+print("[OK] 100% of Mach-O binaries signed & self-contained (0 unsigned, 0 broken external deps)")
+PY
 
 echo "[STEP] Running bundled macOS runtime + DSP smoke test..."
 TMP_HOME="$BUILD_DIR/mac_smoke_home"
@@ -271,6 +354,11 @@ cat > "$TMP_HOME/Library/Application Support/P61xConsole/ui_mappings.json" << 'J
 {"custom_preserve_test": {"channel": 1, "cc": 74, "type": "cc"}}
 JSON
 
+CHECK_OUT="$(HOME="$TMP_HOME" QT_QPA_PLATFORM=offscreen "$APP_MACOS/P61x Console" --check)"
+echo "$CHECK_OUT"
+grep -q "Timbres Catalogados: 98" <<< "$CHECK_OUT"
+grep -q "Pad 5 Camadas Ready: True" <<< "$CHECK_OUT"
+
 HOME="$TMP_HOME" QT_QPA_PLATFORM=offscreen PYTHONPATH="$APP_CODE" \
 "$RUNTIME_DIR/bin/python3" - "$APP_CODE" "$TMP_HOME" << 'PY'
 import ctypes, json, os, sys
@@ -279,13 +367,13 @@ import rtmidi
 from PySide6 import QtWidgets, QtWebEngineWidgets  # noqa: F401
 
 app_dir, tmp_home = sys.argv[1:3]
-from standalone_timbre_catalog import BASE_WRITABLE, CONFIG_DIR, TimbreCatalog
-from standalone_audio_engine import StandaloneAudioEngine
-from standalone_midi_engine import StandaloneMidiEngine
+from standalone_timbre_catalog import BASE_WRITABLE, CONFIG_DIR
+from standalone_audio_engine import _get_sndfile_lib
 
 assert BASE_WRITABLE is False, f"Expected BASE_WRITABLE=False inside .app bundle, got {BASE_WRITABLE}"
 expected_cfg = os.path.join(tmp_home, "Library", "Application Support", "P61xConsole")
 assert os.path.abspath(CONFIG_DIR) == os.path.abspath(expected_cfg), (CONFIG_DIR, expected_cfg)
+assert _get_sndfile_lib(), "Bundled libsndfile dylib not loaded!"
 
 with open(os.path.join(CONFIG_DIR, "ui_mappings.json"), "r", encoding="utf-8") as f:
     preserved = json.load(f)
@@ -299,13 +387,13 @@ assert abs(float(acfg["master_fx"]["dly_level"]) - 0.27) < 1e-6, acfg
 
 dsp_path = os.path.join(app_dir, "dsp", "libstagerig_dsp.dylib")
 lib = ctypes.CDLL(dsp_path)
-lib.stagerig_create.argtypes = [ctypes.c_int]
+lib.stagerig_create.argtypes = [ctypes.c_float]
 lib.stagerig_create.restype = ctypes.c_void_p
 lib.stagerig_destroy.argtypes = [ctypes.c_void_p]
 lib.stagerig_set_zone_channel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
 lib.stagerig_set_zone_enabled.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
 
-dsp = lib.stagerig_create(44100)
+dsp = lib.stagerig_create(44100.0)
 assert dsp, "stagerig_create failed"
 lib.stagerig_set_zone_channel(dsp, 0, 1)
 lib.stagerig_set_zone_enabled(dsp, 0, 1)
@@ -313,7 +401,7 @@ lib.stagerig_destroy(dsp)
 
 mi = rtmidi.MidiIn()
 _ = mi.get_ports()
-print("[OK] macOS bundle runtime, PySide6 WebEngine, rtmidi CoreMIDI, config preservation & DSP verified!")
+print("[OK] macOS bundle Mach-O launcher, PySide6 WebEngine, libsndfile pads, rtmidi CoreMIDI & config preservation verified!")
 PY
 rm -rf "$TMP_HOME"
 
@@ -336,6 +424,7 @@ for attempt in 1 2 3; do
   if hdiutil create \
     -volname "P61x Console v${VERSION_NAME}" \
     -srcfolder "$DMG_STAGE" \
+    -fs HFS+ \
     -ov \
     -format UDZO \
     "$OUT_DMG" >/dev/null; then

@@ -109,6 +109,12 @@ if sys.platform == "win32":
         "QTWEBENGINE_CHROMIUM_FLAGS",
         "--disable-features=WebMidi,WebHID,WebUSB,HardwareMediaKeyHandling",
     )
+else:
+    os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+    os.environ.setdefault(
+        "QTWEBENGINE_CHROMIUM_FLAGS",
+        "--disable-features=WebMidi,WebHID,WebUSB,HardwareMediaKeyHandling",
+    )
 
 try:
     from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
@@ -158,6 +164,7 @@ APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
 GITHUB_REPO = "vmarconivieira/MIDIControl"
 GITHUB_RELEASES_URL = f"https://github.com/{GITHUB_REPO}/releases"
 GITHUB_VERSION_JSON_URL = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/version.json"
+_PLATFORM_UA = "macOS" if sys.platform == "darwin" else ("Windows" if sys.platform == "win32" else "Linux")
 
 
 def run_studio_optimizer(profile: int) -> bool:
@@ -822,7 +829,7 @@ class StandaloneBackend(QObject):
             try:
                 req = urllib.request.Request(
                     GITHUB_VERSION_JSON_URL + f"?t={int(__import__('time').time())}",
-                    headers={"User-Agent": f"P61xConsole-Windows/{APP_VERSION_NAME}"},
+                    headers={"User-Agent": f"P61xConsole-{_PLATFORM_UA}/{APP_VERSION_NAME}"},
                 )
                 with urllib.request.urlopen(req, timeout=12) as resp:
                     remote = json.loads(resp.read().decode("utf-8"))

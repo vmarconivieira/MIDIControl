@@ -1,10 +1,16 @@
+import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.AnnotationVisibility;
 import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.Annotation;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
+import com.android.tools.smali.dexlib2.iface.Field;
 import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import java.io.File;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -89,6 +95,53 @@ public class DexVerifier {
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/P61xEngine;", 12);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/UsbMidiController;", 1);
         System.out.println("[OK] Exact expected method count deltas across all 6 patched classes");
+
+        // 6. Verify ART method-list discipline (direct vs virtual flags) & no illegal FINAL field writes
+        Map<String, Integer> fieldFlags = new HashMap<>();
+        for (ClassDef c : patched.getClasses()) {
+            for (Field f : c.getFields()) {
+                fieldFlags.put(c.getType() + "." + f.getName() + ":" + f.getType(), f.getAccessFlags());
+            }
+            for (Method m : c.getDirectMethods()) {
+                int af = m.getAccessFlags();
+                boolean isDirect = AccessFlags.PRIVATE.isSet(af) || AccessFlags.STATIC.isSet(af) || AccessFlags.CONSTRUCTOR.isSet(af);
+                if (!isDirect) {
+                    throw new AssertionError("Direct method has virtual flags: " + c.getType() + "->" + m.getName());
+                }
+            }
+            for (Method m : c.getVirtualMethods()) {
+                int af = m.getAccessFlags();
+                boolean isDirect = AccessFlags.PRIVATE.isSet(af) || AccessFlags.STATIC.isSet(af) || AccessFlags.CONSTRUCTOR.isSet(af);
+                if (isDirect) {
+                    throw new AssertionError("Virtual method has direct flags: " + c.getType() + "->" + m.getName());
+                }
+            }
+        }
+        int finalMask = AccessFlags.FINAL.getValue();
+        int finalWrites = 0;
+        for (ClassDef c : patched.getClasses()) {
+            if (!c.getType().startsWith("Lcom/p61x/keyboard/")) continue;
+            for (Method m : c.getMethods()) {
+                if ("<init>".equals(m.getName()) || "<clinit>".equals(m.getName())) continue;
+                MethodImplementation impl = m.getImplementation();
+                if (impl == null) continue;
+                for (Instruction insn : impl.getInstructions()) {
+                    String op = insn.getOpcode().name;
+                    if ((op.startsWith("iput") || op.startsWith("sput")) && insn instanceof ReferenceInstruction) {
+                        Object ref = ((ReferenceInstruction) insn).getReference();
+                        if (ref instanceof FieldReference) {
+                            FieldReference fr = (FieldReference) ref;
+                            Integer fl = fieldFlags.get(fr.getDefiningClass() + "." + fr.getName() + ":" + fr.getType());
+                            if (fl != null && (fl & finalMask) != 0) {
+                                finalWrites++;
+                                throw new AssertionError("Illegal write to FINAL field in " + c.getType() + "->" + m.getName() + ": " + fr.getName());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("[OK] Direct/virtual flags and FINAL-field immutability verified (illegal writes=" + finalWrites + ")");
     }
 
     private static void assertDelta(Map<String, ClassDef> orig, Map<String, ClassDef> patched, String cls, int expectedDelta) {

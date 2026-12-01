@@ -1,49 +1,49 @@
 ================================================================================
-   P61X CONSOLE v1.3.9 (BUILD 15) — VERSÃO WINDOWS & LINUX STANDALONE
-   STAGE SYNTH 4 ZONAS • WORSHIP PAD 4 CAMADAS • DRUM PADS • 98 TIMBRES
+   P61X CONSOLE v1.4.1 (BUILD 17) — VERSÃO WINDOWS & LINUX STANDALONE
+   STAGE SYNTH 4–8 ZONAS • WORSHIP PAD 4 CAMADAS • DRUM PADS • 98 TIMBRES
 ================================================================================
 
-Este pacote contém a versão completa para Windows (64-bit) do P61x Console v1.3.9,
-sincronizada com todas as funções e melhorias do aplicativo Android:
-- Áudio sem distorção (limiter transparente), sem desafinação (sincronia de sample-rate
-  WASAPI 48 kHz / 44.1 kHz) e Chorus estéreo corrigido
-- Mixer com Faders otimizados e medição VU no lado direito
-- Modal de FX & Filtros por Zona (9 Knobs Rotativos: Reverb, Delay, Chorus,
-  Cutoff, Resonance, Tone, Attack, Release e Pan)
-- Equalizador de 5 Bandas Rotativo e Divisão de Teclado (Key Split) por Zona
-- Preset inicial "Worship Immersion" com Nord Red Ambient Pad na Zona 4
-  (download automático em segundo plano na primeira abertura)
-- Catálogo expandido com 98 Timbres divididos em 18 Pacotes Modulares sob demanda
-- Worship Pad Contínuo de 4 Camadas + 4 Drum Pads Estéreo (suporte a acentos/Unicode)
-- Perfil padrão "Origin 62//P61x AMW" pré-configurado (21 mapeamentos) + botão
-  Exportar/Importar Perfil MIDI JSON para transferir entre celular e PC
+Este pacote contém a versão completa para Windows (64-bit) do P61x Console v1.4.1,
+sincronizada com todas as funções e melhorias do aplicativo Android e macOS:
+- Áudio sem distorção (limiter transparente), sem desafinação (sincronia WASAPI
+  48 kHz / 44.1 kHz) e Chorus estéreo corrigido
+- Delay calibrado em "9 horas" (22% feedback / 27% mix), mantendo o Reverb amplo
+- Padrão de fábrica limpo (0 mapeamentos MIDI CC pré-gravados); atualizações
+  preservam seus presets, mapeamentos e perfis personalizados já salvos
+- Seleção de Canal MIDI individual por Zona (Canal 1 padrão, 1–16 ou Omni)
+- Mixer expansível com botão (+) para adicionar novas zonas (4 por padrão até
+  6 ou 8 nas Configurações -> Áudio & Latência)
+- Modal de FX & Filtros por Zona (9 Knobs Rotativos + Equalizador de 5 Bandas + Key Split)
+- Preset inicial "Worship Immersion" com Nord Red Ambient Pad na Zona 4 e
+  catálogo expandido com 98 Timbres divididos em 18 Pacotes Modulares sob demanda
+- Worship Pad Contínuo de 4 Camadas + 4 Drum Pads Estéreo (28 samples internos)
 
 --------------------------------------------------------------------------------
-1. COMO INSTALAR NO WINDOWS (APENAS 1 VEZ):
+1. COMO INSTALAR NO WINDOWS:
 --------------------------------------------------------------------------------
-1. IMPORTANTE: Clique com o botão direito no arquivo .zip e escolha
-   "Extrair Tudo..." antes de abrir qualquer arquivo (não execute direto dentro
-   do ZIP). Extraia por exemplo para Documentos\P61x_Keyboard_Windows.
-2. Dê DOIS CLIQUES em:
-   --> instalar_windows.bat
-   (Detecta Python 3.10–3.14 64-bit dando preferência ao Python 3.12, cria .venv,
-   instala PySide6/numpy e usa driver MIDI nativo do Windows WinMM se necessário,
-   valida o motor de áudio DSP e cria o atalho "P61x Console" na Área de Trabalho).
+- Recomendado (Instalador Automático Completo .EXE):
+  Execute "P61x_Console_Setup_v1.4.1.exe" — já inclui Python 3.12, PySide6,
+  motor C DSP e cria os atalhos automaticamente sem precisar instalar nada antes.
+
+- Versão Portátil (.ZIP):
+  1. IMPORTANTE: Clique com o botão direito no arquivo .zip e escolha
+     "Extrair Tudo..." antes de abrir qualquer arquivo (não execute direto dentro
+     do ZIP). Extraia por exemplo para Documentos\P61x_Keyboard_Windows.
+  2. Dê DOIS CLIQUES em: --> instalar_windows.bat
+     (Detecta Python 3.10–3.14 64-bit dando preferência ao Python 3.12, cria .venv,
+     instala PySide6/numpy, valida o motor de áudio DSP e cria o atalho na Área de Trabalho).
 
 --------------------------------------------------------------------------------
 2. COMO ABRIR NO DIA A DIA:
 --------------------------------------------------------------------------------
-- Dê dois cliques no atalho "P61x Console" na Área de Trabalho; ou
+- Dê dois cliques no atalho "P61x Console" na Área de Trabalho ou Menu Iniciar; ou
 - Execute "iniciar_p61x_sem_terminal.vbs" (abre direto sem janela preta); ou
 - Execute "iniciar_p61x.bat" (mostra log no terminal — útil caso ocorra algum erro).
 
 --------------------------------------------------------------------------------
-3. COMO TRANSFERIR SEU PERFIL MIDI DO CELULAR PARA O PC (OU VICE-VERSA):
+3. EXPORTAR / IMPORTAR PERFIS MIDI ENTRE DISPOSITIVOS:
 --------------------------------------------------------------------------------
-- O perfil "Origin 62//P61x AMW" já vem ativo por padrão com os 21 mapeamentos.
-- Para copiar outro perfil criado no Android:
-  1. No aplicativo -> Config / MIDI -> clique em "Exportar Perfil" -> "Copiar JSON"
-     (ou "Baixar .json").
-  2. No outro aparelho -> Config / MIDI -> clique em "Importar Perfil" -> cole o JSON
-     (ou abra o arquivo .json) -> "Aplicar & Salvar".
+- Para copiar um perfil criado no Android, macOS ou outro PC:
+  1. Em Config / MIDI -> clique em "Exportar Perfil" -> "Copiar JSON" ou "Baixar .json".
+  2. No outro aparelho -> Config / MIDI -> "Importar Perfil" -> cole ou selecione o .json -> "Aplicar & Salvar".
 ================================================================================
