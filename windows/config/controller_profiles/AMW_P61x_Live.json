@@ -1,0 +1,175 @@
+{
+  "name": "AMW P61x — 6 Zonas + Pads + FX",
+  "description": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads (Ch10).",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 82,
+      "channel": "1",
+      "label": "Ch1 CC 82",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 83,
+      "channel": "1",
+      "label": "Ch1 CC 83",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 84,
+      "channel": "1",
+      "label": "Ch1 CC 84",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 85,
+      "channel": "1",
+      "label": "Ch1 CC 85",
+      "invert": false
+    },
+    "vol_z5": {
+      "type": "CC",
+      "number": 86,
+      "channel": "1",
+      "label": "Ch1 CC 86",
+      "invert": false
+    },
+    "vol_z6": {
+      "type": "CC",
+      "number": 87,
+      "channel": "1",
+      "label": "Ch1 CC 87",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 7,
+      "channel": "1",
+      "label": "Ch1 CC 7",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 0,
+      "channel": "1",
+      "label": "Ch1 CC 0",
+      "invert": false
+    },
+    "vol_pad1": {
+      "type": "CC",
+      "number": 70,
+      "channel": "all",
+      "label": "CC 70",
+      "invert": false
+    },
+    "vol_pad2": {
+      "type": "CC",
+      "number": 71,
+      "channel": "all",
+      "label": "CC 71",
+      "invert": false
+    },
+    "vol_pad3": {
+      "type": "CC",
+      "number": 72,
+      "channel": "all",
+      "label": "CC 72",
+      "invert": false
+    },
+    "vol_pad4": {
+      "type": "CC",
+      "number": 73,
+      "channel": "all",
+      "label": "CC 73",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 74,
+      "channel": "all",
+      "label": "CC 74",
+      "invert": false
+    },
+    "tone_z1": {
+      "type": "CC",
+      "number": 75,
+      "channel": "all",
+      "label": "CC 75",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 91,
+      "channel": "all",
+      "label": "CC 91",
+      "invert": false
+    },
+    "dly_z1": {
+      "type": "CC",
+      "number": 94,
+      "channel": "all",
+      "label": "CC 94",
+      "invert": false
+    },
+    "prev_patch": {
+      "type": "CC",
+      "number": 21,
+      "channel": "all",
+      "label": "CC 21",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "CC",
+      "number": 22,
+      "channel": "all",
+      "label": "CC 22",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "CC",
+      "number": 24,
+      "channel": "all",
+      "label": "CC 24",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "CC",
+      "number": 25,
+      "channel": "all",
+      "label": "CC 25",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 64,
+      "channel": "10",
+      "label": "N10:64",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 65,
+      "channel": "10",
+      "label": "N10:65",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 66,
+      "channel": "10",
+      "label": "N10:66",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 67,
+      "channel": "10",
+      "label": "N10:67",
+      "invert": false
+    }
+  }
+}

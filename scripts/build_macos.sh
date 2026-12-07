@@ -65,10 +65,10 @@ clang -O3 -shared -fPIC -fno-math-errno -std=gnu11 -mmacosx-version-min=15.0 \
   "$ROOT_DIR/native/stagerig_dsp.c" \
   -o "$APP_CODE/dsp/libstagerig_dsp.dylib" \
   -Wl,-install_name,@rpath/libstagerig_dsp.dylib \
-  $FLUID_CFLAGS $FLUID_LIBS -lpthread -lm
+  $FLUID_CFLAGS $FLUID_LIBS -framework CoreAudio -lpthread -lm
 
 NM_DEF="$(nm -gU "$APP_CODE/dsp/libstagerig_dsp.dylib")"
-for sym in stagerig_create stagerig_render_block stagerig_note_on_ch stagerig_set_zone_channel stagerig_set_zone_enabled stagerig_get_telemetry_v3 stagerig_panic; do
+for sym in stagerig_create stagerig_render_block stagerig_note_on_ch stagerig_set_zone_channel stagerig_set_zone_enabled stagerig_get_telemetry_v3 stagerig_panic stagerig_pa_refresh stagerig_audio_hardware_signature stagerig_set_zone_velocity_curve stagerig_set_patch_remain stagerig_begin_preset_switch stagerig_release_held_notes stagerig_is_sfid_in_use; do
   grep -q "$sym" <<< "$NM_DEF" || { echo "[ERROR] Missing exported symbol $sym in libstagerig_dsp.dylib" >&2; exit 1; }
 done
 nm -u "$APP_CODE/dsp/libstagerig_dsp.dylib" | grep -q "fluid_synth_sfcount" || { echo "[ERROR] Missing imported fluid_synth_sfcount in libstagerig_dsp.dylib" >&2; exit 1; }

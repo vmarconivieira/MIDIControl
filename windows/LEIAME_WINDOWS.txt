@@ -1,5 +1,5 @@
 ================================================================================
-   P61X CONSOLE v1.4.2 (BUILD 18) — WINDOWS STANDALONE
+   P61X CONSOLE v1.5.0 (BUILD 19) — WINDOWS STANDALONE
    STAGE SYNTH 4–8 ZONAS • WORSHIP PAD 4 CAMADAS • DRUM PADS • 93 TIMBRES
 ================================================================================
 
@@ -13,7 +13,7 @@ Versão completa para Windows 64-bit, alinhada ao Android e macOS:
 1. COMO INSTALAR NO WINDOWS:
 --------------------------------------------------------------------------------
 - Recomendado (Instalador Automático Completo .EXE):
-  Execute "P61x_Console_Setup_v1.4.2.exe" — já inclui Python 3.12, PySide6,
+  Execute "P61x_Console_Setup_v1.5.0.exe" — já inclui Python 3.12, PySide6,
   motor C DSP e cria os atalhos automaticamente sem precisar instalar nada antes.
 
 - Versão Portátil (.ZIP):

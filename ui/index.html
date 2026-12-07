@@ -1967,7 +1967,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
       <div>
         <div class="drawer-title">P61X CONSOLE</div>
-        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.4.2</span>
+        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.5.0</span>
       </div>
       <button id="btnCloseNavDrawer" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -2075,8 +2075,8 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.4.2</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 18</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.5.0</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 19</span>
         </div>
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">DISPONÍVEL</span>
@@ -2175,7 +2175,16 @@
               <button id="btnZoneOctUp" class="btn-tool" style="justify-content:center; height:28px;">+12</button>
             </div>
 
-            <div class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800; margin-top:2px;">DIVISÃO DE TECLADO (KEY SPLIT)</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px;">
+              <span class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800;">DIVISÃO DE TECLADO (KEY SPLIT)</span>
+              <button id="btnLearnSplitPair" class="btn-tool" style="height:22px; padding:0 8px; font-size:9.5px; border-color:rgba(251,191,36,0.5);" title="Toque a nota inicial e depois a final no teclado físico">
+                <i class="fa-solid fa-wand-magic-sparkles"></i><span>Definir Split (2 Teclas)</span>
+              </button>
+            </div>
+            <div id="splitLearnBanner" style="display:none; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.48); border-radius:8px; padding:6px 9px; font-size:10.5px; align-items:center; justify-content:space-between; gap:8px;">
+              <span id="splitLearnBannerText" style="color:#fde68a; font-weight:700;">Toque a nota no teclado físico...</span>
+              <button id="btnCancelSplitLearn" class="btn-tool" style="height:20px; padding:0 7px; font-size:9px; flex-shrink:0;">Cancelar</button>
+            </div>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:10px;">
@@ -2197,17 +2206,28 @@
               <button class="btn-tool quick-start-key" data-low="21" data-high="59" style="height:24px; font-size:10px;">Mão Esq. (&lt;C4)</button>
               <button class="btn-tool quick-start-key" data-low="60" data-high="108" style="height:24px; font-size:10px;">Mão Dir. (C4+)</button>
             </div>
-            <div>
-              <label class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800; display:block; margin-bottom:4px;">CANAL MIDI DE ENTRADA</label>
-              <select id="zoneChannelSelect" class="bank-select">
-                <option value="1">Canal 1 (Padrão)</option>
-                <option value="2">Canal 2</option><option value="3">Canal 3</option><option value="4">Canal 4</option>
-                <option value="5">Canal 5</option><option value="6">Canal 6</option><option value="7">Canal 7</option>
-                <option value="8">Canal 8</option><option value="9">Canal 9</option><option value="10">Canal 10</option>
-                <option value="11">Canal 11</option><option value="12">Canal 12</option><option value="13">Canal 13</option>
-                <option value="14">Canal 14</option><option value="15">Canal 15</option><option value="16">Canal 16</option>
-                <option value="0">Todos os Canais (Omni)</option>
-              </select>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+              <div>
+                <label class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800; display:block; margin-bottom:4px;">CANAL MIDI DE ENTRADA</label>
+                <select id="zoneChannelSelect" class="bank-select">
+                  <option value="1">Canal 1 (Padrão)</option>
+                  <option value="2">Canal 2</option><option value="3">Canal 3</option><option value="4">Canal 4</option>
+                  <option value="5">Canal 5</option><option value="6">Canal 6</option><option value="7">Canal 7</option>
+                  <option value="8">Canal 8</option><option value="9">Canal 9</option><option value="10">Canal 10</option>
+                  <option value="11">Canal 11</option><option value="12">Canal 12</option><option value="13">Canal 13</option>
+                  <option value="14">Canal 14</option><option value="15">Canal 15</option><option value="16">Canal 16</option>
+                  <option value="0">Todos os Canais (Omni)</option>
+                </select>
+              </div>
+              <div>
+                <label class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800; display:block; margin-bottom:4px;">CURVA DE VELOCITY</label>
+                <select id="zoneVelocityCurveSelect" class="bank-select">
+                  <option value="0">Normal (Linear)</option>
+                  <option value="1">Soft (Leve — Pianos/Pads)</option>
+                  <option value="2">Hard (Pesada)</option>
+                  <option value="3">Fixo (110 — Órgãos/Leads)</option>
+                </select>
+              </div>
             </div>
             <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; cursor:pointer; margin-top:2px;">
               <input id="zoneSustainCheck" type="checkbox" checked style="accent-color:var(--mt-accent); width:16px; height:16px;">
@@ -2291,7 +2311,7 @@
       <div class="settings-tabs">
         <button class="settings-tab-btn active" data-settings-tab="midi">MIDI USB / BLE</button>
         <button class="settings-tab-btn" data-settings-tab="audio">Áudio &amp; Latência</button>
-        <button class="settings-tab-btn" data-settings-tab="appearance">Temas</button>
+        <button class="settings-tab-btn" data-settings-tab="appearance">Temas &amp; Backup</button>
       </div>
 
       <div id="settingsPaneMidi" style="display:flex; flex-direction:column; gap:9px;">
@@ -2343,6 +2363,7 @@
             <button id="btnLoadCtrlProfile" class="btn-tool" style="flex-shrink:0;">Carregar</button>
             <button id="btnDelCtrlProfile" class="btn-panic" style="height:34px; width:38px; flex-shrink:0; padding:0; justify-content:center;" title="Excluir Perfil"><i class="fa-solid fa-trash-can"></i></button>
           </div>
+          <div id="controllerProfileDesc" class="mono" style="font-size:10px; color:var(--text-muted); line-height:1.35; display:none;"></div>
           <div style="display:flex; gap:6px;">
             <input id="controllerProfileNameInput" type="text" class="dark-input" placeholder="Nome do Perfil">
             <button id="btnSaveCtrlProfile" class="btn-tool active">Salvar Perfil</button>
@@ -2385,6 +2406,20 @@
             </select>
           </div>
         </div>
+
+        <div id="audioLowLatencyRow" style="display:none;">
+          <label class="mono" style="font-size:9.5px; color:var(--text-muted); display:block; margin-bottom:4px;">MODO DE BAIXA LATÊNCIA (WINDOWS)</label>
+          <select id="audioLowLatencySelect" class="bank-select">
+            <option value="0">Padrão Seguro (WASAPI Shared)</option>
+            <option value="1">Baixa Latência (WASAPI Exclusive)</option>
+            <option value="2">Ultra-Baixa (WDM-KS Direct)</option>
+          </select>
+        </div>
+
+        <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; background:var(--bg-slot); border:1px solid var(--border-subtle); border-radius:8px; cursor:pointer; font-size:11.5px;">
+          <span><b>Patch Remain:</b> manter cauda do sustain ao trocar preset</span>
+          <input type="checkbox" id="patchRemainCheck" checked style="accent-color:var(--mt-accent); width:16px; height:16px;">
+        </label>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <button id="btnApplyAudioCfg" class="btn-tool active" style="justify-content:center;">Aplicar Buffer</button>
@@ -2430,6 +2465,20 @@
         </select>
         <div>
           <button id="btnSettingsToggleDock" class="btn-tool" style="width:100%; justify-content:center;">Mostrar / Ocultar Teclado Virtual (61 Teclas)</button>
+        </div>
+        <div style="background:var(--bg-slot); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="mono" style="font-size:10.5px; color:var(--mt-accent-bright); font-weight:800;"><i class="fa-solid fa-file-zipper" style="margin-right:6px;"></i>BACKUP COMPLETO (.ZIP)</span>
+            <span class="mono" style="font-size:9.5px; color:var(--text-muted);">PC • Mac • Android</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-secondary); line-height:1.35;">
+            Exporta ou restaura presets, curvas, perfis MIDI, mapeamentos e favoritos em 1 arquivo <code>.zip</code> portátil.
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="btnExportFullBackup" class="btn-tool active" style="justify-content:center;"><i class="fa-solid fa-download"></i><span>Exportar .ZIP</span></button>
+            <button id="btnImportFullBackup" class="btn-tool" style="justify-content:center;"><i class="fa-solid fa-upload"></i><span>Restaurar .ZIP</span></button>
+          </div>
+          <div id="backupStatusMsg" class="mono" style="font-size:10px; color:var(--text-muted); display:none;"></div>
         </div>
       </div>
     </div>
@@ -2535,6 +2584,7 @@
     let activeTimbreCat = "ALL";
     let filterFavoritesOnly = false;
     let keyCaptureTarget = null;
+    let splitPairFirstNote = null;
     let kbdOctaveOffset = 0;
 
     const DEFAULT_MUSICAL_KEYS = [
@@ -3993,6 +4043,7 @@
       pad("tones", 64);
       pad("sustain_enables", true);
       pad("channels", 1);
+      pad("velocity_curves", 0);
       if (!Array.isArray(p.eqs)) p.eqs = [];
       while (p.eqs.length < 8) p.eqs.push([0, 0, 0, 0, 0]);
     }
@@ -4621,7 +4672,35 @@
       }
     }
 
+    function setSplitLearnMode(mode) {
+      keyCaptureTarget = mode || null;
+      if (mode !== "pair_high") splitPairFirstNote = null;
+      document.getElementById("btnLearnKeyLow")?.classList.toggle("active", keyCaptureTarget === "low");
+      document.getElementById("btnLearnKeyHigh")?.classList.toggle("active", keyCaptureTarget === "high");
+      document.getElementById("btnLearnSplitPair")?.classList.toggle("active", keyCaptureTarget === "pair_low" || keyCaptureTarget === "pair_high");
+      const banner = document.getElementById("splitLearnBanner");
+      const txtEl = document.getElementById("splitLearnBannerText");
+      if (banner && txtEl) {
+        if (!keyCaptureTarget) {
+          banner.style.display = "none";
+        } else {
+          banner.style.display = "flex";
+          if (keyCaptureTarget === "low") {
+            txtEl.textContent = "Aguardando nota INICIAL no teclado físico...";
+          } else if (keyCaptureTarget === "high") {
+            txtEl.textContent = "Aguardando nota FINAL no teclado físico...";
+          } else if (keyCaptureTarget === "pair_low") {
+            txtEl.textContent = "Passo 1/2: toque a 1ª nota limite do Split no teclado...";
+          } else if (keyCaptureTarget === "pair_high") {
+            const firstLbl = splitPairFirstNote !== null ? formatMidiNote(splitPairFirstNote) : "";
+            txtEl.textContent = `Passo 2/2 (${firstLbl} OK): toque agora a 2ª nota limite...`;
+          }
+        }
+      }
+    }
+
     function syncInspectorTabsFromPreset() {
+      setSplitLearnMode(null);
       document.querySelectorAll(".zone-tab-btn[data-tab-zone]").forEach(btn => {
         btn.classList.toggle("active", parseInt(btn.dataset.tabZone) === activeInspectorZone);
       });
@@ -4634,6 +4713,8 @@
       document.getElementById("zoneKeyHighSelect").value = String((p.key_his && p.key_his[activeInspectorZone] !== undefined) ? p.key_his[activeInspectorZone] : 108);
       const chSel = document.getElementById("zoneChannelSelect");
       if (chSel) chSel.value = String((p.channels && p.channels[activeInspectorZone] !== undefined) ? p.channels[activeInspectorZone] : 1);
+      const vcSel = document.getElementById("zoneVelocityCurveSelect");
+      if (vcSel) vcSel.value = String((p.velocity_curves && p.velocity_curves[activeInspectorZone] !== undefined) ? p.velocity_curves[activeInspectorZone] : 0);
       document.getElementById("zoneSustainCheck").checked = (p.sustain_enables && p.sustain_enables[activeInspectorZone] !== undefined) ? !!p.sustain_enables[activeInspectorZone] : true;
       syncZoneModalKnobs();
     }
@@ -4930,13 +5011,31 @@
       }
 
       if (keyCaptureTarget && msgType === "NOTE" && channel !== 10) {
-        const clamped = Math.max(0, Math.min(127, msgNum));
+        const clamped = Math.max(21, Math.min(108, msgNum));
+        if (keyCaptureTarget === "pair_low") {
+          splitPairFirstNote = clamped;
+          document.getElementById("zoneKeyLowSelect").value = String(clamped);
+          setSplitLearnMode("pair_high");
+          setStatusMessage(`1ª nota do Split: ${formatMidiNote(clamped)} — toque a 2ª nota`);
+          return;
+        }
+        if (keyCaptureTarget === "pair_high") {
+          const first = splitPairFirstNote !== null ? splitPairFirstNote : clamped;
+          const lo = Math.min(first, clamped);
+          const hi = Math.max(first, clamped);
+          document.getElementById("zoneKeyLowSelect").value = String(lo);
+          document.getElementById("zoneKeyHighSelect").value = String(hi);
+          setSplitLearnMode(null);
+          pushZoneInspectorParams();
+          setStatusMessage(`Split Zona ${activeInspectorZone + 1}: ${formatMidiNote(lo)}–${formatMidiNote(hi)}`);
+          return;
+        }
         if (keyCaptureTarget === "low") document.getElementById("zoneKeyLowSelect").value = String(clamped);
         else document.getElementById("zoneKeyHighSelect").value = String(clamped);
-        keyCaptureTarget = null;
-        document.getElementById("btnLearnKeyLow").classList.remove("active");
-        document.getElementById("btnLearnKeyHigh").classList.remove("active");
+        const capKind = keyCaptureTarget;
+        setSplitLearnMode(null);
         pushZoneInspectorParams();
+        setStatusMessage(`Split ${capKind === "low" ? "inicial" : "final"}: ${formatMidiNote(clamped)}`);
         return;
       }
 
@@ -5056,6 +5155,18 @@
         handleBleConnectResult(ev);
       } else if (ev.event === "audio_route_status") {
         renderAudioRouteUI(ev);
+      } else if (ev.event === "backup_restored") {
+        if (ev.state) {
+          applyInitialStateFromJson(JSON.stringify(ev.state));
+        }
+      } else if (ev.event === "backup_result") {
+        const msgEl = document.getElementById("backupStatusMsg");
+        if (msgEl && ev.message) {
+          msgEl.style.display = "block";
+          msgEl.style.color = ev.ok ? "#4ade80" : "#fca5a5";
+          msgEl.textContent = ev.message;
+        }
+        if (ev.message) setStatusMessage(ev.message);
       } else if (ev.event === "soundpack_progress") {
         handleSoundPackProgress(ev);
       } else if (ev.event === "soundpack_status") {
@@ -5297,17 +5408,44 @@
         if (hasOpt) bsSel.value = String(bs);
       }
 
+      const llRow = document.getElementById("audioLowLatencyRow");
+      const llSel = document.getElementById("audioLowLatencySelect");
+      if (llRow && llSel) {
+        if (st.supportsLowLatencyModes) {
+          llRow.style.display = "block";
+          if (st.paCapabilities) {
+            const opt2 = llSel.querySelector('option[value="2"]');
+            if (opt2) {
+              opt2.textContent = st.paCapabilities.has_asio
+                ? "Ultra-Baixa Latência (ASIO / WDM-KS)"
+                : "Ultra-Baixa Latência (WDM-KS Direct)";
+            }
+          }
+          if (typeof st.lowLatencyMode === "number") {
+            llSel.value = String(st.lowLatencyMode);
+          }
+        } else {
+          llRow.style.display = "none";
+        }
+      }
+      const prChk = document.getElementById("patchRemainCheck");
+      if (prChk && typeof st.patchRemain === "boolean") {
+        prChk.checked = st.patchRemain;
+      }
+
       if (Array.isArray(st.devices) && st.devices.length > 0) {
         const outSel = document.getElementById("audioOutDeviceSelect");
         if (outSel) {
-          const prev = outSel.value || "default";
+          const wanted = (typeof st.selectedDeviceId === "string" && st.selectedDeviceId !== "")
+            ? st.selectedDeviceId
+            : (outSel.value || "default");
           outSel.innerHTML = '<option value="default">Padrão Automático (Recomendado)</option>';
           st.devices.forEach(d => {
             const opt = document.createElement("option");
             opt.value = String(d.id || "default");
             const prefix = d.category === "usb" ? "[USB] " : "";
             opt.textContent = `${prefix}${d.name}`;
-            if (opt.value === prev) opt.selected = true;
+            if (opt.value === wanted) opt.selected = true;
             outSel.appendChild(opt);
           });
         }
@@ -5553,8 +5691,8 @@
        (!) SOBRE & GITHUB AUTO-UPDATER STATE & UI
        ========================================================================= */
     const updaterState = {
-      installedVersionName: "1.4.2",
-      installedVersionCode: 18,
+      installedVersionName: "1.5.0",
+      installedVersionCode: 19,
       repo: "vmarconivieira/MIDIControl",
       releaseUrl: "https://github.com/vmarconivieira/MIDIControl/releases",
       apkUrl: "",
@@ -5741,6 +5879,14 @@
         const bsEl = document.getElementById("audioBlockSizeSelect");
         if (bsEl) bsEl.value = String(cfg.block_size);
       }
+      if (typeof cfg.low_latency_mode === "number") {
+        const llSel = document.getElementById("audioLowLatencySelect");
+        if (llSel) llSel.value = String(cfg.low_latency_mode);
+      }
+      if (typeof cfg.patch_remain === "boolean") {
+        const prChk = document.getElementById("patchRemainCheck");
+        if (prChk) prChk.checked = cfg.patch_remain;
+      }
       if (cfg.master_fx && typeof cfg.master_fx === "object") {
         const mfx = cfg.master_fx;
         if (typeof mfx.rev_room === "number") masterFxState.revRoom = Math.max(20, Math.min(95, Math.round(mfx.rev_room * 100)));
@@ -5748,6 +5894,34 @@
         if (typeof mfx.rev_level === "number") masterFxState.revLevel = Math.max(0, Math.min(200, Math.round(mfx.rev_level * 100)));
         if (typeof mfx.dly_feedback === "number") masterFxState.dlyFb = Math.max(0, Math.min(80, Math.round(mfx.dly_feedback * 100)));
         if (typeof mfx.dly_level === "number") masterFxState.dlyLevel = Math.max(0, Math.min(140, Math.round(mfx.dly_level * 100)));
+      }
+    }
+
+    const DEFAULT_PROFILE_DESCS = {
+      "AMW P61x — 6 Zonas + Pads + FX": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads (Ch10).",
+      "AMW P49 (Faders, Knobs & Pads)": "AMW P49 / Origin 49: Faders CC 82-87, Knobs Cutoff/Env/FX e 4 Pads (Ch10 N36-39).",
+      "M-VAVE SMK-25 (8 Knobs + 16 Pads)": "M-VAVE SMK-25 / SMK-25 II: Knobs Bank A CC 14-21 (Vol/Masters/FX) + Bank B CC 22-29 + Pads Ch10 N36-47.",
+      "M-VAVE SMK-37 / 37 Pro (4 Faders, 8 Knobs, 16 Pads)": "M-VAVE SMK-37 e SMK-37 Pro: 4 Faders CC 30-33, 8 Knobs CC 14-21 e 16 Pads Ch10 (N36-51).",
+      "Arturia KeyLab Essential 49/61 mk1": "Padrao Arturia User/Analog Lab: 9 Faders (CC 73,75,79,72,80,81,82,83,85), 9 Knobs (CC 74,71,76,77,93,18,19,16,17) e 8 Pads Ch10.",
+      "Roland XPS-10 (Sliders + Pads + PC)": "Roland XPS-10: Sound Modify (Cutoff CC74, Res CC71, Atk CC73, Rel CC72, Cho CC93, Rev CC91), Partes Ch1-4 (CC7), Audio Pads Ch10 e Program Change 1-8.",
+      "Nektar Impact LX49+ / LX61+": "Nektar Impact LX+: Faders Mixer (Ch1-9 CC 7), Pots Filtro/Env/FX e 8 Pads Ch10.",
+      "Novation Launchkey 49/61 Mk3": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 8 Pads Ch10.",
+      "Akai MPK Mini Mk3 (8 Knobs + 8 Pads)": "Akai MPK Mini Mk3: 8 Knobs (CC 70-77) e 8 Pads Ch10 (N36-43)."
+    };
+
+    function updateSelectedProfileDesc() {
+      const sel = document.getElementById("controllerProfileSelect");
+      const descEl = document.getElementById("controllerProfileDesc");
+      if (!sel || !descEl) return;
+      const chosen = controllerProfiles.find(pr => pr.name === sel.value);
+      const raw = (chosen && chosen.description) ? chosen.description : (DEFAULT_PROFILE_DESCS[sel.value] || "");
+      const txt = String(raw || "").trim();
+      if (txt) {
+        descEl.textContent = txt;
+        descEl.style.display = "block";
+      } else {
+        descEl.textContent = "";
+        descEl.style.display = "none";
       }
     }
 
@@ -5762,6 +5936,7 @@
         sel.appendChild(opt);
       });
       document.getElementById("mappedCountLabel").textContent = `${Object.keys(midiMappings).length} mapeados`;
+      updateSelectedProfileDesc();
     }
 
     function applyInitialStateFromJson(stateJson) {
@@ -5799,6 +5974,10 @@
           renderDrumPadsUI();
         }
         if (st.audio_config) populateAudioConfig(st.audio_config);
+        if (typeof st.patch_remain === "boolean") {
+          const prChk = document.getElementById("patchRemainCheck");
+          if (prChk) prChk.checked = st.patch_remain;
+        }
         const mzRaw = Number(st.max_zones ?? (st.audio_config && st.audio_config.max_zones) ?? 6);
         maxZonesSetting = mzRaw <= 4 ? 4 : (mzRaw <= 6 ? 6 : 8);
         const mzEl = document.getElementById("maxZonesSelect");
@@ -5902,6 +6081,10 @@
         setZoneChannel: (z, ch, cb) => wrapCb("setZoneChannel", Number(z), Number(ch), cb),
         setActiveZoneCount: (c, cb) => wrapCb("setActiveZoneCount", Number(c), cb),
         setMaxZonesSetting: (mz, cb) => wrapCb("setMaxZonesSetting", Number(mz), cb),
+        setZoneVelocityCurve: (z, vc, cb) => wrapCb("setZoneVelocityCurve", Number(z), Number(vc), cb),
+        setPatchRemain: (en, cb) => wrapCb("setPatchRemain", !!en, cb),
+        exportBackupZipDialog: () => wrapCb("exportBackupZipDialog"),
+        importBackupZipDialog: () => wrapCb("importBackupZipDialog"),
       };
     }
 
@@ -6397,7 +6580,7 @@
 
       /* Visual Timbre Browser Actions */
       document.getElementById("btnCloseInspector").addEventListener("click", () => {
-        keyCaptureTarget = null;
+        setSplitLearnMode(null);
         document.getElementById("zoneInspectorModal").classList.remove("open");
       });
       document.getElementById("subtabTimbreBtn").addEventListener("click", () => switchInspectorSubtab("timbre"));
@@ -6463,13 +6646,32 @@
         setStatusMessage(`Zona ${z + 1}: entrada ${ch === 0 ? "Todos os canais (Omni)" : "Canal " + ch}`);
       });
       document.getElementById("zoneSustainCheck").addEventListener("change", pushZoneInspectorParams);
+      document.getElementById("zoneVelocityCurveSelect")?.addEventListener("change", (e) => {
+        const z = activeInspectorZone;
+        const vc = Math.max(0, Math.min(3, parseInt(e.target.value, 10) || 0));
+        const p = programs[currentProgramIndex];
+        if (p) {
+          ensurePresetArrays8(p);
+          p.velocity_curves[z] = vc;
+        }
+        if (numaBackend && numaBackend.setZoneVelocityCurve) {
+          numaBackend.setZoneVelocityCurve(z, vc);
+        }
+        const names = ["Normal", "Soft", "Hard", "Fixo (110)"];
+        setStatusMessage(`Zona ${z + 1} Velocity: ${names[vc] || "Normal"}`);
+      });
       document.getElementById("btnLearnKeyLow").addEventListener("click", () => {
-        keyCaptureTarget = keyCaptureTarget === "low" ? null : "low";
-        document.getElementById("btnLearnKeyLow").classList.toggle("active", keyCaptureTarget === "low");
+        setSplitLearnMode(keyCaptureTarget === "low" ? null : "low");
       });
       document.getElementById("btnLearnKeyHigh").addEventListener("click", () => {
-        keyCaptureTarget = keyCaptureTarget === "high" ? null : "high";
-        document.getElementById("btnLearnKeyHigh").classList.toggle("active", keyCaptureTarget === "high");
+        setSplitLearnMode(keyCaptureTarget === "high" ? null : "high");
+      });
+      document.getElementById("btnLearnSplitPair")?.addEventListener("click", () => {
+        const activePair = (keyCaptureTarget === "pair_low" || keyCaptureTarget === "pair_high");
+        setSplitLearnMode(activePair ? null : "pair_low");
+      });
+      document.getElementById("btnCancelSplitLearn")?.addEventListener("click", () => {
+        setSplitLearnMode(null);
       });
       document.querySelectorAll(".quick-start-key").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -6687,9 +6889,42 @@
         }
       });
 
+      document.getElementById("controllerProfileSelect")?.addEventListener("change", updateSelectedProfileDesc);
       document.getElementById("midiInSelect").addEventListener("change", (e) => {
         lastMidiSelectedId = e.target.value;
         if (numaBackend) numaBackend.selectInputPort(e.target.value);
+      });
+
+      document.getElementById("audioLowLatencySelect")?.addEventListener("change", (e) => {
+        const mode = parseInt(e.target.value, 10) || 0;
+        if (numaBackend && numaBackend.setLowLatencyMode) {
+          numaBackend.setLowLatencyMode(mode, () => { setTimeout(refreshAudioRouteUI, 150); });
+          const lbls = ["WASAPI Shared (Padrão)", "WASAPI Exclusive (Baixa Latência)", "WDM-KS / ASIO (Ultra-Baixa)"];
+          setStatusMessage(`Modo de áudio: ${lbls[mode] || lbls[0]}`);
+        }
+      });
+      document.getElementById("patchRemainCheck")?.addEventListener("change", (e) => {
+        const en = !!e.target.checked;
+        if (numaBackend && numaBackend.setPatchRemain) {
+          numaBackend.setPatchRemain(en);
+        }
+        setStatusMessage(en ? "Patch Remain ativado (troca suave)" : "Patch Remain desativado");
+      });
+      document.getElementById("btnExportFullBackup")?.addEventListener("click", () => {
+        if (!numaBackend) return;
+        if (typeof numaBackend.exportBackupZip === "function") {
+          numaBackend.exportBackupZip();
+        } else if (typeof numaBackend.exportBackupZipDialog === "function") {
+          numaBackend.exportBackupZipDialog();
+        }
+      });
+      document.getElementById("btnImportFullBackup")?.addEventListener("click", () => {
+        if (!numaBackend) return;
+        if (typeof numaBackend.importBackupZip === "function") {
+          numaBackend.importBackupZip();
+        } else if (typeof numaBackend.importBackupZipDialog === "function") {
+          numaBackend.importBackupZipDialog();
+        }
       });
 
       document.getElementById("btnApplyAudioCfg").addEventListener("click", () => {
@@ -6811,7 +7046,7 @@
           if (e.target === bd) {
             if (bd.id === "midiLearnModal") closeMidiLearnModal();
             else if (bd.id === "settingsModal") closeSettingsModal();
-            else { keyCaptureTarget = null; bd.classList.remove("open"); }
+            else { setSplitLearnMode(null); bd.classList.remove("open"); }
           }
         });
       });

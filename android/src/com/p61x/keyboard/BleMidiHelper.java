@@ -13,6 +13,7 @@ import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
@@ -42,6 +43,65 @@ public final class BleMidiHelper {
     private static Runnable stopScanRunnable;
     private static volatile boolean scanning = false;
     private static volatile long lastEmitMs = 0L;
+    private static volatile long lastAutoReconnectMs = 0L;
+
+    private static final String PREF_NAME = "p61x_ble_midi";
+    private static final String KEY_LAST_MAC = "last_ble_mac";
+    private static final String KEY_LAST_NAME = "last_ble_name";
+
+    public static void rememberConnectedDevice(Context ctx, String mac, String name) {
+        if (ctx == null || mac == null || mac.trim().isEmpty()) return;
+        try {
+            SharedPreferences sp = ctx.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            sp.edit()
+                    .putString(KEY_LAST_MAC, mac.trim())
+                    .putString(KEY_LAST_NAME, name != null ? name.trim() : "")
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearRememberedDevice(Context ctx) {
+        if (ctx == null) return;
+        try {
+            SharedPreferences sp = ctx.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            sp.edit().remove(KEY_LAST_MAC).remove(KEY_LAST_NAME).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    public static void tryAutoReconnectSaved(final Context ctx) {
+        if (ctx == null) return;
+        final Context app = ctx.getApplicationContext();
+        if (app == null || !hasBlePermissions(app)) return;
+        long now = System.currentTimeMillis();
+        if (now - lastAutoReconnectMs < 7500L) return;
+        lastAutoReconnectMs = now;
+
+        try {
+            SharedPreferences sp = app.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            String mac = sp.getString(KEY_LAST_MAC, "");
+            String savedName = sp.getString(KEY_LAST_NAME, "");
+            if (mac == null || mac.trim().isEmpty()) return;
+            mac = mac.trim();
+            if (UsbMidiEnhanced.getConnectedBleSnapshot().containsKey(mac)) return;
+            BluetoothAdapter adapter = getAdapter(app);
+            if (adapter == null || !adapter.isEnabled()) return;
+            final BluetoothDevice dev = adapter.getRemoteDevice(mac);
+            final String label = (savedName != null && !savedName.isEmpty()) ? savedName : safeDeviceName(dev);
+            MAIN_HANDLER.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        UsbMidiEnhanced.openBluetoothDevice(dev, label);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 350L);
+        } catch (Throwable ignored) {
+        }
+    }
 
     // Pending action while awaiting runtime permission dialog
     private static volatile boolean pendingScan = false;
@@ -387,6 +447,10 @@ public final class BleMidiHelper {
 
     public static void disconnectDevice(String address) {
         if (address == null || address.trim().isEmpty()) return;
+        MainActivity act = P61xPatch.getActiveActivity();
+        if (act != null) {
+            clearRememberedDevice(act);
+        }
         UsbMidiEnhanced.disconnectBluetoothDevice(address.trim());
     }
 

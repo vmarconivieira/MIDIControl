@@ -50,6 +50,11 @@ extern void stagerig_send_performance_cc_ch(StageRigDSP *dsp, int ch, int cc_num
 extern void stagerig_pitch_bend_ch(StageRigDSP *dsp, int ch, int bend_val);
 extern void stagerig_set_zone_channel(StageRigDSP *dsp, int zone_idx, int channel);
 extern void stagerig_set_zone_enabled(StageRigDSP *dsp, int zone_idx, int enabled);
+extern void stagerig_set_zone_velocity_curve(StageRigDSP *dsp, int zone_idx, int curve);
+extern void stagerig_set_patch_remain(StageRigDSP *dsp, int enabled);
+extern void stagerig_begin_preset_switch(StageRigDSP *dsp);
+extern void stagerig_release_held_notes(StageRigDSP *dsp);
+extern int stagerig_is_sfid_in_use(StageRigDSP *dsp, int sfid);
 extern void stagerig_panic(StageRigDSP *dsp);
 extern void stagerig_get_telemetry_v2(StageRigDSP *dsp, float *out_zone_peaks, float *out_pad_peaks,
                                       float *out_drum_peaks, float *out_synth_master_peak,
@@ -241,6 +246,30 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneChannel(JNI
 }
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneEnabled(JNIEnv *env, jclass c, jlong p, jint z, jint en) {
     (void)env; (void)c; stagerig_set_zone_enabled(DSP(p), z, en);
+}
+JNIEXPORT jdouble JNICALL Java_com_p61x_keyboard_NativeDsp_nativeStartStreamDevice(
+        JNIEnv *env, jclass c, jlong p, jstring devId, jdouble sr, jint block) {
+    (void)c;
+    const char *cs = devId ? (*env)->GetStringUTFChars(env, devId, NULL) : NULL;
+    double lat = 0.0;
+    int rc = stagerig_start_stream(DSP(p), cs ? cs : "default", sr, (unsigned long)(block > 0 ? block : 256), &lat);
+    if (devId && cs) (*env)->ReleaseStringUTFChars(env, devId, cs);
+    return rc == 0 ? (lat > 0.0 ? lat : 1.0) : -1.0;
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneVelocityCurve(JNIEnv *env, jclass c, jlong p, jint z, jint curve) {
+    (void)env; (void)c; stagerig_set_zone_velocity_curve(DSP(p), z, curve);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetPatchRemain(JNIEnv *env, jclass c, jlong p, jint en) {
+    (void)env; (void)c; stagerig_set_patch_remain(DSP(p), en);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeBeginPresetSwitch(JNIEnv *env, jclass c, jlong p) {
+    (void)env; (void)c; stagerig_begin_preset_switch(DSP(p));
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeReleaseHeldNotes(JNIEnv *env, jclass c, jlong p) {
+    (void)env; (void)c; stagerig_release_held_notes(DSP(p));
+}
+JNIEXPORT jint JNICALL Java_com_p61x_keyboard_NativeDsp_nativeIsSfidInUse(JNIEnv *env, jclass c, jlong p, jint sfid) {
+    (void)env; (void)c; return (jint)stagerig_is_sfid_in_use(DSP(p), sfid);
 }
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePanic(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_panic(DSP(p));

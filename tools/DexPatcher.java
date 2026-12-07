@@ -217,7 +217,9 @@ public class DexPatcher {
                 || type.startsWith("Lcom/p61x/keyboard/UsbMidiEnhanced")
                 || type.startsWith("Lcom/p61x/keyboard/P61xAudioHelper")
                 || type.startsWith("Lcom/p61x/keyboard/BleMidiHelper")
-                || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager");
+                || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager")
+                || type.startsWith("Lcom/p61x/keyboard/P61xPlaybackService")
+                || type.startsWith("Lcom/p61x/keyboard/P61xBackupHelper");
     }
 
     public static void main(String[] args) throws Exception {
@@ -255,7 +257,13 @@ public class DexPatcher {
                 "nativeSendPerformanceCcCh(JIII)V",
                 "nativePitchBendCh(JII)V",
                 "nativeSetZoneChannel(JII)V",
-                "nativeSetZoneEnabled(JII)V"
+                "nativeSetZoneEnabled(JII)V",
+                "nativeStartStreamDevice(JLjava/lang/String;DI)D",
+                "nativeSetZoneVelocityCurve(JII)V",
+                "nativeSetPatchRemain(JI)V",
+                "nativeBeginPresetSwitch(J)V",
+                "nativeReleaseHeldNotes(J)V",
+                "nativeIsSfidInUse(JI)I"
         );
 
         List<String> newBridgeKeys = Arrays.asList(
@@ -276,7 +284,11 @@ public class DexPatcher {
                 "removeSoundPack(Ljava/lang/String;)Ljava/lang/String;",
                 "setZoneChannel(II)Ljava/lang/String;",
                 "setActiveZoneCount(I)Ljava/lang/String;",
-                "setMaxZonesSetting(I)Ljava/lang/String;"
+                "setMaxZonesSetting(I)Ljava/lang/String;",
+                "setZoneVelocityCurve(II)Ljava/lang/String;",
+                "setPatchRemain(Z)Ljava/lang/String;",
+                "exportBackupZipDialog()V",
+                "importBackupZipDialog()V"
         );
 
         Set<String> engineDirectReplacedKeys = new HashSet<>(Arrays.asList(
@@ -304,15 +316,21 @@ public class DexPatcher {
         ));
 
         List<String> addedEngineVirtualKeys = Arrays.asList(
+                "getContextForPatch()Landroid/content/Context;",
+                "getConfigDirForPatch()Ljava/io/File;",
                 "getDspPtrForPatch()J",
                 "fixPadSemitonesForPatch()V",
                 "getHwBlockSizeForPatch()I",
                 "getHwSampleRateForPatch()I",
                 "getLatencyMsForPatch()D",
+                "applyAudioConfigForPatch(Ljava/lang/String;I)Ljava/lang/String;",
                 "applyAudioBlockSizeForPatch(I)Ljava/lang/String;",
                 "setZoneChannel(II)Ljava/lang/String;",
                 "setActiveZoneCount(I)Ljava/lang/String;",
-                "setMaxZonesSetting(I)Ljava/lang/String;"
+                "setMaxZonesSetting(I)Ljava/lang/String;",
+                "setZoneVelocityCurve(II)Ljava/lang/String;",
+                "setPatchRemain(Z)Ljava/lang/String;",
+                "reloadAfterBackup()Ljava/lang/String;"
         );
 
         Set<String> midiReplacedKeys = new HashSet<>(Arrays.asList(
@@ -360,6 +378,7 @@ public class DexPatcher {
                 boolean patchedOnCreate = false;
                 boolean replacedOnResume = false;
                 boolean replacedOnDestroy = false;
+                boolean wrappedOnActivityResult = false;
                 for (Method m : cls.getVirtualMethods()) {
                     String k = methodKey(m);
                     if ("onCreate(Landroid/os/Bundle;)V".equals(k)) {
@@ -373,6 +392,15 @@ public class DexPatcher {
                         newVirtual.add(replaceBodyKeepingSignature(m, patchMainMethods.get(k)));
                         replacedOnDestroy = true;
                         System.out.println("[OK] Replaced MainActivity.onDestroy()V");
+                    } else if ("onActivityResult(IILandroid/content/Intent;)V".equals(k)) {
+                        newDirect.add(new ImmutableMethod(
+                                m.getDefiningClass(), "onActivityResult$orig", m.getParameters(),
+                                m.getReturnType(), AccessFlags.PRIVATE.getValue(), m.getAnnotations(),
+                                m.getHiddenApiRestrictions(), m.getImplementation()
+                        ));
+                        newVirtual.add(replaceBodyKeepingSignature(m, patchMainMethods.get(k)));
+                        wrappedOnActivityResult = true;
+                        System.out.println("[OK] Wrapped MainActivity.onActivityResult()V with Backup ZIP handler");
                     } else {
                         newVirtual.add(m);
                     }
@@ -388,7 +416,7 @@ public class DexPatcher {
                     System.out.println("[OK] Added MainActivity." + addedKey);
                 }
 
-                if (!patchedOnCreate || !replacedOnResume || !replacedOnDestroy) {
+                if (!patchedOnCreate || !replacedOnResume || !replacedOnDestroy || !wrappedOnActivityResult) {
                     throw new IllegalStateException("Missing MainActivity virtual methods");
                 }
 

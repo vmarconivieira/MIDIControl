@@ -1,0 +1,203 @@
+{
+  "name": "M-VAVE SMK-37 / 37 Pro (4 Faders, 8 Knobs, 16 Pads)",
+  "description": "M-VAVE SMK-37 e SMK-37 Pro: 4 Faders CC 30-33, 8 Knobs CC 14-21 e 16 Pads Ch10 (N36-51).",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 30,
+      "channel": "all",
+      "label": "CC 30",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 31,
+      "channel": "all",
+      "label": "CC 31",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 32,
+      "channel": "all",
+      "label": "CC 32",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 33,
+      "channel": "all",
+      "label": "CC 33",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 14,
+      "channel": "all",
+      "label": "CC 14",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 15,
+      "channel": "all",
+      "label": "CC 15",
+      "invert": false
+    },
+    "vol_pad1": {
+      "type": "CC",
+      "number": 16,
+      "channel": "all",
+      "label": "CC 16",
+      "invert": false
+    },
+    "vol_pad2": {
+      "type": "CC",
+      "number": 17,
+      "channel": "all",
+      "label": "CC 17",
+      "invert": false
+    },
+    "vol_pad3": {
+      "type": "CC",
+      "number": 18,
+      "channel": "all",
+      "label": "CC 18",
+      "invert": false
+    },
+    "vol_pad4": {
+      "type": "CC",
+      "number": 19,
+      "channel": "all",
+      "label": "CC 19",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 20,
+      "channel": "all",
+      "label": "CC 20",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 21,
+      "channel": "all",
+      "label": "CC 21",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "mute_z1": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "mute_z2": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "mute_z3": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "mute_z4": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    },
+    "mute_pad1": {
+      "type": "NOTE",
+      "number": 44,
+      "channel": "10",
+      "label": "N10:44",
+      "invert": false
+    },
+    "mute_pad2": {
+      "type": "NOTE",
+      "number": 45,
+      "channel": "10",
+      "label": "N10:45",
+      "invert": false
+    },
+    "mute_pad3": {
+      "type": "NOTE",
+      "number": 46,
+      "channel": "10",
+      "label": "N10:46",
+      "invert": false
+    },
+    "mute_pad4": {
+      "type": "NOTE",
+      "number": 47,
+      "channel": "10",
+      "label": "N10:47",
+      "invert": false
+    },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 48,
+      "channel": "10",
+      "label": "N10:48",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 49,
+      "channel": "10",
+      "label": "N10:49",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 50,
+      "channel": "10",
+      "label": "N10:50",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 51,
+      "channel": "10",
+      "label": "N10:51",
+      "invert": false
+    }
+  }
+}

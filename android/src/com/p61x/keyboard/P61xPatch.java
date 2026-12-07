@@ -1,6 +1,7 @@
 package com.p61x.keyboard;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
@@ -17,6 +18,7 @@ import org.json.JSONObject;
 
 public final class P61xPatch {
     private static final String TAG = "P61xConsole";
+    private static volatile Context appCtx;
     private static volatile P61xEngine readyEngine;
     private static volatile WeakReference<MainActivity> activeActivityRef = new WeakReference<>(null);
     private static final ExecutorService RESUME_EXEC = Executors.newSingleThreadExecutor();
@@ -25,6 +27,7 @@ public final class P61xPatch {
 
     public static void registerActivity(MainActivity activity) {
         if (activity != null) {
+            appCtx = activity.getApplicationContext();
             activeActivityRef = new WeakReference<>(activity);
         }
     }
@@ -133,6 +136,14 @@ public final class P61xPatch {
         }
         try {
             MainActivity act = getActiveActivity();
+            Context c = act != null ? act : (engine != null ? engine.getContextForPatch() : appCtx);
+            if (c != null) {
+                appCtx = c.getApplicationContext();
+                if (engine != null) {
+                    P61xBackupHelper.seedFactoryControllerProfiles(c, engine.getConfigDirForPatch());
+                }
+                P61xPlaybackService.start(c);
+            }
             if (act != null) {
                 P61xAudioHelper.startMonitoring(act, engine);
             }
@@ -154,6 +165,13 @@ public final class P61xPatch {
         }
         try {
             P61xAudioHelper.stopMonitoring();
+        } catch (Throwable ignored) {
+        }
+        try {
+            Context c = appCtx != null ? appCtx : (engine != null ? engine.getContextForPatch() : null);
+            if (c != null) {
+                P61xPlaybackService.stop(c);
+            }
         } catch (Throwable ignored) {
         }
     }

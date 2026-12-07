@@ -1,0 +1,189 @@
+{
+  "name": "Arturia KeyLab Essential 49/61 mk1",
+  "description": "Padrao Arturia User/Analog Lab: 9 Faders (CC 73,75,79,72,80,81,82,83,85), 9 Knobs (CC 74,71,76,77,93,18,19,16,17) e 8 Pads Ch10.",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 73,
+      "channel": "all",
+      "label": "CC 73",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 75,
+      "channel": "all",
+      "label": "CC 75",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 79,
+      "channel": "all",
+      "label": "CC 79",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 72,
+      "channel": "all",
+      "label": "CC 72",
+      "invert": false
+    },
+    "vol_z5": {
+      "type": "CC",
+      "number": 80,
+      "channel": "all",
+      "label": "CC 80",
+      "invert": false
+    },
+    "vol_z6": {
+      "type": "CC",
+      "number": 81,
+      "channel": "all",
+      "label": "CC 81",
+      "invert": false
+    },
+    "vol_pad1": {
+      "type": "CC",
+      "number": 82,
+      "channel": "all",
+      "label": "CC 82",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 83,
+      "channel": "all",
+      "label": "CC 83",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 85,
+      "channel": "all",
+      "label": "CC 85",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 74,
+      "channel": "all",
+      "label": "CC 74",
+      "invert": false
+    },
+    "res_z1": {
+      "type": "CC",
+      "number": 71,
+      "channel": "all",
+      "label": "CC 71",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 76,
+      "channel": "all",
+      "label": "CC 76",
+      "invert": false
+    },
+    "dly_z1": {
+      "type": "CC",
+      "number": 77,
+      "channel": "all",
+      "label": "CC 77",
+      "invert": false
+    },
+    "chorus_z1": {
+      "type": "CC",
+      "number": 93,
+      "channel": "all",
+      "label": "CC 93",
+      "invert": false
+    },
+    "atk_z1": {
+      "type": "CC",
+      "number": 18,
+      "channel": "all",
+      "label": "CC 18",
+      "invert": false
+    },
+    "rel_z1": {
+      "type": "CC",
+      "number": 19,
+      "channel": "all",
+      "label": "CC 19",
+      "invert": false
+    },
+    "tone_z1": {
+      "type": "CC",
+      "number": 16,
+      "channel": "all",
+      "label": "CC 16",
+      "invert": false
+    },
+    "pan_z1": {
+      "type": "CC",
+      "number": 17,
+      "channel": "all",
+      "label": "CC 17",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    }
+  }
+}

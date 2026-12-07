@@ -1,0 +1,119 @@
+{
+  "name": "Akai MPK Mini Mk3 (8 Knobs + 8 Pads)",
+  "description": "Akai MPK Mini Mk3: 8 Knobs (CC 70-77) e 8 Pads Ch10 (N36-43).",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 70,
+      "channel": "all",
+      "label": "CC 70",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 71,
+      "channel": "all",
+      "label": "CC 71",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 72,
+      "channel": "all",
+      "label": "CC 72",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 73,
+      "channel": "all",
+      "label": "CC 73",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 74,
+      "channel": "all",
+      "label": "CC 74",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 75,
+      "channel": "all",
+      "label": "CC 75",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 76,
+      "channel": "all",
+      "label": "CC 76",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 77,
+      "channel": "all",
+      "label": "CC 77",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    }
+  }
+}

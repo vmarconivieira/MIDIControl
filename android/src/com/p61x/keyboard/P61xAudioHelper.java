@@ -42,6 +42,19 @@ public final class P61xAudioHelper {
     private static AudioDeviceCallback deviceCallback;
     private static AudioFocusRequest activeFocusRequest;
     private static Runnable pendingRouteRestart;
+    private static Runnable pendingRouteSettle;
+
+    public static void releaseHeldNotesOnDisconnect() {
+        try {
+            P61xEngine eng = activeEngine != null ? activeEngine : P61xPatch.getReadyEngine();
+            long ptr = eng != null ? eng.getDspPtrForPatch() : cachedDspPtr;
+            if (ptr != 0L) {
+                NativeDsp.nativeReleaseHeldNotes(ptr);
+            }
+        } catch (Throwable ignored) {
+        }
+        resetPitchBendCenter();
+    }
 
     private P61xAudioHelper() {}
 
@@ -278,9 +291,32 @@ public final class P61xAudioHelper {
         activeEngine = null;
     }
 
+    private static boolean isOutputDevicePresent(AudioManager am, String devId) {
+        if (am == null || devId == null || devId.isEmpty() || "auto".equals(devId)) {
+            return true;
+        }
+        try {
+            AudioDeviceInfo[] outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            if (outs == null) return false;
+            for (AudioDeviceInfo d : outs) {
+                if (d != null && devId.equals(String.valueOf(d.getId()))) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void handleAudioRouteChanged(final String reason) {
         if (pendingRouteRestart != null) {
             MAIN_HANDLER.removeCallbacks(pendingRouteRestart);
+        }
+        if (pendingRouteSettle != null) {
+            MAIN_HANDLER.removeCallbacks(pendingRouteSettle);
+        }
+        if ("removed".equals(reason)) {
+            releaseHeldNotesOnDisconnect();
         }
         pendingRouteRestart = new Runnable() {
             @Override
@@ -296,10 +332,16 @@ public final class P61xAudioHelper {
                 boolean routeChanged = !newRoute.equals(lastRouteType);
                 lastRouteType = newRoute;
 
-                if (eng != null && (routeChanged || "removed".equals(reason))) {
+                String targetDev = P61xZoneManager.getSelectedAudioDeviceId();
+                if (!isOutputDevicePresent(am, targetDev)) {
+                    targetDev = "";
+                    P61xZoneManager.setSelectedAudioDeviceIdState("");
+                }
+
+                if (eng != null && (routeChanged || "removed".equals(reason) || "added".equals(reason))) {
                     int targetBlock = clamp(eng.getHwBlockSizeForPatch(), 128, 1024);
                     try {
-                        eng.applyAudioBlockSizeForPatch(targetBlock);
+                        eng.applyAudioConfigForPatch(targetDev, targetBlock);
                         resetPitchBendCenter();
                     } catch (Throwable t) {
                         Log.w(TAG, "Audio stream restart on route change failed", t);
@@ -308,7 +350,37 @@ public final class P61xAudioHelper {
                 notifyRouteStatus();
             }
         };
-        MAIN_HANDLER.postDelayed(pendingRouteRestart, 420L);
+        MAIN_HANDLER.postDelayed(pendingRouteRestart, 360L);
+
+        // Second pass handles USB-OTG DACs whose clock descriptor settles ~1.2s after plug-in
+        pendingRouteSettle = new Runnable() {
+            @Override
+            public void run() {
+                pendingRouteSettle = null;
+                Context c = appCtx;
+                P61xEngine eng = activeEngine;
+                if (c == null || eng == null) return;
+                AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return;
+                String newRoute = detectPrimaryRouteType(am);
+                boolean changed = !newRoute.equals(lastRouteType);
+                lastRouteType = newRoute;
+                String targetDev = P61xZoneManager.getSelectedAudioDeviceId();
+                if (!isOutputDevicePresent(am, targetDev)) {
+                    targetDev = "";
+                    P61xZoneManager.setSelectedAudioDeviceIdState("");
+                }
+                if (changed || "added".equals(reason)) {
+                    int targetBlock = clamp(eng.getHwBlockSizeForPatch(), 128, 1024);
+                    try {
+                        eng.applyAudioConfigForPatch(targetDev, targetBlock);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                notifyRouteStatus();
+            }
+        };
+        MAIN_HANDLER.postDelayed(pendingRouteSettle, 1250L);
     }
 
     public static String selectAudioConfig(P61xEngine engine, String deviceId, int blockSize) {
@@ -316,8 +388,10 @@ public final class P61xAudioHelper {
             return "{\"ok\":false}";
         }
         activeEngine = engine;
+        String cleanDev = (deviceId == null || "auto".equalsIgnoreCase(deviceId.trim())) ? "" : deviceId.trim();
+        P61xZoneManager.setSelectedAudioDeviceIdState(cleanDev);
         int safeBlock = clamp(blockSize, 128, 1024);
-        String res = engine.applyAudioBlockSizeForPatch(safeBlock);
+        String res = engine.applyAudioConfigForPatch(cleanDev, safeBlock);
         resetPitchBendCenter();
         notifyRouteStatus();
         return res;
@@ -389,6 +463,8 @@ public final class P61xAudioHelper {
             obj.put("sampleRate", sampleRate);
             obj.put("latencyMs", Math.round(latMs * 10.0) / 10.0);
             obj.put("globalTranspose", globalTranspose);
+            obj.put("selectedDeviceId", P61xZoneManager.getSelectedAudioDeviceId());
+            obj.put("patchRemain", P61xZoneManager.isPatchRemainEnabled());
             obj.put("devices", devicesArr);
         } catch (Throwable t) {
             Log.w(TAG, "getAudioRouteStatusJson failed", t);

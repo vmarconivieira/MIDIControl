@@ -45,7 +45,9 @@ public class DexVerifier {
                 "Lcom/p61x/keyboard/UsbMidiEnhanced;",
                 "Lcom/p61x/keyboard/P61xAudioHelper;",
                 "Lcom/p61x/keyboard/BleMidiHelper;",
-                "Lcom/p61x/keyboard/P61xZoneManager;"
+                "Lcom/p61x/keyboard/P61xZoneManager;",
+                "Lcom/p61x/keyboard/P61xPlaybackService;",
+                "Lcom/p61x/keyboard/P61xBackupHelper;"
         )) {
             if (!patchedMap.containsKey(req)) {
                 throw new AssertionError("Missing added class: " + req);
@@ -53,15 +55,15 @@ public class DexVerifier {
         }
         System.out.println("[OK] All " + origMap.size() + " original classes + new helper classes present; total=" + patchedMap.size());
 
-        // 3. Verify all 69 @JavascriptInterface runtime annotations on MainActivity$MobileBridge (51 orig + 18 new)
+        // 3. Verify all 73 @JavascriptInterface runtime annotations on MainActivity$MobileBridge (51 orig + 22 new)
         ClassDef origBridge = origMap.get("Lcom/p61x/keyboard/MainActivity$MobileBridge;");
         ClassDef patchedBridge = patchedMap.get("Lcom/p61x/keyboard/MainActivity$MobileBridge;");
         int origJs = countJsInterface(origBridge);
         int patchedJs = countJsInterface(patchedBridge);
-        if (origJs != 51 || patchedJs != 69) {
-            throw new AssertionError("@JavascriptInterface mismatch: orig=" + origJs + " patched=" + patchedJs + " (expected 51 -> 69)");
+        if (origJs != 51 || patchedJs != 73) {
+            throw new AssertionError("@JavascriptInterface mismatch: orig=" + origJs + " patched=" + patchedJs + " (expected 51 -> 73)");
         }
-        System.out.println("[OK] MainActivity$MobileBridge has all " + patchedJs + " RUNTIME @JavascriptInterface annotations (51 orig + 18 new)");
+        System.out.println("[OK] MainActivity$MobileBridge has all " + patchedJs + " RUNTIME @JavascriptInterface annotations (51 orig + 22 new)");
 
         // 4. Verify untouched classes match fields/methods/annotations identically
         Set<String> modified = new HashSet<>(Arrays.asList(
@@ -88,11 +90,11 @@ public class DexVerifier {
         System.out.println("[OK] Verified " + untouchedChecked + " untouched classes match fields/methods/annotations exactly");
 
         // 5. Verify exact method deltas on patched classes
-        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity;", 3);
+        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity;", 4);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$1;", 0);
-        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$MobileBridge;", 18);
-        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/NativeDsp;", 6);
-        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/P61xEngine;", 12);
+        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$MobileBridge;", 22);
+        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/NativeDsp;", 12);
+        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/P61xEngine;", 18);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/UsbMidiController;", 1);
         System.out.println("[OK] Exact expected method count deltas across all 6 patched classes");
 

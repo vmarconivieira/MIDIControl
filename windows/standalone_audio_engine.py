@@ -368,7 +368,17 @@ class StandaloneAudioEngine:
         self.global_transpose: int = 0
         self.max_zones: int = DEFAULT_MAX_ZONES
         self.active_zones: int = 4
+        self.low_latency_mode: int = 0
+        self.patch_remain: bool = True
         self.zone_channels: List[int] = [1] * MAX_ZONES
+        self.zone_velocity_curves: List[int] = [0] * MAX_ZONES
+        self.zone_active_sf_paths: List[str] = [""] * MAX_ZONES
+        self._last_audio_hw_sig: int = 0
+        self._pa_capabilities: dict = {
+            "has_wasapi": sys.platform == "win32",
+            "has_wdmks": sys.platform == "win32",
+            "has_asio": False,
+        }
         self.master_fx: dict = {
             "rev_room": 0.84,
             "rev_damp": 0.28,
@@ -393,6 +403,12 @@ class StandaloneAudioEngine:
             self.install_crash_handler()
         self._dsp = self._lib.stagerig_create(float(SAMPLE_RATE))
         self.set_master_fx(**self.master_fx)
+        if hasattr(self._lib, "stagerig_set_patch_remain"):
+            self._lib.stagerig_set_patch_remain(self._dsp, 1 if self.patch_remain else 0)
+        if hasattr(self._lib, "stagerig_set_low_latency_mode"):
+            self._lib.stagerig_set_low_latency_mode(self._dsp, int(self.low_latency_mode))
+        self._probe_pa_capabilities()
+        self._last_audio_hw_sig = self._read_hw_audio_sig()
 
         self._loaded_sfids: Dict[str, int] = {}
 
@@ -484,6 +500,12 @@ class StandaloneAudioEngine:
                 L.stagerig_winmm_in_is_open.restype = ctypes.c_int
                 L.stagerig_winmm_in_poll.argtypes = [ctypes.POINTER(ctypes.c_uint32), ctypes.c_int]
                 L.stagerig_winmm_in_poll.restype = ctypes.c_int
+            if hasattr(L, "stagerig_winmm_in_add"):
+                L.stagerig_winmm_in_add.argtypes = [ctypes.c_int]
+                L.stagerig_winmm_in_add.restype = ctypes.c_int
+            if hasattr(L, "stagerig_winmm_in_open_count"):
+                L.stagerig_winmm_in_open_count.argtypes = []
+                L.stagerig_winmm_in_open_count.restype = ctypes.c_int
         L.stagerig_create.argtypes = [ctypes.c_float]
         L.stagerig_create.restype = ctypes.c_void_p
         L.stagerig_destroy.argtypes = [ctypes.c_void_p]
@@ -647,6 +669,46 @@ class StandaloneAudioEngine:
         if hasattr(L, "stagerig_get_sample_rate"):
             L.stagerig_get_sample_rate.argtypes = [ctypes.c_void_p]
             L.stagerig_get_sample_rate.restype = ctypes.c_double
+        if hasattr(L, "stagerig_pa_refresh"):
+            L.stagerig_pa_refresh.argtypes = [ctypes.c_void_p]
+            L.stagerig_pa_refresh.restype = ctypes.c_int
+        if hasattr(L, "stagerig_audio_hardware_signature"):
+            L.stagerig_audio_hardware_signature.argtypes = []
+            L.stagerig_audio_hardware_signature.restype = ctypes.c_uint64
+        if hasattr(L, "stagerig_pa_get_capabilities"):
+            L.stagerig_pa_get_capabilities.argtypes = [
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            L.stagerig_pa_get_capabilities.restype = ctypes.c_int
+        if hasattr(L, "stagerig_pa_get_device_host_api"):
+            L.stagerig_pa_get_device_host_api.argtypes = [ctypes.c_int]
+            L.stagerig_pa_get_device_host_api.restype = ctypes.c_int
+        if hasattr(L, "stagerig_set_low_latency_mode"):
+            L.stagerig_set_low_latency_mode.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            L.stagerig_set_low_latency_mode.restype = ctypes.c_int
+        if hasattr(L, "stagerig_get_low_latency_mode"):
+            L.stagerig_get_low_latency_mode.argtypes = [ctypes.c_void_p]
+            L.stagerig_get_low_latency_mode.restype = ctypes.c_int
+        if hasattr(L, "stagerig_get_active_host_api_label"):
+            L.stagerig_get_active_host_api_label.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+            L.stagerig_get_active_host_api_label.restype = None
+        if hasattr(L, "stagerig_is_sfid_in_use"):
+            L.stagerig_is_sfid_in_use.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            L.stagerig_is_sfid_in_use.restype = ctypes.c_int
+        if hasattr(L, "stagerig_set_patch_remain"):
+            L.stagerig_set_patch_remain.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            L.stagerig_set_patch_remain.restype = None
+        if hasattr(L, "stagerig_begin_preset_switch"):
+            L.stagerig_begin_preset_switch.argtypes = [ctypes.c_void_p]
+            L.stagerig_begin_preset_switch.restype = None
+        if hasattr(L, "stagerig_set_zone_velocity_curve"):
+            L.stagerig_set_zone_velocity_curve.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+            L.stagerig_set_zone_velocity_curve.restype = None
+        if hasattr(L, "stagerig_release_held_notes"):
+            L.stagerig_release_held_notes.argtypes = [ctypes.c_void_p]
+            L.stagerig_release_held_notes.restype = None
 
     def _load_audio_config(self) -> None:
         if os.path.isfile(AUDIO_CONFIG_FILE):
@@ -663,6 +725,11 @@ class StandaloneAudioEngine:
                 if "max_zones" in cfg:
                     mz_raw = int(cfg.get("max_zones", DEFAULT_MAX_ZONES))
                     self.max_zones = 4 if mz_raw <= 4 else (6 if mz_raw <= 6 else 8)
+                if "low_latency_mode" in cfg:
+                    ll_raw = int(cfg.get("low_latency_mode", 0))
+                    self.low_latency_mode = 0 if ll_raw <= 0 else (2 if ll_raw >= 2 else 1)
+                if "patch_remain" in cfg:
+                    self.patch_remain = bool(cfg.get("patch_remain", True))
                 if isinstance(cfg.get("master_fx"), dict):
                     self.master_fx.update(cfg["master_fx"])
             except Exception:
@@ -678,6 +745,8 @@ class StandaloneAudioEngine:
                         "output_device": self.output_device,
                         "global_transpose": self.global_transpose,
                         "max_zones": self.max_zones,
+                        "low_latency_mode": self.low_latency_mode,
+                        "patch_remain": self.patch_remain,
                         "master_fx": self.master_fx,
                     },
                     f,
@@ -686,6 +755,24 @@ class StandaloneAudioEngine:
                 )
         except Exception:
             pass
+
+    def reload_config_after_backup(self) -> None:
+        prev_dev = self.output_device
+        prev_bs = self.block_size
+        prev_ll = self.low_latency_mode
+        self._load_audio_config()
+        # Preserve hardware interface parameters if restored from another machine/platform
+        if self.output_device == "default" and prev_dev:
+            self.output_device = prev_dev
+        if not self.block_size:
+            self.block_size = prev_bs
+        if hasattr(self._lib, "stagerig_set_patch_remain"):
+            self._lib.stagerig_set_patch_remain(self._dsp, 1 if self.patch_remain else 0)
+        if hasattr(self._lib, "stagerig_set_low_latency_mode"):
+            self._lib.stagerig_set_low_latency_mode(self._dsp, int(self.low_latency_mode))
+        self.set_master_fx(**self.master_fx)
+        if self.output_device != prev_dev or self.block_size != prev_bs or self.low_latency_mode != prev_ll:
+            self.restart_audio_stream()
 
     def _init_drum_pads_metadata(self) -> None:
         os.makedirs(CUSTOM_DRUMS_DIR, exist_ok=True)
@@ -814,8 +901,81 @@ class StandaloneAudioEngine:
     # -------------------------------------------------------------------------
     # Audio Output Device & Native C Zero-GIL PortAudio Stream Lifecycle
     # -------------------------------------------------------------------------
-    def list_audio_output_devices(self) -> List[dict]:
-        by_name: Dict[str, Tuple[float, dict]] = {}
+    def _probe_pa_capabilities(self) -> None:
+        if not hasattr(self._lib, "stagerig_pa_get_capabilities"):
+            return
+        try:
+            asio = ctypes.c_int(0)
+            wasapi = ctypes.c_int(0)
+            wdmks = ctypes.c_int(0)
+            self._lib.stagerig_pa_get_capabilities(ctypes.byref(asio), ctypes.byref(wasapi), ctypes.byref(wdmks))
+            self._pa_capabilities = {
+                "has_asio": bool(asio.value),
+                "has_wasapi": bool(wasapi.value),
+                "has_wdmks": bool(wdmks.value),
+            }
+        except Exception:
+            pass
+
+    def _read_hw_audio_sig(self) -> int:
+        if hasattr(self._lib, "stagerig_audio_hardware_signature"):
+            try:
+                return int(self._lib.stagerig_audio_hardware_signature())
+            except Exception:
+                return 0
+        return 0
+
+    def _get_active_host_api_label(self) -> str:
+        if self._dsp and hasattr(self._lib, "stagerig_get_active_host_api_label"):
+            try:
+                buf = ctypes.create_string_buffer(64)
+                self._lib.stagerig_get_active_host_api_label(self._dsp, buf, 64)
+                lbl = buf.value.decode("utf-8", errors="replace").strip()
+                if lbl:
+                    return f"{lbl} / PortAudio"
+            except Exception:
+                pass
+        if sys.platform == "win32":
+            if self.low_latency_mode == 1:
+                return "WASAPI Exclusive / PortAudio"
+            if self.low_latency_mode == 2:
+                return "WDM-KS / ASIO / PortAudio" if self._pa_capabilities.get("has_asio") else "WDM-KS / PortAudio"
+            return "WASAPI Shared / PortAudio"
+        if sys.platform == "darwin":
+            return "CoreAudio / PortAudio"
+        return "PipeWire / ALSA"
+
+    def refresh_audio_devices_if_changed(self, force: bool = False) -> Tuple[bool, dict]:
+        if self._shutting_down or not self._dsp:
+            return False, {}
+        new_sig = self._read_hw_audio_sig()
+        changed = force or (new_sig != 0 and new_sig != self._last_audio_hw_sig)
+        if not changed:
+            return False, {}
+        self._last_audio_hw_sig = new_sig
+        with self._stream_lifecycle_lock:
+            if hasattr(self._lib, "stagerig_pa_refresh"):
+                try:
+                    self._lib.stagerig_pa_refresh(self._dsp)
+                except Exception:
+                    pass
+                self.stream_active = False
+        self._probe_pa_capabilities()
+        self.start_audio_stream()
+        return True, self.get_audio_route_status()
+
+    def list_audio_output_devices(self, force_refresh: bool = False) -> List[dict]:
+        if force_refresh and hasattr(self._lib, "stagerig_pa_refresh"):
+            with self._stream_lifecycle_lock:
+                try:
+                    self._lib.stagerig_pa_refresh(self._dsp)
+                    self.stream_active = False
+                except Exception:
+                    pass
+            self.start_audio_stream()
+        by_name: Dict[str, Tuple[int, float, dict]] = {}
+        host_names = {1: "DirectSound", 2: "MME", 3: "ASIO", 5: "CoreAudio", 8: "ALSA", 11: "WDM-KS", 13: "WASAPI"}
+        has_host = hasattr(self._lib, "stagerig_pa_get_device_host_api")
         try:
             count = int(self._lib.stagerig_pa_device_count())
             name_buf = ctypes.create_string_buffer(256)
@@ -837,7 +997,10 @@ class StandaloneAudioEngine:
                     continue
                 name = name_buf.value.decode("utf-8", errors="replace") or f"Device {idx}"
                 low_name = name.lower()
-                is_usb = any(k in low_name for k in ("usb", "asio", "focusrite", "scarlett", "behringer", "umc", "steinberg"))
+                is_usb = any(k in low_name for k in ("usb", "asio", "focusrite", "scarlett", "behringer", "umc", "steinberg", "m-audio", "presonus", "zoom", "roland", "yamaha"))
+                ht = int(self._lib.stagerig_pa_get_device_host_api(idx)) if has_host else 0
+                host_label = host_names.get(ht, "")
+                prio = 50 if ht == 13 else (45 if ht == 3 else (40 if ht == 11 else (35 if ht == 5 else 10)))
                 lat_val = float(low_lat.value) if float(low_lat.value) > 0 else 999.0
                 entry = {
                     "index": idx,
@@ -846,29 +1009,82 @@ class StandaloneAudioEngine:
                     "channels": int(max_out.value),
                     "is_default": bool(is_def.value),
                     "category": "usb" if is_usb else "system",
+                    "host_api": host_label,
                 }
                 prev = by_name.get(name)
                 if prev is None:
-                    by_name[name] = (lat_val, entry)
+                    by_name[name] = (prio, lat_val, entry)
                 else:
-                    prev_lat, prev_entry = prev
-                    if entry["is_default"] and not prev_entry["is_default"]:
-                        by_name[name] = (lat_val, entry)
-                    elif entry["is_default"] == prev_entry["is_default"] and lat_val < prev_lat:
-                        by_name[name] = (lat_val, entry)
+                    prev_prio, prev_lat, prev_entry = prev
+                    if (entry["is_default"] and not prev_entry["is_default"]) or (
+                        entry["is_default"] == prev_entry["is_default"]
+                        and (prio > prev_prio or (prio == prev_prio and lat_val < prev_lat))
+                    ):
+                        by_name[name] = (prio, lat_val, entry)
         except Exception:
             pass
-        return [v[1] for v in by_name.values()]
+        return [v[2] for v in by_name.values()]
 
-    def set_audio_config(self, output_device: str, block_size: int) -> dict:
+    def set_audio_config(self, output_device: str, block_size: int, low_latency_mode: Optional[int] = None) -> dict:
         bsz = int(block_size) if int(block_size) in (128, 256, 512, 1024) else DEFAULT_BLOCK_SIZE
         dev = str(output_device or "default").strip()
         with self._lock:
             self.output_device = dev
             self.block_size = bsz
+            if low_latency_mode is not None:
+                ll = int(low_latency_mode)
+                self.low_latency_mode = 0 if ll <= 0 else (2 if ll >= 2 else 1)
+                if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_low_latency_mode"):
+                    self._lib.stagerig_set_low_latency_mode(self._dsp, self.low_latency_mode)
             self._save_audio_config()
         self.restart_audio_stream()
         return self.get_audio_config()
+
+    def set_low_latency_mode(self, mode: int) -> dict:
+        m = int(mode)
+        clamped = 0 if m <= 0 else (2 if m >= 2 else 1)
+        with self._lock:
+            self.low_latency_mode = clamped
+            if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_low_latency_mode"):
+                self._lib.stagerig_set_low_latency_mode(self._dsp, clamped)
+            self._save_audio_config()
+        self.restart_audio_stream()
+        return {
+            "ok": True,
+            "low_latency_mode": self.low_latency_mode,
+            "route": self.get_audio_route_status(),
+            "audio_config": self.get_audio_config(),
+        }
+
+    def set_patch_remain(self, enabled: bool) -> dict:
+        en = bool(enabled)
+        with self._lock:
+            self.patch_remain = en
+            if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_patch_remain"):
+                self._lib.stagerig_set_patch_remain(self._dsp, 1 if en else 0)
+            self._save_audio_config()
+        return {"ok": True, "patch_remain": self.patch_remain}
+
+    def set_zone_velocity_curve(self, zone_idx: int, curve: int) -> int:
+        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
+        c = max(0, min(3, int(curve)))
+        self.zone_velocity_curves[z] = c
+        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_zone_velocity_curve"):
+            self._lib.stagerig_set_zone_velocity_curve(self._dsp, z, c)
+        return c
+
+    def release_held_notes(self) -> None:
+        if self._shutting_down or not self._dsp:
+            return
+        if hasattr(self._lib, "stagerig_release_held_notes"):
+            try:
+                self._lib.stagerig_release_held_notes(self._dsp)
+            except Exception:
+                pass
+        else:
+            for ch in range(1, 17):
+                self.send_performance_cc(64, 0, ch)
+                self.pitch_bend(8192, ch)
 
     def get_audio_config(self) -> dict:
         return {
@@ -879,6 +1095,10 @@ class StandaloneAudioEngine:
             "devices": self.list_audio_output_devices(),
             "master_fx": dict(self.master_fx),
             "max_zones": self.max_zones,
+            "low_latency_mode": self.low_latency_mode,
+            "patch_remain": self.patch_remain,
+            "pa_capabilities": dict(self._pa_capabilities),
+            "active_host_api": self._get_active_host_api_label(),
         }
 
     def get_audio_route_status(self) -> dict:
@@ -888,12 +1108,7 @@ class StandaloneAudioEngine:
             active_dev = next((d for d in devs if d.get("is_default")), devs[0] if devs else None)
         dev_name = active_dev["name"] if active_dev else "Saída Padrão do Sistema"
         is_usb = bool(active_dev and active_dev.get("category") == "usb")
-        if sys.platform == "win32":
-            route_label = "WASAPI / PortAudio"
-        elif sys.platform == "darwin":
-            route_label = "CoreAudio / PortAudio"
-        else:
-            route_label = "PipeWire / ALSA"
+        route_label = self._get_active_host_api_label()
         return {
             "deviceName": dev_name,
             "routeLabel": route_label,
@@ -902,6 +1117,10 @@ class StandaloneAudioEngine:
             "blockSize": self.block_size,
             "sampleRate": int(self.sample_rate),
             "latencyMs": self.reported_latency_ms,
+            "lowLatencyMode": self.low_latency_mode,
+            "patchRemain": self.patch_remain,
+            "paCapabilities": dict(self._pa_capabilities),
+            "supportsLowLatencyModes": (sys.platform == "win32"),
             "devices": devs,
         }
 
@@ -984,12 +1203,82 @@ class StandaloneAudioEngine:
     # -------------------------------------------------------------------------
     # SoundFont & 4-Zone Preset Loading
     # -------------------------------------------------------------------------
+    def _compute_sf2_budget_bytes(self) -> int:
+        total_mem = 0
+        try:
+            if sys.platform == "win32":
+                class _MSEX(ctypes.Structure):
+                    _fields_ = [
+                        ("dwLength", ctypes.c_uint32),
+                        ("dwMemoryLoad", ctypes.c_uint32),
+                        ("ullTotalPhys", ctypes.c_uint64),
+                        ("ullAvailPhys", ctypes.c_uint64),
+                        ("ullTotalPageFile", ctypes.c_uint64),
+                        ("ullAvailPageFile", ctypes.c_uint64),
+                        ("ullTotalVirtual", ctypes.c_uint64),
+                        ("ullAvailVirtual", ctypes.c_uint64),
+                        ("ullAvailExtendedVirtual", ctypes.c_uint64),
+                    ]
+                ms = _MSEX()
+                ms.dwLength = ctypes.sizeof(_MSEX)
+                if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+                    total_mem = int(ms.ullTotalPhys)
+            elif hasattr(os, "sysconf"):
+                total_mem = int(os.sysconf("SC_PAGE_SIZE")) * int(os.sysconf("SC_PHYS_PAGES"))
+        except Exception:
+            total_mem = 0
+        if total_mem > 0:
+            budget = int(total_mem * 0.28)
+            return max(512 * 1024 * 1024, min(1800 * 1024 * 1024, budget))
+        return 768 * 1024 * 1024
+
     def get_or_load_sfid(self, sf2_path: str) -> int:
         with self._sf_lock:
             if self._shutting_down or not self._dsp:
                 return -1
             if sf2_path in self._loaded_sfids:
-                return self._loaded_sfids[sf2_path]
+                sfid = self._loaded_sfids.pop(sf2_path)
+                self._loaded_sfids[sf2_path] = sfid
+                return sfid
+
+            max_bytes = self._compute_sf2_budget_bytes()
+            incoming_bytes = os.path.getsize(sf2_path) if os.path.isfile(sf2_path) else 0
+            resident_bytes = 0
+            for p in list(self._loaded_sfids.keys()):
+                try:
+                    if os.path.isfile(p):
+                        resident_bytes += os.path.getsize(p)
+                except Exception:
+                    pass
+
+            has_in_use = hasattr(self._lib, "stagerig_is_sfid_in_use")
+            while (resident_bytes + incoming_bytes > max_bytes or len(self._loaded_sfids) >= 16) and self._loaded_sfids:
+                evict_path = None
+                for cand_path, cand_sfid in self._loaded_sfids.items():
+                    if cand_path in self.zone_active_sf_paths:
+                        continue
+                    if has_in_use and cand_sfid > 0:
+                        try:
+                            if int(self._lib.stagerig_is_sfid_in_use(self._dsp, int(cand_sfid))) != 0:
+                                continue
+                        except Exception:
+                            pass
+                    evict_path = cand_path
+                    break
+                if not evict_path:
+                    break
+                old_sfid = self._loaded_sfids.pop(evict_path, None)
+                try:
+                    if os.path.isfile(evict_path):
+                        resident_bytes = max(0, resident_bytes - os.path.getsize(evict_path))
+                except Exception:
+                    pass
+                if old_sfid and old_sfid > 0:
+                    try:
+                        self._lib.stagerig_unload_soundfont(self._dsp, int(old_sfid))
+                    except Exception:
+                        pass
+
             sfid = int(self._lib.stagerig_load_soundfont(self._dsp, sf2_path.encode("utf-8")))
             if sfid > 0:
                 self._loaded_sfids[sf2_path] = sfid
@@ -1002,7 +1291,9 @@ class StandaloneAudioEngine:
         info = self.catalog.resolve_timbre(lib_id)
         if not info:
             return None
-        sfid = self.get_or_load_sfid(info["sf2_path"])
+        sf_path = str(info["sf2_path"])
+        self.zone_active_sf_paths[z] = sf_path
+        sfid = self.get_or_load_sfid(sf_path)
         if sfid > 0 and not self._shutting_down and self._dsp:
             self._lib.stagerig_set_zone_program(
                 self._dsp, z, sfid, int(info["bank"]), int(info["prog"])
@@ -1050,6 +1341,8 @@ class StandaloneAudioEngine:
 
             bpm = float(preset.get("bpm", 120.0))
             self._lib.stagerig_set_bpm(self._dsp, bpm)
+            if self.patch_remain and hasattr(self._lib, "stagerig_begin_preset_switch"):
+                self._lib.stagerig_begin_preset_switch(self._dsp)
 
             libs = preset.get("libs", [])
             vols = preset.get("volumes", [100, 80, 50, 80])
@@ -1069,6 +1362,7 @@ class StandaloneAudioEngine:
             eqs = preset.get("eqs", [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(MAX_ZONES)])
             sustains = preset.get("sustain_enables", [True] * MAX_ZONES)
             channels = preset.get("channels", [1] * MAX_ZONES)
+            vel_curves = preset.get("velocity_curves", [0] * MAX_ZONES)
 
             active_z = max(4, min(self.max_zones, int(preset.get("zone_count", 4) or 4)))
             for z_chk in range(active_z, min(self.max_zones, len(libs))):
@@ -1103,11 +1397,15 @@ class StandaloneAudioEngine:
                 kh = int(key_his[z]) if z < len(key_his) else 108
                 sus = 1 if (z >= len(sustains) or sustains[z]) else 0
                 self._lib.stagerig_set_zone_params(self._dsp, z, tr, kl, kh, 0, 127, sus, 1)
+                vc = int(vel_curves[z]) if z < len(vel_curves) else 0
+                self.set_zone_velocity_curve(z, vc)
                 ch_z = max(0, min(16, int(channels[z]) if z < len(channels) else 1))
                 self.zone_channels[z] = ch_z
                 if hasattr(self._lib, "stagerig_set_zone_channel"):
                     self._lib.stagerig_set_zone_channel(self._dsp, z, ch_z)
                 has_lib = bool(z < len(libs) and str(libs[z] or "").strip())
+                if not has_lib or z >= active_z:
+                    self.zone_active_sf_paths[z] = ""
                 if hasattr(self._lib, "stagerig_set_zone_enabled"):
                     self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if (z < active_z and has_lib) else 0)
 
@@ -1117,10 +1415,14 @@ class StandaloneAudioEngine:
                 if z < len(libs) and str(libs[z] or "").strip():
                     self.set_zone_timbre(z, libs[z])
 
-            self._lib.stagerig_send_performance_cc(self._dsp, 11, 127)
-            self._lib.stagerig_send_performance_cc(self._dsp, 64, 0)
-            self._lib.stagerig_send_performance_cc(self._dsp, 1, 0)
-            self._lib.stagerig_pitch_bend(self._dsp, 8192)
+            used_chs = {max(1, min(16, self.zone_channels[z])) for z in range(active_z)}
+            used_chs.add(1)
+            for ch_r in used_chs:
+                self.send_performance_cc(11, 127, ch_r)
+                if not self.patch_remain:
+                    self.send_performance_cc(64, 0, ch_r)
+                self.send_performance_cc(1, 0, ch_r)
+                self.pitch_bend(8192, ch_r)
 
     def prewarm_presets_background(self, presets: List[dict]) -> None:
         base_seq = self._preset_apply_seq

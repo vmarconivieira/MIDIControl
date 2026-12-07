@@ -15,7 +15,8 @@ import shutil
 import sys
 import threading
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+import zipfile
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 try:
     import rtmidi
@@ -107,10 +108,24 @@ class _CWinMMMidiIn:
         return ports
 
     def open_port(self, idx: int) -> None:
+        self.open_ports([int(idx)])
+
+    def open_ports(self, indices: List[int]) -> List[int]:
         self.close_port()
-        rc = int(self._lib.stagerig_winmm_in_open(int(idx)))
-        if rc != 0:
-            raise RuntimeError(f"WinMM C midiInOpen({idx}) falhou: mmresult={rc}")
+        opened: List[int] = []
+        has_add = hasattr(self._lib, "stagerig_winmm_in_add")
+        for idx in indices:
+            if has_add:
+                rc = int(self._lib.stagerig_winmm_in_add(int(idx)))
+                if rc == 0:
+                    opened.append(int(idx))
+            elif not opened:
+                rc = int(self._lib.stagerig_winmm_in_open(int(idx)))
+                if rc == 0:
+                    opened.append(int(idx))
+                    break
+        if not opened:
+            raise RuntimeError(f"WinMM C midiInOpen({indices}) falhou")
         self._open = True
         self._stop_poll = False
         self._poll_thread = threading.Thread(
@@ -119,6 +134,17 @@ class _CWinMMMidiIn:
             daemon=True,
         )
         self._poll_thread.start()
+        return opened
+
+    def open_port_count(self) -> int:
+        if not self._open:
+            return 0
+        if hasattr(self._lib, "stagerig_winmm_in_open_count"):
+            try:
+                return int(self._lib.stagerig_winmm_in_open_count())
+            except Exception:
+                pass
+        return 1 if self.is_port_open() else 0
 
     def open_virtual_port(self, name: str) -> None:
         pass
@@ -428,6 +454,7 @@ from standalone_timbre_catalog import (
     LOCAL_SOUNDFONTS_DIR,
     SoundPackManager,
     TimbreCatalog,
+    ensure_default_configs,
     load_all_standalone_banks,
     save_standalone_banks,
 )
@@ -535,6 +562,7 @@ class StandaloneMidiEngine:
             "eqs": [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(8)],
             "sustain_enables": [True] * 8,
             "channels": [1] * 8,
+            "velocity_curves": [0] * 8,
             "zone_count": 4,
         }
         initial_preset = self.get_current_preset()
@@ -542,7 +570,7 @@ class StandaloneMidiEngine:
         self.audio.apply_preset(initial_preset)
         self.audio.prewarm_presets_background(self.banks.get(self.current_bank_name, []))
 
-        # 5. Setup Windows WinMM / Linux ALSA MIDI Input & Output
+        # 5. Setup Windows WinMM / CoreAudio / ALSA MIDI Input & Output
         self.virtual_out = _create_midi_out(name=VIRTUAL_CLIENT_NAME)
         if sys.platform != "win32":
             try:
@@ -557,6 +585,8 @@ class StandaloneMidiEngine:
         )
         self.hw_in.ignore_types(sysex=False, timing=True, active_sense=True)
         self.hw_in.set_callback(self._on_midi_in_callback, data="hw")
+        self._extra_hw_ins: List[Any] = []
+        self._opened_hw_names: List[str] = []
         self.selected_input_port: str = "auto"
         self.connected_input_name: str = "Nenhum"
 
@@ -688,6 +718,7 @@ class StandaloneMidiEngine:
                     {
                         "name": str(data.get("name", os.path.splitext(fname)[0])),
                         "slug": os.path.splitext(fname)[0],
+                        "description": str(data.get("description", "")).strip(),
                         "count": len(ui_maps) if isinstance(ui_maps, dict) else 0,
                         "updated_at": data.get("updated_at", ""),
                     }
@@ -830,38 +861,47 @@ class StandaloneMidiEngine:
             }
         ]
 
+    def _close_all_hw_inputs(self) -> None:
+        try:
+            self.hw_in.close_port()
+        except Exception:
+            pass
+        for extra in list(self._extra_hw_ins):
+            try:
+                extra.close_port()
+            except Exception:
+                pass
+        self._extra_hw_ins.clear()
+        self._opened_hw_names.clear()
+
+    def _port_priority_score(self, name: str) -> int:
+        low = name.lower()
+        if "p61x" in low or "amw" in low:
+            return 100
+        if "origin" in low:
+            return 90
+        if any(k in low for k in HW_INPUT_KEYWORDS):
+            return 70
+        return 40
+
     def auto_connect_input(self) -> str:
         ports = self.list_input_ports()
         if not ports:
-            self.connected_input_name = "Virtual / Teclado 61 Teclas"
+            with self._lock:
+                self._close_all_hw_inputs()
+                self.connected_input_name = "Virtual / Teclado 61 Teclas"
             return self.connected_input_name
 
-        best_port = ports[0]
-        best_score = -1
-        for p in ports:
-            low = p["name"].lower()
-            score = 0
-            if "p61x" in low or "amw" in low:
-                score = 100
-            elif "origin" in low:
-                score = 90
-            elif any(k in low for k in HW_INPUT_KEYWORDS):
-                score = 70
-            else:
-                score = 40
-            if score > best_score:
-                best_score = score
-                best_port = p
+        if self.selected_input_port not in ("auto", "", "virtual-p61x", "none"):
+            for p in ports:
+                if p["id"] == self.selected_input_port or p["name"] == self.selected_input_port:
+                    return self.select_input_port(self.selected_input_port)
 
-        return self.select_input_port(best_port["id"])
+        return self.select_input_port("auto")
 
     def select_input_port(self, port_id: str) -> str:
         with self._lock:
-            try:
-                if self.hw_in.is_port_open():
-                    self.hw_in.close_port()
-            except Exception:
-                pass
+            self._close_all_hw_inputs()
 
             if not port_id or port_id in ("none", "virtual-p61x"):
                 self.selected_input_port = port_id or "virtual-p61x"
@@ -869,18 +909,65 @@ class StandaloneMidiEngine:
                 self._emit_port_status(reason="selected")
                 return self.connected_input_name
 
+            raw_ports = self.hw_in.get_ports()
+            valid_entries = [
+                (idx, name)
+                for idx, name in enumerate(raw_ports)
+                if VIRTUAL_CLIENT_NAME.lower() not in name.lower()
+                and "numa standalone" not in name.lower()
+                and "microsoft gs wavetable" not in name.lower()
+            ]
+
             if port_id == "auto":
                 self.selected_input_port = "auto"
-                ports = self.list_input_ports()
-                if not ports:
+                if not valid_entries:
                     self.connected_input_name = "Virtual / Teclado 61 Teclas"
                     self._emit_port_status(reason="selected")
                     return self.connected_input_name
-                port_id = ports[0]["id"]
+                valid_entries.sort(key=lambda item: -self._port_priority_score(item[1]))
+                opened_names: List[str] = []
+                if hasattr(self.hw_in, "open_ports"):
+                    try:
+                        indices = [idx for idx, _ in valid_entries[:8]]
+                        opened_idxs = self.hw_in.open_ports(indices)
+                        idx_to_name = dict(valid_entries)
+                        opened_names = [idx_to_name[i] for i in opened_idxs if i in idx_to_name]
+                    except Exception:
+                        opened_names = []
+                else:
+                    for pos, (idx, nm) in enumerate(valid_entries[:8]):
+                        try:
+                            if not opened_names:
+                                self.hw_in.open_port(idx)
+                                opened_names.append(nm)
+                            else:
+                                ex = _create_midi_in(
+                                    name=f"{VIRTUAL_CLIENT_NAME} #{pos + 1}",
+                                    audio_lib=getattr(self.audio, "_lib", None),
+                                )
+                                ex.ignore_types(sysex=False, timing=True, active_sense=True)
+                                ex.set_callback(self._on_midi_in_callback, data="hw")
+                                ex.open_port(idx)
+                                self._extra_hw_ins.append(ex)
+                                opened_names.append(nm)
+                        except Exception:
+                            pass
+                if opened_names:
+                    self._opened_hw_names = list(opened_names)
+                    self.connected_input_name = (
+                        opened_names[0]
+                        if len(opened_names) == 1
+                        else f"{opened_names[0]} (+{len(opened_names) - 1})"
+                    )
+                    self._emit_port_status(reason="connected")
+                    return self.connected_input_name
+                self.connected_input_name = "Virtual / Teclado 61 Teclas"
+                self._emit_port_status(reason="disconnected")
+                return self.connected_input_name
 
-            raw_ports = self.hw_in.get_ports()
+            self.selected_input_port = port_id
             target_idx = -1
-            for idx, name in enumerate(raw_ports):
+            for idx, name in valid_entries:
                 if name == port_id or port_id in name:
                     target_idx = idx
                     break
@@ -888,6 +975,7 @@ class StandaloneMidiEngine:
             if target_idx >= 0:
                 try:
                     self.hw_in.open_port(target_idx)
+                    self._opened_hw_names = [raw_ports[target_idx]]
                     self.connected_input_name = raw_ports[target_idx]
                     self._emit_port_status(reason="connected")
                     return self.connected_input_name
@@ -907,24 +995,26 @@ class StandaloneMidiEngine:
                 "ports": ports,
                 "input_port": self.connected_input_name,
                 "selected_port_id": self.selected_input_port,
-                "connected_count": len(ports),
+                "connected_count": len(self._opened_hw_names) if self._opened_hw_names else 0,
+                "available_count": len(ports),
                 "output_port": self.selected_output_port,
             }
         )
 
+    def force_hardware_rescan(self) -> None:
+        if not self._running:
+            return
+        self._check_hotplug_once(force_audio=False)
+
     def rescan_midi_devices(self) -> dict:
+        self._check_hotplug_once(force_audio=True)
         ports = self.list_input_ports()
-        if ports and (not self.hw_in.is_port_open() or self.connected_input_name.startswith("Virtual")):
-            self.auto_connect_input()
-            ports = self.list_input_ports()
-        elif not ports:
-            self.connected_input_name = "Virtual / Teclado 61 Teclas"
         return {
             "ok": True,
             "ports": ports,
             "active_port": self.connected_input_name if ports else "",
             "selected_port_id": self.selected_input_port,
-            "connected_count": len(ports),
+            "connected_count": len(self._opened_hw_names) if self._opened_hw_names else len(ports),
         }
 
     # -------------------------------------------------------------------------
@@ -1013,6 +1103,9 @@ class StandaloneMidiEngine:
         self.zone_state["channels"] = [
             max(0, min(16, int(c))) for c in self._pad_z(preset.get("channels", [1] * 8), 1)
         ]
+        self.zone_state["velocity_curves"] = [
+            max(0, min(3, int(vc))) for vc in self._pad_z(preset.get("velocity_curves", [0] * 8), 0)
+        ]
         active_z = max(4, min(self.audio.max_zones, int(preset.get("zone_count", 4) or 4)))
         for idx in range(active_z, self.audio.max_zones):
             if str(self.zone_state["libs"][idx] or "").strip():
@@ -1082,6 +1175,17 @@ class StandaloneMidiEngine:
             preset["channels"][z] = ch
         self.audio.set_zone_channel(z, ch)
         return {"zone_idx": z, "channel": ch}
+
+    def set_zone_velocity_curve(self, zone_idx: int, curve: int) -> dict:
+        z = max(0, min(7, int(zone_idx)))
+        vc = max(0, min(3, int(curve)))
+        with self._lock:
+            self.zone_state["velocity_curves"][z] = vc
+            preset = self.get_current_preset()
+            preset["velocity_curves"] = self._pad_z(preset.get("velocity_curves"), 0)
+            preset["velocity_curves"][z] = vc
+        applied = self.audio.set_zone_velocity_curve(z, vc)
+        return {"ok": True, "zone_idx": z, "velocity_curve": applied}
 
     def set_active_zone_count(self, count: int) -> dict:
         with self._lock:
@@ -1332,6 +1436,7 @@ class StandaloneMidiEngine:
                 "tones",
                 "sustain_enables",
                 "channels",
+                "velocity_curves",
             ):
                 preset[k] = list(self.zone_state[k])
             preset["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1381,6 +1486,7 @@ class StandaloneMidiEngine:
                 "tones",
                 "sustain_enables",
                 "channels",
+                "velocity_curves",
             ):
                 base[k] = list(self.zone_state[k])
             base["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1565,37 +1671,209 @@ class StandaloneMidiEngine:
             except Exception:
                 pass
 
+    def _check_hotplug_once(self, force_audio: bool = False) -> None:
+        audio_changed, route_st = self.audio.refresh_audio_devices_if_changed(force=force_audio)
+        if audio_changed and route_st:
+            self._emit_event({"event": "audio_route_status", **route_st})
+            self._emit_event({"event": "numa_status", **self.get_engine_status()})
+
+        hw_ports = self.list_input_ports()
+        active_names = [p["name"] for p in hw_ports]
+        active_set = set(active_names)
+        opened_set = set(self._opened_hw_names)
+        missing_opened = [n for n in self._opened_hw_names if n not in active_set]
+        if missing_opened:
+            self.audio.release_held_notes()
+
+        if self.selected_input_port == "virtual-p61x":
+            return
+
+        if self.selected_input_port == "auto":
+            open_cnt = (
+                self.hw_in.open_port_count()
+                if hasattr(self.hw_in, "open_port_count")
+                else ((1 if self.hw_in.is_port_open() else 0) + len(self._extra_hw_ins))
+            )
+            if missing_opened or active_set != opened_set or (len(active_names) > 0 and open_cnt != min(8, len(active_names))):
+                if hw_ports:
+                    time.sleep(0.25)
+                    if self._running and self.list_input_ports():
+                        self.auto_connect_input()
+                elif not self.connected_input_name.startswith("Virtual"):
+                    with self._lock:
+                        self._close_all_hw_inputs()
+                        self.connected_input_name = "Virtual / Teclado 61 Teclas"
+                    self._emit_port_status(reason="disconnected")
+            return
+
+        port_closed = False
+        try:
+            port_closed = len(hw_ports) > 0 and not self.hw_in.is_port_open()
+        except Exception:
+            port_closed = True
+        if port_closed or missing_opened or (self._opened_hw_names and self._opened_hw_names[0] not in active_set):
+            if hw_ports:
+                time.sleep(0.25)
+                if self._running and self.list_input_ports():
+                    self.auto_connect_input()
+            elif not self.connected_input_name.startswith("Virtual"):
+                with self._lock:
+                    self._close_all_hw_inputs()
+                    self.connected_input_name = "Virtual / Teclado 61 Teclas"
+                self._emit_port_status(reason="disconnected")
+
+    def export_backup_zip(self, zip_path: str) -> dict:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        allowed_roots = {
+            "standalone_presets.json",
+            "ui_mappings.json",
+            "midi_mappings.json",
+            "favorites.json",
+            "drum_pads_state.json",
+            "controller_state.json",
+            "audio_config.json",
+            "custom_catalog.json",
+        }
+        count = 0
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            manifest = {
+                "app": "P61x Console",
+                "format": 1,
+                "platform": sys.platform,
+                "timestamp": int(time.time() * 1000),
+            }
+            zf.writestr("p61x_backup_manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+            for root, _, files in os.walk(CONFIG_DIR):
+                for fname in sorted(files):
+                    if not fname.lower().endswith(".json"):
+                        continue
+                    full_path = os.path.join(root, fname)
+                    rel = os.path.relpath(full_path, CONFIG_DIR).replace("\\", "/")
+                    if rel in allowed_roots or rel.startswith("controller_profiles/"):
+                        if os.path.getsize(full_path) <= 16 * 1024 * 1024:
+                            zf.write(full_path, arcname=f"config/{rel}")
+                            count += 1
+        return {
+            "ok": True,
+            "action": "export",
+            "count": count,
+            "path": zip_path,
+            "message": f"Backup salvo em 1 arquivo .zip ({count} arquivo(s) portátil PC/Mac/Android).",
+        }
+
+    def import_backup_zip(self, zip_path: str) -> dict:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        allowed_roots = {
+            "standalone_presets.json",
+            "ui_mappings.json",
+            "midi_mappings.json",
+            "favorites.json",
+            "drum_pads_state.json",
+            "controller_state.json",
+            "audio_config.json",
+            "custom_catalog.json",
+            "app_state.json",
+        }
+        imported = 0
+        cfg_root_real = os.path.realpath(CONFIG_DIR) + os.sep
+        prev_audio_cfg = None
+        audio_cfg_path = os.path.join(CONFIG_DIR, "audio_config.json")
+        if os.path.isfile(audio_cfg_path):
+            try:
+                with open(audio_cfg_path, "r", encoding="utf-8") as af:
+                    prev_audio_cfg = json.load(af)
+            except Exception:
+                prev_audio_cfg = None
+
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for info in zf.infolist():
+                if info.is_dir() or info.file_size > 16 * 1024 * 1024:
+                    continue
+                name = info.filename.replace("\\", "/").lstrip("./")
+                if name == "p61x_backup_manifest.json":
+                    continue
+                if name.startswith("config/"):
+                    name = name[len("config/"):]
+                if not name or ".." in name or name.startswith("/") or not name.lower().endswith(".json"):
+                    continue
+                is_profile = name.startswith("controller_profiles/") and "/" not in name[len("controller_profiles/"):]
+                if name not in allowed_roots and not is_profile:
+                    continue
+                raw = zf.read(info.filename)
+                parsed = json.loads(raw.decode("utf-8"))
+                out_path = os.path.join(CONFIG_DIR, name)
+                if not os.path.realpath(out_path).startswith(cfg_root_real):
+                    continue
+                os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                if name == "audio_config.json" and isinstance(parsed, dict) and isinstance(prev_audio_cfg, dict):
+                    parsed["output_device"] = prev_audio_cfg.get("output_device", "default")
+                    parsed["block_size"] = prev_audio_cfg.get("block_size", 256)
+                    parsed["low_latency_mode"] = prev_audio_cfg.get("low_latency_mode", 0)
+                if name == "app_state.json" and isinstance(parsed, dict):
+                    # Sync cross-platform fields imported from Android backup
+                    if "max_zones" in parsed:
+                        mz_raw = int(parsed.get("max_zones", self.audio.max_zones))
+                        self.audio.max_zones = 4 if mz_raw <= 4 else (6 if mz_raw <= 6 else 8)
+                    if "patch_remain" in parsed:
+                        self.audio.patch_remain = bool(parsed.get("patch_remain", True))
+                    if "active_controller_profile" in parsed:
+                        self.active_controller_profile = str(parsed.get("active_controller_profile", ""))
+                    if "ui_theme" in parsed and parsed["ui_theme"] in ("modern", "retro", "studio", "midnight"):
+                        self.ui_theme = parsed["ui_theme"]
+                    self.audio.master_fx.update(
+                        {
+                            k: float(parsed[k])
+                            for k in ("rev_room", "rev_damp", "rev_level", "dly_feedback", "dly_level")
+                            if k in parsed
+                        }
+                    )
+                    self.audio._save_audio_config()
+                    self._save_controller_state()
+                    imported += 1
+                    continue
+                with open(out_path, "w", encoding="utf-8") as out_f:
+                    json.dump(parsed, out_f, indent=2, ensure_ascii=False)
+                imported += 1
+
+        if imported == 0:
+            return {"ok": False, "action": "import", "message": "Nenhum arquivo válido encontrado no backup .zip."}
+
+        ensure_default_configs()
+        with self._lock:
+            self._load_controller_state()
+            self.catalog.reload()
+            self.banks = load_all_standalone_banks(self.catalog)
+            if self.current_bank_name not in self.banks:
+                self.current_bank_name = next(iter(self.banks))
+                self.current_preset_index = 0
+            self.mappings = self._load_mappings()
+            self.ui_mappings = self._load_ui_mappings()
+            self.audio.reload_config_after_backup()
+            self.audio._init_drum_pads_metadata()
+            preset = self.get_current_preset()
+            self._apply_preset_dict_to_zone_state(preset)
+        seq = self.audio.bump_preset_generation()
+        self.audio.apply_preset(copy.deepcopy(preset), target_seq=seq)
+        return {
+            "ok": True,
+            "action": "import",
+            "count": imported,
+            "message": f"Backup restaurado ({imported} arquivo(s)). Presets, perfis MIDI e favoritos atualizados!",
+        }
+
     def _watchdog_loop(self) -> None:
         while self._running:
-            time.sleep(1.5)
+            time.sleep(1.0)
             try:
                 self.audio.check_stream_health()
-                hw_ports = self.list_input_ports()
-                active_names = [p["name"] for p in hw_ports]
-                port_closed = False
-                try:
-                    port_closed = len(hw_ports) > 0 and not self.hw_in.is_port_open()
-                except Exception:
-                    port_closed = True
-                if self.selected_input_port != "virtual-p61x" and (
-                    port_closed or self.connected_input_name not in active_names
-                ):
-                    if hw_ports:
-                        time.sleep(0.4)
-                        if not self._running:
-                            break
-                        if self.list_input_ports():
-                            self.auto_connect_input()
-                    elif not self.connected_input_name.startswith("Virtual"):
-                        self.connected_input_name = "Virtual / Teclado 61 Teclas"
-                        self._emit_port_status(reason="disconnected")
+                self._check_hotplug_once(force_audio=False)
             except Exception:
                 pass
 
     def shutdown(self) -> None:
         self._running = False
         try:
-            self.hw_in.close_port()
+            self._close_all_hw_inputs()
             self.virtual_in.close_port()
             self.virtual_out.close_port()
         except Exception:

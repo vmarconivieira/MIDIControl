@@ -151,6 +151,7 @@ public final class UsbMidiEnhanced {
 
         scanAndOpenAll(st, "startup");
         scheduleRescanBurst(st, "startup_retry");
+        BleMidiHelper.tryAutoReconnectSaved(st.appCtx);
     }
 
     public static void stop(UsbMidiController ctrl) {
@@ -258,6 +259,9 @@ public final class UsbMidiEnhanced {
             public void run() {
                 if (!st.started) return;
                 scanAndOpenAll(st, reason);
+                if ("resume".equals(reason) || "manual".equals(reason)) {
+                    BleMidiHelper.tryAutoReconnectSaved(st.appCtx);
+                }
             }
         });
     }
@@ -416,6 +420,7 @@ public final class UsbMidiEnhanced {
                         }
                     }
                     Log.i(TAG, "BLE MIDI connected: " + resolvedName + " (" + mac + ", ports=" + entry.outputPorts.size() + ")");
+                    BleMidiHelper.rememberConnectedDevice(st.appCtx, mac, resolvedName);
                     P61xAudioHelper.resetPitchBendCenter();
                     refreshAndEmit(st, "connected");
                     BleMidiHelper.emitConnectResult(mac, resolvedName, true, false, "BLE MIDI conectado: " + resolvedName);
@@ -444,8 +449,9 @@ public final class UsbMidiEnhanced {
         }
         if (removed != null) {
             closeEntryQuietly(removed);
+            BleMidiHelper.clearRememberedDevice(st.appCtx);
             Log.i(TAG, "BLE MIDI disconnected: " + removed.name + " (" + mac + ")");
-            P61xAudioHelper.resetPitchBendCenter();
+            P61xAudioHelper.releaseHeldNotesOnDisconnect();
             refreshAndEmit(st, "disconnected");
             BleMidiHelper.emitConnectResult(mac, removed.name, false, false, "BLE MIDI desconectado: " + removed.name);
         } else {
@@ -514,7 +520,7 @@ public final class UsbMidiEnhanced {
     }
 
     private static void scheduleRescanBurst(final State st, final String reason) {
-        long[] delays = new long[] { 350L, 1100L, 2400L };
+        long[] delays = new long[] { 300L, 950L, 2100L, 4200L };
         for (long d : delays) {
             st.mainHandler.postDelayed(new Runnable() {
                 @Override
@@ -713,7 +719,7 @@ public final class UsbMidiEnhanced {
         if (removed != null) {
             closeEntryQuietly(removed);
             Log.i(TAG, "MIDI disconnected: " + removed.name + " (id=" + devId + ")");
-            P61xAudioHelper.resetPitchBendCenter();
+            P61xAudioHelper.releaseHeldNotesOnDisconnect();
             refreshAndEmit(st, reason);
             if (bleMac != null) {
                 BleMidiHelper.emitConnectResult(bleMac, removed.name, false, false, "BLE MIDI desconectado: " + removed.name);

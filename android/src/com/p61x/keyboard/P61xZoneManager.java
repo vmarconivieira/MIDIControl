@@ -14,7 +14,10 @@ public final class P61xZoneManager {
     private static volatile int maxZones = DEFAULT_MAX_ZONES;
     private static volatile int activeZoneCount = DEFAULT_ACTIVE_ZONES;
     private static final int[] ZONE_CHANNELS = new int[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+    private static final int[] ZONE_VELOCITY_CURVES = new int[] { 0, 0, 0, 0, 0, 0, 0, 0 };
     private static volatile boolean[] ZONE_HAS_LIB = new boolean[MAX_ZONES];
+    private static volatile boolean patchRemainEnabled = true;
+    private static volatile String selectedAudioDeviceId = "";
     public static final String[] ZONE_ACTIVE_PATHS = new String[] { "", "", "", "", "", "", "", "" };
     public static final float[] LAST_ZONE_PEAKS = new float[MAX_ZONES];
 
@@ -84,6 +87,43 @@ public final class P61xZoneManager {
         return arr;
     }
 
+    public static int getZoneVelocityCurve(int z) {
+        if (z < 0 || z >= MAX_ZONES) return 0;
+        return ZONE_VELOCITY_CURVES[z];
+    }
+
+    public static int setZoneVelocityCurveState(int z, int curve) {
+        if (z < 0 || z >= MAX_ZONES) return 0;
+        int c = Math.max(0, Math.min(3, curve));
+        ZONE_VELOCITY_CURVES[z] = c;
+        return c;
+    }
+
+    public static JSONArray getVelocityCurvesJsonArray() {
+        JSONArray arr = new JSONArray();
+        for (int z = 0; z < MAX_ZONES; z++) {
+            arr.put(ZONE_VELOCITY_CURVES[z]);
+        }
+        return arr;
+    }
+
+    public static boolean isPatchRemainEnabled() {
+        return patchRemainEnabled;
+    }
+
+    public static boolean setPatchRemainEnabledState(boolean en) {
+        patchRemainEnabled = en;
+        return patchRemainEnabled;
+    }
+
+    public static String getSelectedAudioDeviceId() {
+        return selectedAudioDeviceId != null ? selectedAudioDeviceId : "";
+    }
+
+    public static void setSelectedAudioDeviceIdState(String devId) {
+        selectedAudioDeviceId = devId != null ? devId.trim() : "";
+    }
+
     public static void padAllBanksTo8Zones(JSONObject banks) {
         if (banks == null) return;
         try {
@@ -127,6 +167,7 @@ public final class P61xZoneManager {
             padIntArray(p, "release_ccs", 64);
             padBoolArray(p, "sustain_enables", true);
             padIntArray(p, "channels", 1);
+            padIntArray(p, "velocity_curves", 0);
 
             JSONArray eqs = p.optJSONArray("eqs");
             if (eqs == null) {

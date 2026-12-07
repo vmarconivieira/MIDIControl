@@ -1,0 +1,182 @@
+{
+  "name": "Roland XPS-10 (Sliders + Pads + PC)",
+  "description": "Roland XPS-10: Sound Modify (Cutoff CC74, Res CC71, Atk CC73, Rel CC72, Cho CC93, Rev CC91), Partes Ch1-4 (CC7), Audio Pads Ch10 e Program Change 1-8.",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 7,
+      "channel": "1",
+      "label": "Ch1 CC 7",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 7,
+      "channel": "2",
+      "label": "Ch2 CC 7",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 7,
+      "channel": "3",
+      "label": "Ch3 CC 7",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 7,
+      "channel": "4",
+      "label": "Ch4 CC 7",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 7,
+      "channel": "5",
+      "label": "Ch5 CC 7",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 11,
+      "channel": "1",
+      "label": "Ch1 CC 11",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 74,
+      "channel": "all",
+      "label": "CC 74",
+      "invert": false
+    },
+    "res_z1": {
+      "type": "CC",
+      "number": 71,
+      "channel": "all",
+      "label": "CC 71",
+      "invert": false
+    },
+    "atk_z1": {
+      "type": "CC",
+      "number": 73,
+      "channel": "all",
+      "label": "CC 73",
+      "invert": false
+    },
+    "rel_z1": {
+      "type": "CC",
+      "number": 72,
+      "channel": "all",
+      "label": "CC 72",
+      "invert": false
+    },
+    "chorus_z1": {
+      "type": "CC",
+      "number": 93,
+      "channel": "all",
+      "label": "CC 93",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 91,
+      "channel": "all",
+      "label": "CC 91",
+      "invert": false
+    },
+    "pan_z1": {
+      "type": "CC",
+      "number": 10,
+      "channel": "1",
+      "label": "Ch1 CC 10",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "patch_0": {
+      "type": "PC",
+      "number": 0,
+      "channel": "all",
+      "label": "PC 0",
+      "invert": false
+    },
+    "patch_1": {
+      "type": "PC",
+      "number": 1,
+      "channel": "all",
+      "label": "PC 1",
+      "invert": false
+    },
+    "patch_2": {
+      "type": "PC",
+      "number": 2,
+      "channel": "all",
+      "label": "PC 2",
+      "invert": false
+    },
+    "patch_3": {
+      "type": "PC",
+      "number": 3,
+      "channel": "all",
+      "label": "PC 3",
+      "invert": false
+    },
+    "patch_4": {
+      "type": "PC",
+      "number": 4,
+      "channel": "all",
+      "label": "PC 4",
+      "invert": false
+    },
+    "patch_5": {
+      "type": "PC",
+      "number": 5,
+      "channel": "all",
+      "label": "PC 5",
+      "invert": false
+    },
+    "patch_6": {
+      "type": "PC",
+      "number": 6,
+      "channel": "all",
+      "label": "PC 6",
+      "invert": false
+    },
+    "patch_7": {
+      "type": "PC",
+      "number": 7,
+      "channel": "all",
+      "label": "PC 7",
+      "invert": false
+    }
+  }
+}

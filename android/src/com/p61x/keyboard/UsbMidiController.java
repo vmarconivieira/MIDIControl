@@ -117,4 +117,6 @@ public final class UsbMidiController {
     public void selectInputPort(String portId) {
         UsbMidiEnhanced.selectInputPort(this, portId);
     }
+
+    public void setMappings(JSONObject m) {}
 }

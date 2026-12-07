@@ -1,0 +1,182 @@
+{
+  "name": "Novation Launchkey 49/61 Mk3",
+  "description": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 8 Pads Ch10.",
+  "updated_at": "2026-12-07 18:15:00",
+  "ui_mappings": {
+    "vol_z1": {
+      "type": "CC",
+      "number": 41,
+      "channel": "all",
+      "label": "CC 41",
+      "invert": false
+    },
+    "vol_z2": {
+      "type": "CC",
+      "number": 42,
+      "channel": "all",
+      "label": "CC 42",
+      "invert": false
+    },
+    "vol_z3": {
+      "type": "CC",
+      "number": 43,
+      "channel": "all",
+      "label": "CC 43",
+      "invert": false
+    },
+    "vol_z4": {
+      "type": "CC",
+      "number": 44,
+      "channel": "all",
+      "label": "CC 44",
+      "invert": false
+    },
+    "vol_z5": {
+      "type": "CC",
+      "number": 45,
+      "channel": "all",
+      "label": "CC 45",
+      "invert": false
+    },
+    "vol_z6": {
+      "type": "CC",
+      "number": 46,
+      "channel": "all",
+      "label": "CC 46",
+      "invert": false
+    },
+    "vol_pad1": {
+      "type": "CC",
+      "number": 47,
+      "channel": "all",
+      "label": "CC 47",
+      "invert": false
+    },
+    "vol_master_pad": {
+      "type": "CC",
+      "number": 48,
+      "channel": "all",
+      "label": "CC 48",
+      "invert": false
+    },
+    "vol_master_synth": {
+      "type": "CC",
+      "number": 49,
+      "channel": "all",
+      "label": "CC 49",
+      "invert": false
+    },
+    "cut_z1": {
+      "type": "CC",
+      "number": 21,
+      "channel": "all",
+      "label": "CC 21",
+      "invert": false
+    },
+    "res_z1": {
+      "type": "CC",
+      "number": 22,
+      "channel": "all",
+      "label": "CC 22",
+      "invert": false
+    },
+    "atk_z1": {
+      "type": "CC",
+      "number": 23,
+      "channel": "all",
+      "label": "CC 23",
+      "invert": false
+    },
+    "rel_z1": {
+      "type": "CC",
+      "number": 24,
+      "channel": "all",
+      "label": "CC 24",
+      "invert": false
+    },
+    "rev_z1": {
+      "type": "CC",
+      "number": 25,
+      "channel": "all",
+      "label": "CC 25",
+      "invert": false
+    },
+    "dly_z1": {
+      "type": "CC",
+      "number": 26,
+      "channel": "all",
+      "label": "CC 26",
+      "invert": false
+    },
+    "chorus_z1": {
+      "type": "CC",
+      "number": 27,
+      "channel": "all",
+      "label": "CC 27",
+      "invert": false
+    },
+    "tone_z1": {
+      "type": "CC",
+      "number": 28,
+      "channel": "all",
+      "label": "CC 28",
+      "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    }
+  }
+}

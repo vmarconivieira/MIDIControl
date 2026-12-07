@@ -1,6 +1,7 @@
 package com.p61x.keyboard;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
@@ -56,6 +57,17 @@ public final class MainActivity extends Activity {
             }
         }
         super.onDestroy();
+    }
+
+    private void onActivityResult$orig(int requestCode, int resultCode, Intent data) {}
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        P61xEngine eng = this.engine != null ? this.engine : P61xPatch.getReadyEngine();
+        if (P61xBackupHelper.handleActivityResult(this, eng, requestCode, resultCode, data)) {
+            return;
+        }
+        onActivityResult$orig(requestCode, resultCode, data);
     }
 
     @Override
@@ -164,6 +176,28 @@ public final class MainActivity extends Activity {
         public String setMaxZonesSetting(int maxZones) {
             P61xEngine eng = P61xPatch.getReadyEngine();
             return eng != null ? eng.setMaxZonesSetting(maxZones) : "{}";
+        }
+
+        @JavascriptInterface
+        public String setZoneVelocityCurve(int zoneIdx, int curve) {
+            P61xEngine eng = P61xPatch.getReadyEngine();
+            return eng != null ? eng.setZoneVelocityCurve(zoneIdx, curve) : "{}";
+        }
+
+        @JavascriptInterface
+        public String setPatchRemain(boolean enabled) {
+            P61xEngine eng = P61xPatch.getReadyEngine();
+            return eng != null ? eng.setPatchRemain(enabled) : "{}";
+        }
+
+        @JavascriptInterface
+        public void exportBackupZipDialog() {
+            P61xBackupHelper.startExportDialog(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void importBackupZipDialog() {
+            P61xBackupHelper.startImportDialog(MainActivity.this);
         }
     }
 }

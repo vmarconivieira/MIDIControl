@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 import collections
+import ctypes
+from datetime import datetime
 import faulthandler
 import json
 import os
@@ -154,10 +156,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.4.2")), int(data.get("versionCode", 18))
+                return str(data.get("versionName", "1.5.0")), int(data.get("versionCode", 19))
             except Exception:
                 pass
-    return "1.4.2", 18
+    return "1.5.0", 19
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -269,8 +271,7 @@ class StandaloneBackend(QObject):
             except Exception:
                 pass
 
-    @Slot(result=str)
-    def getInitialState(self) -> str:
+    def _build_initial_state_dict(self) -> dict:
         ui_maps = {}
         if os.path.isfile(UI_MAPPINGS_FILE):
             try:
@@ -279,7 +280,7 @@ class StandaloneBackend(QObject):
             except Exception:
                 ui_maps = {}
 
-        state = {
+        return {
             "banks": self.engine.get_banks_metadata(),
             "current_bank": self.engine.current_bank_name,
             "current_preset_index": self.engine.current_preset_index,
@@ -302,12 +303,17 @@ class StandaloneBackend(QObject):
             "max_zones": self.engine.audio.max_zones,
             "active_zones": int(self.engine.zone_state.get("zone_count", 4)),
             "midi_channels": list(self.engine.zone_state.get("channels", [1] * 8)),
+            "velocity_curves": list(self.engine.zone_state.get("velocity_curves", [0] * 8)),
+            "patch_remain": bool(self.engine.audio.patch_remain),
             "ui_mappings": ui_maps,
             "active_controller_profile": self.engine.active_controller_profile,
             "controller_profiles": self.engine.list_controller_profiles(),
             "ui_theme": self.engine.ui_theme,
         }
-        return json.dumps(state, ensure_ascii=False)
+
+    @Slot(result=str)
+    def getInitialState(self) -> str:
+        return json.dumps(self._build_initial_state_dict(), ensure_ascii=False)
 
     @Slot(str, int)
     def selectBankAndPreset(self, bank_name: str, preset_index: int) -> None:
@@ -411,6 +417,68 @@ class StandaloneBackend(QObject):
     @Slot(int, result=str)
     def setMaxZonesSetting(self, max_zones: int) -> str:
         res = self.engine.set_max_zones_setting(int(max_zones))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, int, result=str)
+    def setZoneVelocityCurve(self, zone_idx: int, curve: int) -> str:
+        res = self.engine.set_zone_velocity_curve(int(zone_idx), int(curve))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(bool, result=str)
+    def setPatchRemain(self, enabled: bool) -> str:
+        res = self.engine.audio.set_patch_remain(bool(enabled))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, result=str)
+    def setLowLatencyMode(self, mode: int) -> str:
+        res = self.engine.audio.set_low_latency_mode(int(mode))
+        self._on_bridge_event({"event": "numa_status", **self.engine.get_engine_status()})
+        if isinstance(res.get("route"), dict):
+            self._on_bridge_event({"event": "audio_route_status", **res["route"]})
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(result=str)
+    def exportBackupZip(self) -> str:
+        default_name = f"P61x_Backup_{datetime.now():%Y%m%d_%H%M}.zip"
+        fpath, _ = QFileDialog.getSaveFileName(
+            self.main_window,
+            "Exportar Backup Completo (.zip)",
+            os.path.join(os.path.expanduser("~"), default_name),
+            "Backup P61x (*.zip)",
+        )
+        if not fpath:
+            res = {"ok": False, "action": "export", "cancelled": True, "message": "Exportação cancelada."}
+            return json.dumps(res, ensure_ascii=False)
+        if not fpath.lower().endswith(".zip"):
+            fpath += ".zip"
+        try:
+            res = self.engine.export_backup_zip(fpath)
+        except Exception as e:
+            res = {"ok": False, "action": "export", "message": f"Erro ao exportar: {e}"}
+        self._on_bridge_event({"event": "backup_result", **res})
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(result=str)
+    def importBackupZip(self) -> str:
+        fpath, _ = QFileDialog.getOpenFileName(
+            self.main_window,
+            "Importar Backup Completo (.zip)",
+            os.path.expanduser("~"),
+            "Backup P61x (*.zip)",
+        )
+        if not fpath:
+            res = {"ok": False, "action": "import", "cancelled": True, "message": "Importação cancelada."}
+            return json.dumps(res, ensure_ascii=False)
+        try:
+            res = self.engine.import_backup_zip(fpath)
+        except Exception as e:
+            res = {"ok": False, "action": "import", "message": f"Erro ao importar: {e}"}
+        if res.get("ok"):
+            state_dict = self._build_initial_state_dict()
+            res["state"] = state_dict
+            self._on_bridge_event({"event": "backup_restored", "state": state_dict, "imported_count": res.get("count", 0)})
+            self._on_bridge_event({"event": "audio_route_status", **self.engine.audio.get_audio_route_status()})
+        self._on_bridge_event({"event": "backup_result", "ok": bool(res.get("ok")), "action": "import", "message": res.get("message", "")})
         return json.dumps(res, ensure_ascii=False)
 
     @Slot(int, result=int)
@@ -1050,8 +1118,42 @@ class StandaloneRigWindow(QMainWindow):
         self.status_timer.timeout.connect(self._broadcast_status)
         self.status_timer.start(1800)
 
+        self._hw_rescan_timer = QTimer(self)
+        self._hw_rescan_timer.setSingleShot(True)
+        self._hw_rescan_timer.timeout.connect(self._trigger_hw_rescan_async)
+
+        self._hw_settle_timer = QTimer(self)
+        self._hw_settle_timer.setSingleShot(True)
+        self._hw_settle_timer.timeout.connect(self._trigger_hw_rescan_async)
+
         if self.auto_optimize:
             QTimer.singleShot(450, lambda: self.backend.runStudioOptimizer(1))
+
+    def _trigger_hw_rescan_async(self) -> None:
+        threading.Thread(target=self.engine.force_hardware_rescan, daemon=True).start()
+
+    def nativeEvent(self, eventType, message):
+        if sys.platform == "win32":
+            try:
+                if eventType in (b"windows_generic_MSG", b"windows_dispatcher_MSG"):
+                    class _WIN32_MSG(ctypes.Structure):
+                        _fields_ = [
+                            ("hwnd", ctypes.c_void_p),
+                            ("message", ctypes.c_uint),
+                            ("wParam", ctypes.c_size_t),
+                            ("lParam", ctypes.c_ssize_t),
+                            ("time", ctypes.c_uint32),
+                            ("pt_x", ctypes.c_long),
+                            ("pt_y", ctypes.c_long),
+                        ]
+                    ptr = int(message)
+                    msg = ctypes.cast(ptr, ctypes.POINTER(_WIN32_MSG)).contents
+                    if msg.message == 0x0219:  # WM_DEVICECHANGE
+                        self._hw_rescan_timer.start(360)
+                        self._hw_settle_timer.start(1250)
+            except Exception:
+                pass
+        return super().nativeEvent(eventType, message)
 
     def _broadcast_vu_telemetry(self) -> None:
         tel = self.engine.audio.get_telemetry()

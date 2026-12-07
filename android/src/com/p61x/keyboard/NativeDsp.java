@@ -49,4 +49,16 @@ public final class NativeDsp {
     public static native void nativeSetZoneChannel(long ptr, int zone, int channel);
 
     public static native void nativeSetZoneEnabled(long ptr, int zone, int enabled);
+
+    public static native double nativeStartStreamDevice(long ptr, String deviceId, double sampleRate, int blockSize);
+
+    public static native void nativeSetZoneVelocityCurve(long ptr, int zone, int curve);
+
+    public static native void nativeSetPatchRemain(long ptr, int enabled);
+
+    public static native void nativeBeginPresetSwitch(long ptr);
+
+    public static native void nativeReleaseHeldNotes(long ptr);
+
+    public static native int nativeIsSfidInUse(long ptr, int sfid);
 }
