@@ -179,7 +179,7 @@
     .patch-pill {
       display: flex; align-items: center; gap: 4px;
       background: var(--bg-slot); border: 1px solid var(--border-subtle);
-      border-radius: 9px; padding: 2px 4px; height: 34px; max-width: 340px;
+      border-radius: 9px; padding: 2px 4px; height: 34px; max-width: 380px;
     }
     .patch-nav-btn {
       width: 26px; height: 28px; border-radius: 6px; border: none;
@@ -200,7 +200,7 @@
     }
     .patch-title-txt {
       font-size: 12px; font-weight: 700; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; max-width: 170px;
+      overflow: hidden; text-overflow: ellipsis; max-width: 210px;
     }
     .bpm-chip {
       font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
@@ -367,7 +367,7 @@
     .setlist-zone-chip {
       font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
       background: rgba(255,255,255,0.06); color: var(--text-secondary);
-      max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .setlist-card.active .setlist-zone-chip {
       background: rgba(245,158,11,0.14); color: #fde68a;
@@ -522,22 +522,22 @@
     /* Zone 5-Band EQ rotary knobs grid (inside SPLIT & EQ subtab) */
     .zone-eq-knobs-grid {
       flex: 1; min-height: 0;
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px;
       background: rgba(0,0,0,0.22); border: 1px solid var(--border-subtle);
-      border-radius: 10px; padding: 8px;
-      align-content: center;
+      border-radius: 10px; padding: 10px;
+      align-content: stretch;
     }
     .zone-eq-knobs-grid .mt-knob-slot {
-      height: auto; padding: 6px 4px; border-radius: 9px;
+      height: 100%; min-height: 100px; padding: 8px 4px; border-radius: 9px;
       background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06);
-      gap: 3px;
+      gap: 4px;
     }
     .zone-eq-knobs-grid .mt-knob-svg-wrap,
-    .zone-eq-knobs-grid .mt-knob-ring-svg { width: 56px; height: 56px; }
-    .zone-eq-knobs-grid .mt-knob-cap { width: 34px; height: 34px; }
-    .zone-eq-knobs-grid .mt-knob-pointer { height: 9px; margin-top: 3.5px; }
-    .zone-eq-knobs-grid .mt-knob-label { font-size: 9px; }
-    .zone-eq-knobs-grid .mt-knob-val-mini { font-size: 9.5px; }
+    .zone-eq-knobs-grid .mt-knob-ring-svg { width: 64px; height: 64px; }
+    .zone-eq-knobs-grid .mt-knob-cap { width: 40px; height: 40px; }
+    .zone-eq-knobs-grid .mt-knob-pointer { height: 11px; margin-top: 4px; }
+    .zone-eq-knobs-grid .mt-knob-label { font-size: 9.5px; }
+    .zone-eq-knobs-grid .mt-knob-val-mini { font-size: 10px; }
     .zone-eq-reset-cell {
       display: flex; align-items: center; justify-content: center; padding: 6px;
       border-radius: 9px; border: 1px dashed rgba(255,255,255,0.12);
@@ -763,22 +763,24 @@
       overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
     }
     .mixer-grid .channel-strip {
-      flex: 1 1 0; min-width: 104px;
+      flex: 1 1 0; min-width: 94px;
     }
     .mixer-divider {
       width: 2px; flex: 0 0 2px; margin: 14px 2px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.16), transparent);
     }
-    .add-zone-strip-btn {
-      flex: 0 0 36px; min-width: 36px; border-radius: 12px;
-      border: 1.5px dashed rgba(255,255,255,0.22); background: rgba(255,255,255,0.025);
-      color: var(--text-secondary); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      font-size: 13px; font-weight: 900; transition: border-color .14s, color .14s, background .14s;
+    .add-zone-micro-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      height: 16px; padding: 0 5px; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.02);
+      color: var(--text-muted); font-size: 8.5px; font-weight: 800; letter-spacing: 0.03em;
+      cursor: pointer; opacity: 0.68; transition: opacity .14s, border-color .14s, color .14s, background .14s;
     }
-    .add-zone-strip-btn:hover {
-      border-color: var(--mt-accent); color: var(--mt-accent-bright); background: var(--mt-accent-soft);
+    .add-zone-micro-btn:hover,
+    .add-zone-micro-btn:active {
+      opacity: 1; border-color: var(--mt-accent); color: var(--mt-accent-bright); background: var(--mt-accent-soft);
     }
-    .add-zone-strip-btn.is-hidden,
+    .add-zone-micro-btn.is-hidden,
+    .zone-tab-btn.is-hidden,
     .channel-strip.zone-hidden,
     .zone-tab-btn.zone-hidden { display: none !important; }
     .zone-ch-pill {
@@ -835,9 +837,11 @@
     }
     .zone-pill-tag { font-weight: 800; color: var(--text-secondary); letter-spacing: 0.04em; }
     .zone-split-link {
-      cursor: pointer; padding: 1px 4px; border-radius: 4px; transition: color .12s, background .12s;
+      cursor: pointer; padding: 1px 4px; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025);
+      transition: color .12s, background .12s, border-color .12s;
     }
-    .zone-split-link:hover { color: var(--mt-accent-bright); background: rgba(245,158,11,0.12); }
+    .zone-split-link:hover { border-color: var(--mt-accent); color: var(--mt-accent-bright); background: rgba(245,158,11,0.12); }
 
     /* Sculpted Beveled Fader Housing + Right-Side LED Dot Ladder */
     .fader-stage {
@@ -1249,7 +1253,7 @@
     .drum-cat-chip {
       font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px;
     }
     .drum-mode-tag { font-size: 9px; font-weight: 800; color: var(--text-muted); flex-shrink: 0; }
     .drum-sample-title {
@@ -1333,6 +1337,7 @@
     .zone-tab-btn {
       height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border-subtle);
       background: #181d28; color: var(--text-secondary); font-size: 11px; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
     }
     .zone-tab-btn.active {
       border-color: var(--mt-accent); background: var(--mt-accent-soft); color: var(--mt-accent-bright);
@@ -1343,6 +1348,7 @@
       border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, #1f2533, #141822);
       color: var(--text-primary); font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; flex-shrink: 0;
     }
     .browser-pill-btn:hover { border-color: var(--mt-accent); }
     .browser-pill-btn.active { border-color: var(--mt-accent); color: var(--mt-accent-bright); background: var(--mt-accent-soft); }
@@ -1390,7 +1396,9 @@
     .timbre-vis-check {
       position: absolute; top: 8px; left: 9px; font-size: 14px; color: rgba(255,255,255,0.55);
     }
-    .timbre-vis-card.active .timbre-vis-check { color: #22c55e; filter: drop-shadow(0 0 6px #22c55e); }
+    .timbre-vis-card.locked .timbre-vis-check { display: none; }
+    .timbre-vis-card:not(.active):not(:hover) .timbre-vis-check { opacity: 0.28; }
+    .timbre-vis-card.active .timbre-vis-check { opacity: 1; color: #22c55e; filter: drop-shadow(0 0 6px #22c55e); }
     .timbre-vis-star {
       position: absolute; top: 6px; right: 7px; width: 28px; height: 28px; border-radius: 50%;
       border: none; background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.75);
@@ -1517,8 +1525,8 @@
       .icon-btn { width: 32px; height: 30px; }
       .brand-mark { padding: 2px 7px; gap: 5px; }
       .brand-m-badge { font-size: 12px; }
-      .patch-pill { height: 30px; max-width: 245px; }
-      .patch-title-txt { font-size: 11px; max-width: 130px; }
+      .patch-pill { height: 30px; max-width: 295px; }
+      .patch-title-txt { font-size: 11px; max-width: 175px; }
       .transpose-pill { height: 30px; }
       .transpose-step-btn { width: 22px; height: 24px; font-size: 11px; }
       .transpose-val-btn { height: 24px; font-size: 10px; min-width: 42px; padding: 0 4px; }
@@ -1529,8 +1537,8 @@
       .mt-knob-pointer { height: 8px; margin-top: 3px; }
       .mt-knob-label { font-size: 7.5px; }
       .mixer-grid { gap: 5px; overflow-x: auto; }
-      .mixer-grid .channel-strip { min-width: 82px; }
-      .add-zone-strip-btn { flex: 0 0 30px; min-width: 30px; }
+      .mixer-grid .channel-strip { min-width: 78px; }
+      .add-zone-micro-btn { height: 15px; font-size: 8px; padding: 0 4px; }
       .channel-strip { padding: 5px 6px; gap: 4px; }
       .strip-head-btn { height: 26px; font-size: 10.5px; padding: 0 6px; }
       .btn-strip-on, .btn-strip-util { height: 26px; font-size: 10px; }
@@ -1602,7 +1610,11 @@
 
       .bottom-dock { height: 92px; padding: 4px 8px; }
       .browser-modal-card { width: 97vw; height: 94vh; padding: 9px 10px; gap: 7px; }
-      .timbre-visual-grid { grid-template-columns: repeat(2, 1fr); }
+      .browser-pill-btn { height: 30px; padding: 0 9px; font-size: 10px; white-space: nowrap; }
+      .browser-body { grid-template-columns: 168px 1fr; gap: 8px; }
+      .cat-side-btn { height: 32px; padding: 0 9px; font-size: 11px; gap: 8px; }
+      .timbre-visual-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .timbre-vis-card { height: 118px; }
     }
 
     @media (max-height: 460px) {
@@ -1705,9 +1717,6 @@
           <!-- Dynamic Multi-Zone Faders (4..8 Zones + Masters) -->
           <div class="mixer-grid">
             <div id="mixerZonesHost" style="display:contents;"></div>
-            <button id="btnAddZone" class="add-zone-strip-btn" type="button" title="Adicionar zona / novo timbre">
-              <i class="fa-solid fa-plus"></i>
-            </button>
 
             <div class="mixer-divider"></div>
 
@@ -1718,7 +1727,10 @@
               </button>
               <div class="strip-submeta mono">
                 <span id="synthMasterZoneRange" class="zone-pill-tag" style="color:var(--mt-accent-bright)">Z1–Z4</span>
-                <span>SYNTH BUS</span>
+                <button id="btnAddZone" class="add-zone-micro-btn mono" type="button" title="Adicionar zona ao mixer (+)">
+                  <i class="fa-solid fa-plus" style="font-size:8px;"></i><span>ZONA</span>
+                </button>
+                <span id="synthMasterBusTag" style="display:none;">SYNTH BUS</span>
               </div>
               <div class="fader-stage">
                 <div class="fader-bezel learnable" data-control-id="vol_master_synth" data-control-label="Volume Master Timbres">
@@ -1955,7 +1967,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
       <div>
         <div class="drawer-title">P61X CONSOLE</div>
-        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.3.3</span>
+        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.4.2</span>
       </div>
       <button id="btnCloseNavDrawer" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -1975,7 +1987,7 @@
       <button id="btnDrawerVirtualPiano" class="drawer-item-btn"><i class="fa-solid fa-keyboard"></i><span>TECLADO VIRTUAL</span></button>
       <button id="btnDrawerUpdates" class="drawer-item-btn">
         <i class="fa-solid fa-circle-exclamation"></i><span>SOBRE</span>
-        <span id="drawerUpdateBadge" class="drawer-pill-badge mono">v1.3.3</span>
+        <span id="drawerUpdateBadge" class="drawer-pill-badge mono" style="display:none;">NOVA</span>
       </button>
       <button id="btnPanic" class="btn-panic learnable" data-control-id="btn_panic" data-control-label="PANIC (Silenciar Tudo)">
         <span class="midi-badge" data-badge-for="btn_panic"></span>
@@ -2051,10 +2063,10 @@
 
   <!-- ==================== (!) SOBRE & ATUALIZAÇÕES MODAL ==================== -->
   <div id="updateModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width:520px; display:flex; flex-direction:column; gap:10px;">
+    <div class="modal-card" style="max-width:480px; display:flex; flex-direction:column; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h3 style="font-size:15px; margin:0;"><i class="fa-solid fa-circle-exclamation" style="color:var(--mt-accent-bright); margin-right:8px;"></i>Sobre o P61x Console</h3>
+          <h3 style="font-size:15px; margin:0;"><i class="fa-solid fa-circle-exclamation" style="color:var(--mt-accent-bright); margin-right:8px;"></i>P61x Console</h3>
           <div id="updRepoLabel" class="mono" style="font-size:10px; color:var(--text-muted); margin-top:2px;">vmarconivieira/MIDIControl</div>
         </div>
         <button id="btnCloseUpdateModal" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
@@ -2062,33 +2074,33 @@
 
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
-          <span class="upd-ver-label mono">VERSÃO INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.4.0</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 16</span>
+          <span class="upd-ver-label mono">INSTALADA</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.4.2</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 18</span>
         </div>
         <div class="upd-ver-box">
-          <span class="upd-ver-label mono">VIGENTE NO GITHUB</span>
+          <span class="upd-ver-label mono">DISPONÍVEL</span>
           <span id="updRemoteVer" class="upd-ver-val mono">--</span>
           <span id="updRemoteSub" class="upd-ver-sub mono">--</span>
         </div>
       </div>
 
-      <div id="updStatusBanner" class="upd-banner">Toque em Buscar Atualizações.</div>
+      <div id="updStatusBanner" class="upd-banner">Toque em Verificar para checar atualizações.</div>
       <div id="updNotesBox" class="upd-notes" style="display:none;"></div>
 
       <div id="updProgressWrap" style="display:none; flex-direction:column; gap:6px;">
         <div class="upd-progress-bar"><div id="updProgressFill" class="upd-progress-fill"></div></div>
-        <div id="updProgressMsg" class="mono" style="font-size:10.5px; color:var(--text-secondary);">Preparando download...</div>
+        <div id="updProgressMsg" class="mono" style="font-size:10.5px; color:var(--text-secondary);">Baixando...</div>
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
-        <button id="btnCheckUpdateNow" class="btn-tool btn-spin-icon" style="flex:1; justify-content:center; min-width:140px;">
-          <i class="fa-solid fa-arrows-rotate"></i><span>Buscar Atualizações</span>
+        <button id="btnCheckUpdateNow" class="btn-tool btn-spin-icon" style="flex:1; justify-content:center; min-width:130px;">
+          <i class="fa-solid fa-arrows-rotate"></i><span>Verificar</span>
         </button>
-        <button id="btnDownloadUpdate" class="btn-tool active" style="flex:1.2; justify-content:center; min-width:150px; display:none;">
-          <i class="fa-solid fa-download"></i><span>Baixar e Atualizar</span>
+        <button id="btnDownloadUpdate" class="btn-tool active" style="flex:1.2; justify-content:center; min-width:130px; display:none;">
+          <i class="fa-solid fa-download"></i><span>Atualizar</span>
         </button>
-        <button id="btnOpenGithubRelease" class="btn-tool" style="justify-content:center;" title="Abrir página de Releases no navegador">
+        <button id="btnOpenGithubRelease" class="btn-tool" style="justify-content:center;" title="Abrir Releases no GitHub">
           <i class="fa-solid fa-arrow-up-right-from-square"></i><span>GitHub</span>
         </button>
       </div>
@@ -2108,7 +2120,8 @@
           <button class="zone-tab-btn zone-hidden" data-tab-zone="5">Z6</button>
           <button class="zone-tab-btn zone-hidden" data-tab-zone="6">Z7</button>
           <button class="zone-tab-btn zone-hidden" data-tab-zone="7">Z8</button>
-          <button id="subtabTimbreBtn" class="zone-tab-btn active" style="margin-left:6px;"><i class="fa-solid fa-music"></i> TIMBRES (<span id="timbreCountChip">98</span>)</button>
+          <button id="btnInspectorAddZone" class="zone-tab-btn" type="button" title="Adicionar nova zona" style="padding:0 9px; opacity:0.78;"><i class="fa-solid fa-plus"></i></button>
+          <button id="subtabTimbreBtn" class="zone-tab-btn active" style="margin-left:6px;"><i class="fa-solid fa-music"></i> TIMBRES (<span id="timbreCountChip">93</span>)</button>
           <button id="subtabFxBtn" class="zone-tab-btn"><i class="fa-solid fa-sliders"></i> FX &amp; FILTROS</button>
           <button id="subtabStudioBtn" class="zone-tab-btn"><i class="fa-solid fa-wave-square"></i> SPLIT &amp; EQ</button>
         </div>
@@ -2116,7 +2129,7 @@
         <div class="browser-action-row">
           <div id="inspectorTimbreActions" style="display:flex; align-items:center; gap:6px;">
             <button id="btnImportSf2" class="browser-pill-btn">
-              <i class="fa-solid fa-arrow-up-from-bracket"></i><span>IMPORTAR .SF2</span>
+              <i class="fa-solid fa-arrow-up-from-bracket"></i><span>IMPORTAR SF2</span>
             </button>
             <button id="btnOpenSoundPacks" class="browser-pill-btn">
               <i class="fa-solid fa-box-archive"></i><span>PACOTES</span>
@@ -2378,7 +2391,7 @@
           <button id="btnRestartNuma" class="btn-tool" style="justify-content:center;">Reiniciar Áudio</button>
         </div>
         <div>
-          <label class="mono" style="font-size:9.5px; color:var(--text-muted); display:block; margin-bottom:4px;">MÁXIMO DE TIMBRES NO MIXER (BOTÃO +)</label>
+          <label class="mono" style="font-size:9.5px; color:var(--text-muted); display:block; margin-bottom:4px;">LIMITE DE ZONAS NO MIXER</label>
           <select id="maxZonesSelect" class="bank-select">
             <option value="4">4 timbres (Clássico)</option>
             <option value="6" selected>6 timbres (Padrão)</option>
@@ -3839,12 +3852,8 @@
         const nameEl = document.createElement("span");
         nameEl.className = "setlist-card-name";
         nameEl.textContent = p.name || "Patch";
-        const bpmEl = document.createElement("span");
-        bpmEl.className = "setlist-card-bpm mono";
-        bpmEl.textContent = `${p.bpm || 120} BPM`;
         top.appendChild(chip);
         top.appendChild(nameEl);
-        top.appendChild(bpmEl);
         btn.appendChild(top);
 
         const zonesRow = document.createElement("div");
@@ -4044,10 +4053,18 @@
         const tab = document.querySelector(`.zone-tab-btn[data-tab-zone="${z}"]`);
         if (tab) tab.classList.toggle("zone-hidden", hidden);
       }
+      const atMaxZones = activeZoneCount >= maxZonesSetting;
       const addBtn = document.getElementById("btnAddZone");
       if (addBtn) {
-        addBtn.classList.toggle("is-hidden", activeZoneCount >= maxZonesSetting);
-        addBtn.title = `Adicionar timbre (${activeZoneCount}/${maxZonesSetting} zonas)`;
+        addBtn.classList.toggle("is-hidden", atMaxZones);
+        addBtn.title = `Adicionar zona (${activeZoneCount}/${maxZonesSetting})`;
+      }
+      const busTag = document.getElementById("synthMasterBusTag");
+      if (busTag) busTag.style.display = atMaxZones ? "inline" : "none";
+      const inspAddBtn = document.getElementById("btnInspectorAddZone");
+      if (inspAddBtn) {
+        inspAddBtn.classList.toggle("is-hidden", atMaxZones);
+        inspAddBtn.title = `Adicionar zona (${activeZoneCount}/${maxZonesSetting})`;
       }
       const rangeLbl = document.getElementById("synthMasterZoneRange");
       if (rangeLbl) rangeLbl.textContent = `Z1–Z${activeZoneCount}`;
@@ -4522,7 +4539,11 @@
           </button>
           <div class="timbre-vis-footer">
             <div class="timbre-vis-name">${t.model_name}</div>
-            <div class="timbre-vis-sub">${t.zone_title || t.category_name}</div>
+            <div class="timbre-vis-sub">${(() => {
+              const mLow = (t.model_name || "").toLowerCase();
+              const zLow = (t.zone_title || "").toLowerCase();
+              return (zLow && !mLow.includes(zLow) && !zLow.includes(mLow)) ? t.zone_title : (t.category_name || "");
+            })()}</div>
           </div>
         `;
 
@@ -5375,16 +5396,16 @@
           { id: "pack_keys_mallets", name: "Teclas & Mallets", description: "Vibrafone, Marimba, Clav e outros", bundled: false, timbreCount: 8, sizeBytes: 42500000, timbreIds: [] },
           { id: "pack_organs", name: "Órgãos", description: "19 órgãos", bundled: false, timbreCount: 19, sizeBytes: 35280000, timbreIds: [] },
           { id: "pack_bells_bass", name: "Bells & Baixos", description: "Fantasia Bells e baixos", bundled: false, timbreCount: 5, sizeBytes: 66900000, timbreIds: [] },
-          { id: "pack_ae_worship_pads", name: "Audio Evolution — Pads & Strings Worship", description: "NORD PAD strings, Shimmer Pad, Slow Strings, Pad Soft, Realstrings, Choir", bundled: false, timbreCount: 6, sizeBytes: 120713334, timbreIds: [] },
-          { id: "pack_ae_leads_violino", name: "Audio Evolution — Violino & Synth Leads", description: "Violino, Nord Lead Trance, Kick Lead, Synth Lead", bundled: false, timbreCount: 4, sizeBytes: 35667458, timbreIds: [] },
-          { id: "pack_ae_nord_grands", name: "Audio Evolution — Nord Gran Elegance & Grand Lady D", description: "Nord Gran Elegance e Nord Grand Lady D", bundled: false, timbreCount: 2, sizeBytes: 185958656, timbreIds: [] },
-          { id: "pack_ae_uprights", name: "Audio Evolution — Black Upright & Queen Upright", description: "Nord Black Upright e Queen Upright", bundled: false, timbreCount: 2, sizeBytes: 193769116, timbreIds: [] },
-          { id: "pack_ae_rhodes_ballade", name: "Audio Evolution — Ballade E.Piano & Rhodes Stage", description: "Ballade E.Piano e Full Tines Suitcase", bundled: false, timbreCount: 2, sizeBytes: 325517890, timbreIds: [] },
-          { id: "pack_ae_tchamba", name: "Audio Evolution — Piano e Cordas Tchamba", description: "6 camadas Worship Piano + Cordas", bundled: false, timbreCount: 6, sizeBytes: 756256262, timbreIds: [] },
-          { id: "pack_ae_white_grand", name: "Audio Evolution — Nord White Grand XL", description: "White Grand XL de concerto", bundled: false, timbreCount: 1, sizeBytes: 983770528, timbreIds: [] },
-          { id: "pack_ae_worship_igrejas", name: "Audio Evolution — Timbres Worship Igrejas", description: "Warm Pad, Worship Piano, Synth Brass", bundled: false, timbreCount: 3, sizeBytes: 1094596682, timbreIds: [] },
-          { id: "pack_ae_nord_eps", name: "Audio Evolution — Coleção Nord EPs & Layers (9 Timbres)", description: "Nefertiti, Silver Grand+Pad, Velvet+Pad, DX7 Rubba, Wurlitzer", bundled: false, timbreCount: 9, sizeBytes: 1612708234, timbreIds: [] },
-          { id: "pack_ae_nord_stage3", name: "Audio Evolution — Banco Nord Stage 3 (11 Timbres)", description: "Royal Grand 3D, Studio Grand, Hybrid EP, Warm Pad1, Strings", bundled: false, timbreCount: 11, sizeBytes: 1143269396, timbreIds: [] }
+          { id: "pack_ae_worship_pads", name: "Worship Pads & Strings Extras", description: "004 Warm Pad Pno, Warm Pad 2, Warm Paddings, Phaser Strings 2, Superstringz, PSR 500", bundled: false, timbreCount: 6, sizeBytes: 153735362, timbreIds: [] },
+          { id: "pack_ae_leads_violino", name: "Leads Worship & Violino UVI", description: "Analog Dream Lead, Lead Galileu, Violino UVI", bundled: false, timbreCount: 3, sizeBytes: 247914252, timbreIds: [] },
+          { id: "pack_ae_nord_grands", name: "Nord & Steinway Grand Pianos", description: "Nord Gran Elegance, Grand Lady Steinway, Nord Studio Grand", bundled: false, timbreCount: 3, sizeBytes: 501313570, timbreIds: [] },
+          { id: "pack_ae_uprights", name: "Nord Black Upright", description: "Nord Black Upright", bundled: false, timbreCount: 1, sizeBytes: 216883142, timbreIds: [] },
+          { id: "pack_ae_rhodes_ballade", name: "Ballade E-Piano & Rhodes Affair KA", description: "Ballade E-Piano (Rhodes 80s), Rhodes Affair KA", bundled: false, timbreCount: 2, sizeBytes: 496469964, timbreIds: [] },
+          { id: "pack_ae_tchamba", name: "Piano e Cordas Tchamba", description: "Virtual Grand, Felling Steinway, Cordas & Cello", bundled: false, timbreCount: 9, sizeBytes: 792746174, timbreIds: [] },
+          { id: "pack_ae_white_grand", name: "Nord White Grand Full 24C", description: "Piano de cauda Nord White Grand 24 camadas", bundled: false, timbreCount: 1, sizeBytes: 830932522, timbreIds: [] },
+          { id: "pack_ae_worship_igrejas", name: "Banco Worship Igrejas", description: "Nord Piano, Nord Rhodes, Galaxy DX, Pads Worship", bundled: false, timbreCount: 8, sizeBytes: 922977744, timbreIds: [] },
+          { id: "pack_ae_nord_eps", name: "Pack Nord EPs (Ballad / Silver / EP8)", description: "Nord Ballad EP1/EP2, Nord EP Silver, Nord EP8", bundled: false, timbreCount: 4, sizeBytes: 1005141092, timbreIds: [] },
+          { id: "pack_ae_nord_stage3", name: "Banco Nord Stage 3 (4 Grands)", description: "Grand Imperial, Italian Grand, Silver Grand, Royal Grand 3D", bundled: false, timbreCount: 4, sizeBytes: 1685913698, timbreIds: [] }
         ];
       }
       const packs = soundPacksState.mockDefs.map(d => Object.assign({}, d, {
@@ -5433,10 +5454,11 @@
         }
         const pct = pr && pr.pct != null ? pr.pct : 0;
         const msg = pr && pr.status === "error" ? pr.message : (pr && pr.status === "downloading" && pr.totalMb ? `${pr.downloadedMb} / ${pr.totalMb} MB` : (pr && pr.status === "extracting" ? "Instalando..." : ""));
+        const unit = pk.timbreCount === 1 ? "timbre" : "timbres";
         row.innerHTML = `
           <div class="sp-name">${pk.name} ${tag}</div>
           ${btn}
-          <div class="sp-desc">${pk.timbreCount} timbres${size} • ${pk.description || ""}</div>
+          <div class="sp-desc">${pk.timbreCount} ${unit}${size} • ${pk.description || ""}</div>
           <div class="sp-bar ${busy ? "show" : ""}"><div style="width:${pct}%"></div></div>
           <div class="sp-msg ${msg ? "show" : ""}">${msg || ""}</div>`;
         list.appendChild(row);
@@ -5531,8 +5553,8 @@
        (!) SOBRE & GITHUB AUTO-UPDATER STATE & UI
        ========================================================================= */
     const updaterState = {
-      installedVersionName: "1.3.9",
-      installedVersionCode: 15,
+      installedVersionName: "1.4.2",
+      installedVersionCode: 18,
       repo: "vmarconivieira/MIDIControl",
       releaseUrl: "https://github.com/vmarconivieira/MIDIControl/releases",
       apkUrl: "",
@@ -5555,7 +5577,10 @@
       const repoEl = document.getElementById("updRepoLabel");
       if (repoEl) repoEl.textContent = updaterState.repo;
       const badge = document.getElementById("drawerUpdateBadge");
-      if (badge && !updaterState.hasUpdate) badge.textContent = vTxt;
+      if (badge) {
+        badge.style.display = updaterState.hasUpdate ? "inline-flex" : "none";
+        if (updaterState.hasUpdate) badge.textContent = "NOVA";
+      }
     }
 
     function openUpdateModal(autoCheck = false) {
@@ -5622,16 +5647,17 @@
 
       if (dot) dot.classList.toggle("visible", updaterState.hasUpdate);
       if (badge) {
+        badge.style.display = updaterState.hasUpdate ? "inline-flex" : "none";
         badge.classList.toggle("has-update", updaterState.hasUpdate);
-        badge.textContent = updaterState.hasUpdate ? "NOVA" : `v${updaterState.installedVersionName}`;
+        badge.textContent = "NOVA";
       }
 
       if (!ev.ok) {
         if (remoteEl) remoteEl.textContent = "--";
-        if (remoteSub) remoteSub.textContent = "Sem resposta";
+        if (remoteSub) remoteSub.textContent = "Indisponível";
         if (banner) {
           banner.className = "upd-banner error";
-          banner.textContent = ev.error || "Não foi possível consultar o GitHub.";
+          banner.textContent = ev.error || "Falha ao consultar GitHub.";
         }
         if (dlBtn) dlBtn.style.display = "none";
         return;
@@ -5656,19 +5682,19 @@
       if (updaterState.hasUpdate) {
         if (banner) {
           banner.className = "upd-banner available";
-          banner.textContent = `Nova versão disponível: v${rVer}.`;
+          banner.textContent = `Nova versão: v${rVer}.`;
         }
         if (dlBtn) {
           dlBtn.style.display = updaterState.apkUrl ? "inline-flex" : "none";
           dlBtn.disabled = false;
         }
         if (updaterState.silentCheck) {
-          setStatusMessage(`Nova versão disponível: v${rVer} (Menu, Sobre)`);
+          setStatusMessage(`Nova versão: v${rVer} (Menu → Sobre)`);
         }
       } else {
         if (banner) {
           banner.className = "upd-banner ok";
-          banner.textContent = `Versão atual (v${rVer}).`;
+          banner.textContent = `Atualizada (v${rVer}).`;
         }
         if (dlBtn) dlBtn.style.display = "none";
       }
@@ -6225,6 +6251,12 @@
         if (activeZoneCount < maxZonesSetting) {
           setActiveZonesUI(activeZoneCount + 1, true);
           setStatusMessage(`Zona ${activeZoneCount} adicionada — toque no cabeçalho para escolher o timbre`);
+        }
+      });
+      document.getElementById("btnInspectorAddZone")?.addEventListener("click", () => {
+        if (activeZoneCount < maxZonesSetting) {
+          setActiveZonesUI(activeZoneCount + 1, true);
+          openZoneInspector(activeZoneCount - 1, inspectorSubtab);
         }
       });
       for (let z = 0; z < 8; z++) {

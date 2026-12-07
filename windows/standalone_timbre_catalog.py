@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-P61x Console (Windows & Linux Standalone) - Timbre Catalog, Preset Banks & Modular SoundPack Manager
-(standalone_timbre_catalog.py — v1.3.3)
+P61x Console (Windows, macOS & Linux Standalone) - Timbre Catalog, Preset Banks & Modular SoundPack Manager
+(standalone_timbre_catalog.py — v1.4.2)
 
 Features:
-1. Full 98-Timbre Catalog (51 Numa/Nord/SynthBass + 47 Audio Evolution SoundFont timbres) from mobile_catalog.json
+1. 93-Timbre Catalog (deduplicated Numa/Nord/SynthBass + Audio Evolution SoundFont timbres) from mobile_catalog.json
 2. Automatic scanning of local/custom .sf2 and .numares files (soundbank/, cache/sf2_decoded/, soundfonts/, Libraries/)
 3. On-demand Modular SoundPack Manager (18 packs in soundpacks.json: GitHub Release .zip packs + Google Drive direct .sf2 packs)
 4. Automatic migration of Worship Immersion (Preset #0, Zona 4) to Nord Red Ambient Pad
@@ -664,7 +664,7 @@ class SoundPackManager:
                     continue
 
             tmp_path = dest_path + ".tmp"
-            req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.9"})
+            req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole/1.4.2"})
             hasher = hashlib.sha256()
             header_buf = bytearray()
 
@@ -723,7 +723,7 @@ class SoundPackManager:
         expected_sha = str(pack.get("sha256", "")).strip().lower()
         tmp_zip = os.path.join(CACHE_SF2_DIR, f"{pid}.zip.tmp")
 
-        req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole-Windows/1.3.9"})
+        req = urllib.request.Request(url, headers={"User-Agent": "P61xConsole/1.4.2"})
         hasher = hashlib.sha256()
         downloaded = 0
         last_pct = -1

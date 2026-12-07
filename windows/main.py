@@ -154,10 +154,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.4.0")), int(data.get("versionCode", 16))
+                return str(data.get("versionName", "1.4.2")), int(data.get("versionCode", 18))
             except Exception:
                 pass
-    return "1.4.0", 16
+    return "1.4.2", 18
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -219,7 +219,7 @@ def run_studio_optimizer(profile: int) -> bool:
 
 
 class StandaloneBackend(QObject):
-    """QWebChannel bridge exposing P61x Console v1.3.5 4-Zone Synth, 98-Timbre Catalog, SoundPacks, Pads, Drums & MIDI to the UI."""
+    """QWebChannel bridge exposing P61x Console Synth, 93-Timbre Catalog, SoundPacks, Pads, Drums & MIDI to the UI."""
 
     bridgeEvent = Signal(str)
     _requestQuit = Signal()
@@ -1082,7 +1082,7 @@ class StandaloneRigWindow(QMainWindow):
 
 
 def run_cli_check() -> int:
-    """Runs a quick non-GUI diagnostic check of the Standalone Synth, 98-Timbre Catalog, 5-Layer Pad & 4 Drum Pads."""
+    """Runs a quick non-GUI diagnostic check of the Standalone Synth, Timbre Catalog, 4-Layer Pad & 4 Drum Pads."""
     import time
 
     engine = StandaloneMidiEngine()

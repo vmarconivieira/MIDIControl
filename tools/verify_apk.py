@@ -117,11 +117,12 @@ def main():
         bundled = [n for n in names if n.startswith("assets/soundbank/")]
         assert len(bundled) == len(sp["coreAssetFiles"]), f"Lite APK must bundle only core timbres, found {len(bundled)}"
         cat = json.loads(zf.read("assets/mobile_catalog.json").decode("utf-8"))
-        assert len(cat["timbre_catalog"]) == 98, f"Expected 98 timbres in mobile_catalog.json, got {len(cat['timbre_catalog'])}"
+        t_ids = [t["lib_id"] for t in cat["timbre_catalog"]]
+        assert len(t_ids) == len(set(t_ids)) == 93, f"Expected 93 unique timbres in mobile_catalog.json, got {len(t_ids)}"
         w0 = cat["banks"]["0 - Live Rig"][0]
         assert w0["name"] == "Worship Immersion", f"Expected Preset 0 to be Worship Immersion, got {w0['name']}"
         assert w0["libs"][3] == "Nord Red Ambient Pad.sf2/Red Ambient Pad", f"Unexpected Zona 4 timbre in Worship Immersion: {w0['libs'][3]}"
-    print(f"[OK] ZIP CRC + structure + UI + DSP SHA + 98-timbre catalog checks passed ({len(names)} entries)")
+    print(f"[OK] ZIP CRC + structure + UI + DSP SHA + 93-timbre catalog checks passed ({len(names)} entries)")
 
     # 2. Manifest & resource IDs
     badging = run([aapt2, "dump", "badging", apk_path])

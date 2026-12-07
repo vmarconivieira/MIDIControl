@@ -1,28 +1,19 @@
 ================================================================================
-   P61X CONSOLE v1.4.1 (BUILD 17) — VERSÃO WINDOWS & LINUX STANDALONE
-   STAGE SYNTH 4–8 ZONAS • WORSHIP PAD 4 CAMADAS • DRUM PADS • 98 TIMBRES
+   P61X CONSOLE v1.4.2 (BUILD 18) — WINDOWS STANDALONE
+   STAGE SYNTH 4–8 ZONAS • WORSHIP PAD 4 CAMADAS • DRUM PADS • 93 TIMBRES
 ================================================================================
 
-Este pacote contém a versão completa para Windows (64-bit) do P61x Console v1.4.1,
-sincronizada com todas as funções e melhorias do aplicativo Android e macOS:
-- Áudio sem distorção (limiter transparente), sem desafinação (sincronia WASAPI
-  48 kHz / 44.1 kHz) e Chorus estéreo corrigido
-- Delay calibrado em "9 horas" (22% feedback / 27% mix), mantendo o Reverb amplo
-- Padrão de fábrica limpo (0 mapeamentos MIDI CC pré-gravados); atualizações
-  preservam seus presets, mapeamentos e perfis personalizados já salvos
-- Seleção de Canal MIDI individual por Zona (Canal 1 padrão, 1–16 ou Omni)
-- Mixer expansível com botão (+) para adicionar novas zonas (4 por padrão até
-  6 ou 8 nas Configurações -> Áudio & Latência)
-- Modal de FX & Filtros por Zona (9 Knobs Rotativos + Equalizador de 5 Bandas + Key Split)
-- Preset inicial "Worship Immersion" com Nord Red Ambient Pad na Zona 4 e
-  catálogo expandido com 98 Timbres divididos em 18 Pacotes Modulares sob demanda
-- Worship Pad Contínuo de 4 Camadas + 4 Drum Pads Estéreo (28 samples internos)
+Versão completa para Windows 64-bit, alinhada ao Android e macOS:
+- Motor DSP estável (48 kHz / 44.1 kHz), Delay 9h (22%/27%) e Reverb amplo
+- 0 CCs pré-mapeados por padrão (atualizações preservam seus dados)
+- Canal MIDI por Zona (Canal 1 padrão, 1–16 ou Omni) e zonas extras até 6/8
+- Catálogo otimizado com 93 timbres sem duplicidades + Worship Pad + Drum Pads
 
 --------------------------------------------------------------------------------
 1. COMO INSTALAR NO WINDOWS:
 --------------------------------------------------------------------------------
 - Recomendado (Instalador Automático Completo .EXE):
-  Execute "P61x_Console_Setup_v1.4.1.exe" — já inclui Python 3.12, PySide6,
+  Execute "P61x_Console_Setup_v1.4.2.exe" — já inclui Python 3.12, PySide6,
   motor C DSP e cria os atalhos automaticamente sem precisar instalar nada antes.
 
 - Versão Portátil (.ZIP):

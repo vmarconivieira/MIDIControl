@@ -603,7 +603,7 @@
       "category_key": "SF2",
       "category_name": "Nord, Steinway & Custom SF2",
       "zone_title": "Fantasia Bells",
-      "model_name": "FantasiaBells - TIMB",
+      "model_name": "Fantasia Bells",
       "internal_preset": "FantasiaBells - TIMB",
       "image_path": "../soundimages/INSTR_CELESTA.png",
       "is_numares": false,
@@ -681,7 +681,7 @@
       "category_key": "4 - STRINGS_PADS",
       "category_name": "Strings & Pads",
       "zone_title": "Strings & Pad",
-      "model_name": "004 Warm Pad Pno",
+      "model_name": "Warm Pad Piano",
       "internal_preset": "A004 Warm Pad Pno",
       "image_path": "../soundimages/INSTR_PAD_1.png",
       "is_numares": false,
@@ -707,7 +707,7 @@
       "category_key": "4 - STRINGS_PADS",
       "category_name": "Strings & Pads",
       "zone_title": "Strings & Pad",
-      "model_name": "Warm Paddings PD",
+      "model_name": "Warm Paddings",
       "internal_preset": "Warm Paddings PD",
       "image_path": "../soundimages/INSTR_PADS.png",
       "is_numares": false,
@@ -720,7 +720,7 @@
       "category_key": "4 - STRINGS_PADS",
       "category_name": "Strings & Pads",
       "zone_title": "Strings & Pad",
-      "model_name": "Phaser Strings 2 PD",
+      "model_name": "Phaser Strings 2",
       "internal_preset": "Phaser Strings 2 PD",
       "image_path": "../soundimages/INSTR_STRINGS_2.png",
       "is_numares": false,
@@ -733,7 +733,7 @@
       "category_key": "4 - STRINGS_PADS",
       "category_name": "Strings & Pads",
       "zone_title": "Strings & Pad",
-      "model_name": "Superstringz PD",
+      "model_name": "Superstringz",
       "internal_preset": "Superstringz PD",
       "image_path": "../soundimages/INSTR_STRINGS_4.png",
       "is_numares": false,
@@ -844,19 +844,6 @@
       "bank": 0,
       "prog": 0,
       "asset_file": "soundbank/Nord_Black_Upright.sf2"
-    },
-    {
-      "lib_id": "JF Black Upright full.sf2/BlackUpright",
-      "category_key": "1 - A_PIANO",
-      "category_name": "Acoustic Pianos",
-      "zone_title": "Black Upright",
-      "model_name": "JF Black Upright",
-      "internal_preset": "BlackUpright",
-      "image_path": "../soundimages/INSTR_UPRIGHT_2.png",
-      "is_numares": false,
-      "bank": 0,
-      "prog": 0,
-      "asset_file": "soundbank/JF_Black_Upright_full.sf2"
     },
     {
       "lib_id": "Ballade E Piano.sf2/Ballade E Piano",
@@ -1028,32 +1015,6 @@
       "asset_file": "soundbank/Worship_Igrejas.sf2"
     },
     {
-      "lib_id": "Worship Igrejas.sf2/NORD Grand Lady D",
-      "category_key": "1 - A_PIANO",
-      "category_name": "Acoustic Pianos",
-      "zone_title": "Grand Lady D",
-      "model_name": "Worship Grand Lady D",
-      "internal_preset": "NORD Grand Lady D",
-      "image_path": "../soundimages/INSTR_GRAND_PIANO_2.png",
-      "is_numares": false,
-      "bank": 0,
-      "prog": 1,
-      "asset_file": "soundbank/Worship_Igrejas.sf2"
-    },
-    {
-      "lib_id": "Worship Igrejas.sf2/Elegant S",
-      "category_key": "1 - A_PIANO",
-      "category_name": "Acoustic Pianos",
-      "zone_title": "Nord Grand",
-      "model_name": "Worship Elegant S",
-      "internal_preset": "Elegant S",
-      "image_path": "../soundimages/INSTR_GRAND_PIANO_1.png",
-      "is_numares": false,
-      "bank": 0,
-      "prog": 2,
-      "asset_file": "soundbank/Worship_Igrejas.sf2"
-    },
-    {
       "lib_id": "Worship Igrejas.sf2/NORD - Rhodes",
       "category_key": "2 - E_PIANO",
       "category_name": "Electric Pianos",
@@ -1210,19 +1171,6 @@
       "asset_file": "soundbank/Nord_Stage_3.sf2"
     },
     {
-      "lib_id": "Nord Stage 3.sf2/White Grand - Nord",
-      "category_key": "1 - A_PIANO",
-      "category_name": "Acoustic Pianos",
-      "zone_title": "Nord Grand",
-      "model_name": "NS3 White Grand",
-      "internal_preset": "White Grand - Nord",
-      "image_path": "../soundimages/INSTR_GRAND_PIANO_2.png",
-      "is_numares": false,
-      "bank": 0,
-      "prog": 3,
-      "asset_file": "soundbank/Nord_Stage_3.sf2"
-    },
-    {
       "lib_id": "Nord Stage 3.sf2/Italian Grand - Nor",
       "category_key": "1 - A_PIANO",
       "category_name": "Acoustic Pianos",
@@ -1246,19 +1194,6 @@
       "is_numares": false,
       "bank": 0,
       "prog": 5,
-      "asset_file": "soundbank/Nord_Stage_3.sf2"
-    },
-    {
-      "lib_id": "Nord Stage 3.sf2/Grand Lady D - Nord",
-      "category_key": "1 - A_PIANO",
-      "category_name": "Acoustic Pianos",
-      "zone_title": "Nord Grand",
-      "model_name": "NS3 Grand Lady D",
-      "internal_preset": "Grand Lady D - Nord",
-      "image_path": "../soundimages/INSTR_GRAND_PIANO_2.png",
-      "is_numares": false,
-      "bank": 0,
-      "prog": 6,
       "asset_file": "soundbank/Nord_Stage_3.sf2"
     },
     {
@@ -3520,155 +3455,6 @@
         "bank_index": 1,
         "bank_name": "Factory",
         "code": "03",
-        "filename": "003-F Model 308-2000.np2",
-        "name": "F Model 308-2000",
-        "tag": "Model F 2000",
-        "bpm": 120,
-        "libs": [
-          "1 - A_PIANO/1 - Model D 1983",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Model F 2000",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          116,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 3,
-        "pc": 3,
-        "bank_index": 1,
-        "bank_name": "Factory",
-        "code": "04",
         "filename": "004-Rock Grand.np2",
         "name": "Rock Grand",
         "tag": "Model F 2000",
@@ -3813,11 +3599,11 @@
         ]
       },
       {
-        "id": 4,
-        "pc": 4,
+        "id": 3,
+        "pc": 3,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "05",
+        "code": "04",
         "filename": "005-Vintage Upright.np2",
         "name": "Vintage Upright",
         "tag": "The Upright",
@@ -3962,160 +3748,11 @@
         ]
       },
       {
-        "id": 5,
-        "pc": 5,
+        "id": 4,
+        "pc": 4,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "06",
-        "filename": "006-Western Piano.np2",
-        "name": "Western Piano",
-        "tag": "The Upright",
-        "bpm": 120,
-        "libs": [
-          "1 - A_PIANO/3 - The Upright",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "The Upright",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          91,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 6,
-        "pc": 6,
-        "bank_index": 1,
-        "bank_name": "Factory",
-        "code": "07",
+        "code": "05",
         "filename": "007-CP80-1978.np2",
         "name": "CP80-1978",
         "tag": "Grand",
@@ -4260,11 +3897,11 @@
         ]
       },
       {
-        "id": 7,
-        "pc": 7,
+        "id": 5,
+        "pc": 5,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "08",
+        "code": "06",
         "filename": "008-Electro Mix.np2",
         "name": "Electro Mix",
         "tag": "Model F 2000 + EP3",
@@ -4409,11 +4046,11 @@
         ]
       },
       {
-        "id": 8,
-        "pc": 8,
+        "id": 6,
+        "pc": 6,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "09",
+        "code": "07",
         "filename": "009-EP-Mark I.np2",
         "name": "EP-Mark I",
         "tag": "Mark I",
@@ -4558,160 +4195,11 @@
         ]
       },
       {
-        "id": 9,
-        "pc": 9,
+        "id": 7,
+        "pc": 7,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "10",
-        "filename": "010-Early MK I.np2",
-        "name": "Early MK I",
-        "tag": "Mark I",
-        "bpm": 120,
-        "libs": [
-          "2 - E_PIANO/1 - EP-Mark I",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "E Piano",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Mark I",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          118,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 10,
-        "pc": 10,
-        "bank_index": 1,
-        "bank_name": "Factory",
-        "code": "11",
+        "code": "08",
         "filename": "011-EP-Mark II.np2",
         "name": "EP-Mark II",
         "tag": "Mark II + SynthPad2",
@@ -4856,11 +4344,11 @@
         ]
       },
       {
-        "id": 11,
-        "pc": 11,
+        "id": 8,
+        "pc": 8,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "12",
+        "code": "09",
         "filename": "012-Wurly Ballad.np2",
         "name": "Wurly Ballad",
         "tag": "Wurly 255 + SynthPad2",
@@ -5005,11 +4493,11 @@
         ]
       },
       {
-        "id": 12,
-        "pc": 12,
+        "id": 9,
+        "pc": 9,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "13",
+        "code": "10",
         "filename": "013-Super T Wurly.np2",
         "name": "Super T Wurly",
         "tag": "Wurly 255 + SynthPad1",
@@ -5154,11 +4642,11 @@
         ]
       },
       {
-        "id": 13,
-        "pc": 13,
+        "id": 10,
+        "pc": 10,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "14",
+        "code": "11",
         "filename": "014-Pop Mix 80ties.np2",
         "name": "Pop Mix 80ties",
         "tag": "Model F 2000 + SynthPad2",
@@ -5303,11 +4791,11 @@
         ]
       },
       {
-        "id": 14,
-        "pc": 14,
+        "id": 11,
+        "pc": 11,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "15",
+        "code": "12",
         "filename": "015-Weather Mood.np2",
         "name": "Weather Mood",
         "tag": "Mark II + SynChoir",
@@ -5452,11 +4940,11 @@
         ]
       },
       {
-        "id": 15,
-        "pc": 15,
+        "id": 12,
+        "pc": 12,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "16",
+        "code": "13",
         "filename": "016-Let It Be.np2",
         "name": "Let It Be",
         "tag": "The Upright + StringsSection",
@@ -5601,11 +5089,11 @@
         ]
       },
       {
-        "id": 16,
-        "pc": 16,
+        "id": 13,
+        "pc": 13,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "17",
+        "code": "14",
         "filename": "017-Baroque.np2",
         "name": "Baroque",
         "tag": "Harpsi + StringsSection",
@@ -5750,11 +5238,11 @@
         ]
       },
       {
-        "id": 17,
-        "pc": 17,
+        "id": 14,
+        "pc": 14,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "18",
+        "code": "15",
         "filename": "018-Celestial.np2",
         "name": "Celestial",
         "tag": "TIMB + VoicePad",
@@ -5899,11 +5387,11 @@
         ]
       },
       {
-        "id": 18,
-        "pc": 18,
+        "id": 15,
+        "pc": 15,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "19",
+        "code": "16",
         "filename": "019-Carribean Mix.np2",
         "name": "Carribean Mix",
         "tag": "Wurly 200 + Marimba",
@@ -6048,11 +5536,11 @@
         ]
       },
       {
-        "id": 19,
-        "pc": 19,
+        "id": 16,
+        "pc": 16,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "20",
+        "code": "17",
         "filename": "020-Jazz Duo.np2",
         "name": "Jazz Duo",
         "tag": "The Upright + TIMB",
@@ -6197,11 +5685,11 @@
         ]
       },
       {
-        "id": 20,
-        "pc": 20,
+        "id": 17,
+        "pc": 17,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "21",
+        "code": "18",
         "filename": "021-Clocken Strings.np2",
         "name": "Clocken Strings",
         "tag": "TIMB + StringsEnsemble",
@@ -6346,11 +5834,11 @@
         ]
       },
       {
-        "id": 21,
-        "pc": 21,
+        "id": 18,
+        "pc": 18,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "22",
+        "code": "19",
         "filename": "022-X-Mas Choir.np2",
         "name": "X-Mas Choir",
         "tag": "TIMB + VoicePad",
@@ -6495,11 +5983,11 @@
         ]
       },
       {
-        "id": 22,
-        "pc": 22,
+        "id": 19,
+        "pc": 19,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "23",
+        "code": "20",
         "filename": "023-Parisienne.np2",
         "name": "Parisienne",
         "tag": "The Upright + Musette",
@@ -6644,11 +6132,11 @@
         ]
       },
       {
-        "id": 23,
-        "pc": 23,
+        "id": 20,
+        "pc": 20,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "24",
+        "code": "21",
         "filename": "024-Italian.np2",
         "name": "Italian",
         "tag": "The Upright + MasteFisa",
@@ -6793,11 +6281,11 @@
         ]
       },
       {
-        "id": 24,
-        "pc": 24,
+        "id": 21,
+        "pc": 21,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "25",
+        "code": "22",
         "filename": "025-She's Lovely.np2",
         "name": "She's Lovely",
         "tag": "Grand + SynthPad1",
@@ -6942,11 +6430,11 @@
         ]
       },
       {
-        "id": 25,
-        "pc": 25,
+        "id": 22,
+        "pc": 22,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "26",
+        "code": "23",
         "filename": "026-DX GoldenAge.np2",
         "name": "DX GoldenAge",
         "tag": "EP1 + SynthPad1",
@@ -7091,11 +6579,11 @@
         ]
       },
       {
-        "id": 26,
-        "pc": 26,
+        "id": 23,
+        "pc": 23,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "27",
+        "code": "24",
         "filename": "027-FM-ClearPatch.np2",
         "name": "FM-ClearPatch",
         "tag": "EP2 + SynthPad1",
@@ -7240,11 +6728,11 @@
         ]
       },
       {
-        "id": 27,
-        "pc": 27,
+        "id": 24,
+        "pc": 24,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "28",
+        "code": "25",
         "filename": "028-FM-PopBallad.np2",
         "name": "FM-PopBallad",
         "tag": "EP3 + SynthPad2",
@@ -7389,11 +6877,11 @@
         ]
       },
       {
-        "id": 28,
-        "pc": 28,
+        "id": 25,
+        "pc": 25,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "29",
+        "code": "26",
         "filename": "029-FM-SuperFunk.np2",
         "name": "FM-SuperFunk",
         "tag": "EP4 + Clavinet",
@@ -7538,11 +7026,11 @@
         ]
       },
       {
-        "id": 29,
-        "pc": 29,
+        "id": 26,
+        "pc": 26,
         "bank_index": 1,
         "bank_name": "Factory",
-        "code": "30",
+        "code": "27",
         "filename": "030-4 ZONES MIDI Ch.np2",
         "name": "4 ZONES MIDI Ch",
         "tag": "Model D 1983 + Mark II + Clavinet",
@@ -10080,155 +9568,6 @@
         "bank_index": 3,
         "bank_name": "Organs",
         "code": "06",
-        "filename": "006-Larry's B3.np2",
-        "name": "Larry's B3",
-        "tag": "FUNK B3",
-        "bpm": 120,
-        "libs": [
-          "5 - ORGANS/5 - FUNK B3",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Organs",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "FUNK B3",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          94,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          64,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          32,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 6,
-        "pc": 6,
-        "bank_index": 3,
-        "bank_name": "Organs",
-        "code": "07",
         "filename": "007-Pop Ballad.np2",
         "name": "Pop Ballad",
         "tag": "MID VIB SET",
@@ -10373,11 +9712,11 @@
         ]
       },
       {
-        "id": 7,
-        "pc": 7,
+        "id": 6,
+        "pc": 6,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "08",
+        "code": "07",
         "filename": "008-Comping.np2",
         "name": "Comping",
         "tag": "POP MID SET",
@@ -10522,11 +9861,11 @@
         ]
       },
       {
-        "id": 8,
-        "pc": 8,
+        "id": 7,
+        "pc": 7,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "09",
+        "code": "08",
         "filename": "009-With a Little Help.np2",
         "name": "With a Little Help",
         "tag": "FULL SET B3",
@@ -10671,11 +10010,11 @@
         ]
       },
       {
-        "id": 9,
-        "pc": 9,
+        "id": 8,
+        "pc": 8,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "10",
+        "code": "09",
         "filename": "010- Silk Sound.np2",
         "name": "Silk Sound",
         "tag": "SILK SETTING",
@@ -10820,11 +10159,11 @@
         ]
       },
       {
-        "id": 10,
-        "pc": 10,
+        "id": 9,
+        "pc": 9,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "11",
+        "code": "10",
         "filename": "011-Full ChorusC3.np2",
         "name": "Full ChorusC3",
         "tag": "FULL VIB SET",
@@ -10969,11 +10308,11 @@
         ]
       },
       {
-        "id": 11,
-        "pc": 11,
+        "id": 10,
+        "pc": 10,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "12",
+        "code": "11",
         "filename": "012- FM Legacy.np2",
         "name": "FM Legacy",
         "tag": "FM ORGAN 2",
@@ -11118,11 +10457,11 @@
         ]
       },
       {
-        "id": 12,
-        "pc": 12,
+        "id": 11,
+        "pc": 11,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "13",
+        "code": "12",
         "filename": "013- FM Nostalgia.np2",
         "name": "FM Nostalgia",
         "tag": "FM ORGAN 1",
@@ -11267,11 +10606,11 @@
         ]
       },
       {
-        "id": 13,
-        "pc": 13,
+        "id": 12,
+        "pc": 12,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "14",
+        "code": "13",
         "filename": "014-Legacy Parcussion.np2",
         "name": "Legacy Parcussion",
         "tag": "VINT PERC 1",
@@ -11416,11 +10755,11 @@
         ]
       },
       {
-        "id": 14,
-        "pc": 14,
+        "id": 13,
+        "pc": 13,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "15",
+        "code": "14",
         "filename": "015- OldVintage.np2",
         "name": "OldVintage",
         "tag": "EL ORGAN 2",
@@ -11565,11 +10904,11 @@
         ]
       },
       {
-        "id": 15,
-        "pc": 15,
+        "id": 14,
+        "pc": 14,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "16",
+        "code": "15",
         "filename": "016-In a GaddaDaVida.np2",
         "name": "In a GaddaDaVida",
         "tag": "EL ORGAN 1",
@@ -11714,11 +11053,11 @@
         ]
       },
       {
-        "id": 16,
-        "pc": 16,
+        "id": 15,
+        "pc": 15,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "17",
+        "code": "16",
         "filename": "017- Percussion Drive.np2",
         "name": "Percussion Drive",
         "tag": "VINT PERC 2",
@@ -11863,11 +11202,11 @@
         ]
       },
       {
-        "id": 17,
-        "pc": 17,
+        "id": 16,
+        "pc": 16,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "18",
+        "code": "17",
         "filename": "018- Principale 8'.np2",
         "name": "Principale 8'",
         "tag": "PIPE DIAPASON",
@@ -12012,11 +11351,11 @@
         ]
       },
       {
-        "id": 18,
-        "pc": 18,
+        "id": 17,
+        "pc": 17,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "19",
+        "code": "18",
         "filename": "019- Italian Tutti.np2",
         "name": "Italian Tutti",
         "tag": "PIPE PLENUM",
@@ -12161,11 +11500,11 @@
         ]
       },
       {
-        "id": 19,
-        "pc": 19,
+        "id": 18,
+        "pc": 18,
         "bank_index": 3,
         "bank_name": "Organs",
-        "code": "20",
+        "code": "19",
         "filename": "020- Full Organ.np2",
         "name": "Full Organ",
         "tag": "FULL ORGAN",
@@ -12317,155 +11656,6 @@
         "bank_index": 4,
         "bank_name": "Top Timbres",
         "code": "01",
-        "filename": "001-Nord Grand Elegance Solo.np2",
-        "name": "Nord Grand Elegance Solo",
-        "tag": "Elegant S",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 1,
-        "pc": 0,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "01",
         "filename": "001-Worship Grand & Warm Pad.np2",
         "name": "Worship Grand & Warm Pad",
         "tag": "Model D 1983 + SynthPad1",
@@ -12610,7 +11800,7 @@
         ]
       },
       {
-        "id": 2,
+        "id": 1,
         "pc": 1,
         "bank_index": 4,
         "bank_name": "Top Timbres",
@@ -12759,2992 +11949,10 @@
         ]
       },
       {
-        "id": 3,
-        "pc": 1,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "02",
-        "filename": "002-Nord Grand & Red Ambient Pad (Worship).np2",
-        "name": "Nord Grand & Red Ambient Pad (Worship)",
-        "tag": "Elegant S + Red Ambient Pad",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Nord Red Ambient Pad.Sf2",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Nord Red Ambient Pad",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          51,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 4,
-        "pc": 2,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "03",
-        "filename": "003-Grand Lady Steinway Concert.np2",
-        "name": "Grand Lady Steinway Concert",
-        "tag": "GRAND LADY",
-        "bpm": 120,
-        "libs": [
-          "Grand Lady.sf2/GRAND LADY",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Grand Lady.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Grand Lady Steinway",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 5,
-        "pc": 2,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "03",
-        "filename": "003-Neo Soul Rhodes & Vocal Air.np2",
-        "name": "Neo Soul Rhodes & Vocal Air",
-        "tag": "Mark I + VoicePad",
-        "bpm": 95,
-        "libs": [
-          "2 - E_PIANO/1 - EP-Mark I",
-          "4 - STRINGS_PADS/6 - VoicePad",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "E Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Mark I",
-          "VoicePad",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          102,
-          46,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          51,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          16,
-          19,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 6,
-        "pc": 3,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "04",
-        "filename": "004-80s DX Ballad & Shimmer.np2",
-        "name": "80s DX Ballad & Shimmer",
-        "tag": "EP1 + SynthPad2",
-        "bpm": 120,
-        "libs": [
-          "2 - E_PIANO/5 - FM-EP1",
-          "4 - STRINGS_PADS/5 - SynthPad2",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "E Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "EP1",
-          "SynthPad2",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          99,
-          51,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          64,
-          51,
-          51
-        ],
-        "dly": [
-          19,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 7,
-        "pc": 3,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "04",
-        "filename": "004-Grand Lady & Numa Warm Strings.np2",
-        "name": "Grand Lady & Numa Warm Strings",
-        "tag": "GRAND LADY + StringsEnsemble",
-        "bpm": 120,
-        "libs": [
-          "Grand Lady.sf2/GRAND LADY",
-          "4 - STRINGS_PADS/1 - StringsEnsemble",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Grand Lady.Sf2",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Grand Lady Steinway",
-          "StringsEnsemble",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          48,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 8,
-        "pc": 4,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "05",
-        "filename": "005-Acoustic Upright & Warm Cello.np2",
-        "name": "Acoustic Upright & Warm Cello",
-        "tag": "The Upright + Cellos",
-        "bpm": 100,
-        "libs": [
-          "1 - A_PIANO/3 - The Upright",
-          "4 - STRINGS_PADS/3 - Cellos",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "The Upright",
-          "Cellos",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          51,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          44,
-          57,
-          51,
-          51
-        ],
-        "dly": [
-          6,
-          6,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 9,
-        "pc": 4,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "05",
-        "filename": "005-Nord Black Upright Vintage.np2",
-        "name": "Nord Black Upright Vintage",
-        "tag": "Black Upright",
-        "bpm": 120,
-        "libs": [
-          "Nord Black Upright.sf2/Black Upright",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Black Upright.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Black Upright",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 10,
-        "pc": 5,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "06",
-        "filename": "006-Gospel Rock B3 & Grand.np2",
-        "name": "Gospel Rock B3 & Grand",
-        "tag": "PURE B3 + Model D 1983",
-        "bpm": 120,
-        "libs": [
-          "5 - ORGANS/1 - PURE B3",
-          "1 - A_PIANO/1 - Model D 1983",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Organs",
-          "A Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "PURE B3",
-          "Model D 1983",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          97,
-          83,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          38,
-          44,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          0,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 11,
-        "pc": 5,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "06",
-        "filename": "006-Nord Upright & Soft Voice Pad.np2",
-        "name": "Nord Upright & Soft Voice Pad",
-        "tag": "Black Upright + VoicePad",
-        "bpm": 120,
-        "libs": [
-          "Nord Black Upright.sf2/Black Upright",
-          "4 - STRINGS_PADS/6 - VoicePad",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Black Upright.Sf2",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Black Upright",
-          "VoicePad",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          48,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 12,
-        "pc": 6,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "07",
-        "filename": "007-Ballade E-Piano Rhodes 80s.np2",
-        "name": "Ballade E-Piano Rhodes 80s",
-        "tag": "Ballade E Piano",
-        "bpm": 120,
-        "libs": [
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Ballade E Piano.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Ballade E-Piano",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 13,
-        "pc": 6,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "07",
-        "filename": "007-Wurly 200 Vintage Tremolo.np2",
-        "name": "Wurly 200 Vintage Tremolo",
-        "tag": "Wurly 200",
-        "bpm": 110,
-        "libs": [
-          "2 - E_PIANO/3 - Wurly 200",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "E Piano",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Wurly 200",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          107,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          44,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          10,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 14,
-        "pc": 7,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "08",
-        "filename": "008-Heavenly Choir & Concert Grand.np2",
-        "name": "Heavenly Choir & Concert Grand",
-        "tag": "Model F 2000 + SynChoir",
-        "bpm": 120,
-        "libs": [
-          "1 - A_PIANO/1 - Model D 1983",
-          "4 - STRINGS_PADS/7 - SynChoir",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Model F 2000",
-          "SynChoir",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          56,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          64,
-          76,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 15,
-        "pc": 7,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "08",
-        "filename": "008-Nord Grand & Ballade Rhodes Layer.np2",
-        "name": "Nord Grand & Ballade Rhodes Layer",
-        "tag": "Elegant S + Ballade E Piano",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Ballade E Piano.Sf2",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Ballade E-Piano",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          99,
-          57,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 16,
-        "pc": 8,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "09",
-        "filename": "009-Nord Red Ambient Pad Atmosphere.np2",
-        "name": "Nord Red Ambient Pad Atmosphere",
-        "tag": "Red Ambient Pad",
-        "bpm": 120,
-        "libs": [
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Red Ambient Pad.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Red Ambient Pad",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          95,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 17,
-        "pc": 9,
-        "bank_index": 4,
-        "bank_name": "Top Timbres",
-        "code": "10",
-        "filename": "010-Nord Worship Trinity (Grand + Pad + Cello).np2",
-        "name": "Nord Worship Trinity (Grand + Pad + Cello)",
-        "tag": "Elegant S",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "4 - STRINGS_PADS/3 - Cellos",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Nord Red Ambient Pad.Sf2",
-          "Strings Pads",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Nord Red Ambient Pad",
-          "Cellos",
-          "SynthPad2"
-        ],
-        "volumes": [
-          99,
-          48,
-          44,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          63,
-          63,
-          51
-        ],
-        "dly": [
-          0,
-          32,
-          32,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      }
-    ],
-    "User": [
-      {
-        "id": 0,
-        "pc": 0,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "01",
-        "filename": "001-Nord Grand Elegance Solo.np2",
-        "name": "Nord Grand Elegance Solo",
-        "tag": "Elegant S",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 1,
-        "pc": 0,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "01",
-        "filename": "001-Worship Grand & Warm Pad.np2",
-        "name": "Worship Grand & Warm Pad",
-        "tag": "Model D 1983 + SynthPad1",
-        "bpm": 120,
-        "libs": [
-          "1 - A_PIANO/1 - Model D 1983",
-          "4 - STRINGS_PADS/4 - SynthPad1",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Model D 1983",
-          "SynthPad1",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          53,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
         "id": 2,
-        "pc": 1,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "02",
-        "filename": "002-Concert Grand & Strings.np2",
-        "name": "Concert Grand & Strings",
-        "tag": "Model F 2000 + StringsEnsemble",
-        "bpm": 115,
-        "libs": [
-          "1 - A_PIANO/1 - Model D 1983",
-          "4 - STRINGS_PADS/1 - StringsEnsemble",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "A Piano",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Model F 2000",
-          "StringsEnsemble",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          48,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          51,
-          64,
-          51,
-          51
-        ],
-        "dly": [
-          6,
-          10,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 3,
-        "pc": 1,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "02",
-        "filename": "002-Nord Grand & Red Ambient Pad (Worship).np2",
-        "name": "Nord Grand & Red Ambient Pad (Worship)",
-        "tag": "Elegant S + Red Ambient Pad",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Nord Red Ambient Pad.Sf2",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Nord Red Ambient Pad",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          51,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 4,
         "pc": 2,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "03",
-        "filename": "003-Grand Lady Steinway Concert.np2",
-        "name": "Grand Lady Steinway Concert",
-        "tag": "GRAND LADY",
-        "bpm": 120,
-        "libs": [
-          "Grand Lady.sf2/GRAND LADY",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Grand Lady.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Grand Lady Steinway",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 5,
-        "pc": 2,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "03",
         "filename": "003-Neo Soul Rhodes & Vocal Air.np2",
         "name": "Neo Soul Rhodes & Vocal Air",
@@ -15890,10 +12098,10 @@
         ]
       },
       {
-        "id": 6,
+        "id": 3,
         "pc": 3,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "04",
         "filename": "004-80s DX Ballad & Shimmer.np2",
         "name": "80s DX Ballad & Shimmer",
@@ -16039,159 +12247,10 @@
         ]
       },
       {
-        "id": 7,
-        "pc": 3,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "04",
-        "filename": "004-Grand Lady & Numa Warm Strings.np2",
-        "name": "Grand Lady & Numa Warm Strings",
-        "tag": "GRAND LADY + StringsEnsemble",
-        "bpm": 120,
-        "libs": [
-          "Grand Lady.sf2/GRAND LADY",
-          "4 - STRINGS_PADS/1 - StringsEnsemble",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Grand Lady.Sf2",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Grand Lady Steinway",
-          "StringsEnsemble",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          48,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 8,
+        "id": 4,
         "pc": 4,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "05",
         "filename": "005-Acoustic Upright & Warm Cello.np2",
         "name": "Acoustic Upright & Warm Cello",
@@ -16337,159 +12396,10 @@
         ]
       },
       {
-        "id": 9,
-        "pc": 4,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "05",
-        "filename": "005-Nord Black Upright Vintage.np2",
-        "name": "Nord Black Upright Vintage",
-        "tag": "Black Upright",
-        "bpm": 120,
-        "libs": [
-          "Nord Black Upright.sf2/Black Upright",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Black Upright.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Black Upright",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 10,
+        "id": 5,
         "pc": 5,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "06",
         "filename": "006-Gospel Rock B3 & Grand.np2",
         "name": "Gospel Rock B3 & Grand",
@@ -16635,308 +12545,10 @@
         ]
       },
       {
-        "id": 11,
-        "pc": 5,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "06",
-        "filename": "006-Nord Upright & Soft Voice Pad.np2",
-        "name": "Nord Upright & Soft Voice Pad",
-        "tag": "Black Upright + VoicePad",
-        "bpm": 120,
-        "libs": [
-          "Nord Black Upright.sf2/Black Upright",
-          "4 - STRINGS_PADS/6 - VoicePad",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Black Upright.Sf2",
-          "Strings Pads",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Black Upright",
-          "VoicePad",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          104,
-          48,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 12,
+        "id": 6,
         "pc": 6,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "07",
-        "filename": "007-Ballade E-Piano Rhodes 80s.np2",
-        "name": "Ballade E-Piano Rhodes 80s",
-        "tag": "Ballade E Piano",
-        "bpm": 120,
-        "libs": [
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Ballade E Piano.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Ballade E-Piano",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          108,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 13,
-        "pc": 6,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "07",
         "filename": "007-Wurly 200 Vintage Tremolo.np2",
         "name": "Wurly 200 Vintage Tremolo",
@@ -17082,10 +12694,10 @@
         ]
       },
       {
-        "id": 14,
+        "id": 7,
         "pc": 7,
-        "bank_index": 5,
-        "bank_name": "User",
+        "bank_index": 4,
+        "bank_name": "Top Timbres",
         "code": "08",
         "filename": "008-Heavenly Choir & Concert Grand.np2",
         "name": "Heavenly Choir & Concert Grand",
@@ -17132,751 +12744,6 @@
           16,
           16,
           16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 15,
-        "pc": 7,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "08",
-        "filename": "008-Nord Grand & Ballade Rhodes Layer.np2",
-        "name": "Nord Grand & Ballade Rhodes Layer",
-        "tag": "Elegant S + Ballade E Piano",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Ballade E Piano.Sf2",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Ballade E-Piano",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          99,
-          57,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          false,
-          true,
-          true
-        ],
-        "rev": [
-          57,
-          70,
-          51,
-          51
-        ],
-        "dly": [
-          12,
-          22,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 16,
-        "pc": 8,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "09",
-        "filename": "009-Nord Red Ambient Pad Atmosphere.np2",
-        "name": "Nord Red Ambient Pad Atmosphere",
-        "tag": "Red Ambient Pad",
-        "bpm": 120,
-        "libs": [
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "2 - E_PIANO/1 - EP-Mark I",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Red Ambient Pad.Sf2",
-          "E Piano",
-          "Fantasia Bells.Sf2",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Red Ambient Pad",
-          "Mark I",
-          "TIMB",
-          "SynthPad2"
-        ],
-        "volumes": [
-          95,
-          0,
-          0,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          51,
-          51,
-          51
-        ],
-        "dly": [
-          0,
-          16,
-          16,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 17,
-        "pc": 9,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "10",
-        "filename": "010-Nord Worship Trinity (Grand + Pad + Cello).np2",
-        "name": "Nord Worship Trinity (Grand + Pad + Cello)",
-        "tag": "Elegant S",
-        "bpm": 120,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad",
-          "4 - STRINGS_PADS/3 - Cellos",
-          "4 - STRINGS_PADS/5 - SynthPad2"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Nord Red Ambient Pad.Sf2",
-          "Strings Pads",
-          "Strings Pads"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Nord Red Ambient Pad",
-          "Cellos",
-          "SynthPad2"
-        ],
-        "volumes": [
-          99,
-          48,
-          44,
-          0
-        ],
-        "mutes": [
-          false,
-          true,
-          true,
-          true
-        ],
-        "rev": [
-          63,
-          63,
-          63,
-          51
-        ],
-        "dly": [
-          0,
-          32,
-          32,
-          16
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 18,
-        "pc": 10,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "11",
-        "filename": "011-Nord Grand & Fantasy Bells.np2",
-        "name": "Nord Grand & Fantasy Bells",
-        "tag": "Elegant S + TIMB + Red Ambient Pad",
-        "bpm": 70,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Ballade E Piano.Sf2",
-          "Fantasia Bells.Sf2",
-          "Nord Red Ambient Pad.Sf2"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Ballade E-Piano",
-          "TIMB",
-          "Nord Red Ambient Pad"
-        ],
-        "volumes": [
-          112,
-          55,
-          61,
-          98
-        ],
-        "mutes": [
-          false,
-          true,
-          false,
-          false
-        ],
-        "rev": [
-          65,
-          60,
-          75,
-          95
-        ],
-        "dly": [
-          15,
-          18,
-          32,
-          28
-        ],
-        "transposes": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "key_lows": [
-          21,
-          21,
-          21,
-          21
-        ],
-        "key_his": [
-          108,
-          108,
-          108,
-          108
-        ],
-        "pans": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "cutoffs": [
-          127,
-          127,
-          127,
-          127
-        ],
-        "resonances": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "tones": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "eqs": [
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ]
-        ],
-        "sustain_enables": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "chorus_ccs": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "attack_ccs": [
-          64,
-          64,
-          64,
-          64
-        ],
-        "release_ccs": [
-          64,
-          64,
-          64,
-          64
-        ]
-      },
-      {
-        "id": 19,
-        "pc": 11,
-        "bank_index": 5,
-        "bank_name": "User",
-        "code": "12",
-        "filename": "012-Fantasy Bells & Red Pad.np2",
-        "name": "Fantasy Bells & Red Pad",
-        "tag": "TIMB + Red Ambient Pad",
-        "bpm": 70,
-        "libs": [
-          "E- Nord Gran Elegance 1.sf2/Elegant S",
-          "Ballade E Piano.sf2/Ballade E Piano",
-          "Fantasia Bells.sf2/FantasiaBells - TIMB",
-          "Nord Red Ambient Pad.sf2/Red Ambient Pad"
-        ],
-        "zone_names": [
-          "Nord Gran Elegance 1.Sf2",
-          "Ballade E Piano.Sf2",
-          "Fantasia Bells.Sf2",
-          "Nord Red Ambient Pad.Sf2"
-        ],
-        "zone_models": [
-          "Nord Gran Elegance",
-          "Ballade E-Piano",
-          "TIMB",
-          "Nord Red Ambient Pad"
-        ],
-        "volumes": [
-          112,
-          55,
-          114,
-          98
-        ],
-        "mutes": [
-          true,
-          true,
-          false,
-          false
-        ],
-        "rev": [
-          65,
-          60,
-          75,
-          95
-        ],
-        "dly": [
-          15,
-          18,
-          32,
-          28
         ],
         "transposes": [
           0,
@@ -17983,6 +12850,11 @@
     "Grand Lady.sf2/GRAND LADY": "1 - A_PIANO/4 - CP E-Grand",
     "Nord Black Upright.sf2/Black Upright": "1 - A_PIANO/3 - The Upright",
     "Ballade E Piano.sf2/Ballade E Piano": "2 - E_PIANO/1 - EP-Mark I",
-    "Nord Red Ambient Pad.sf2/Red Ambient Pad": "4 - STRINGS_PADS/5 - SynthPad2"
+    "Nord Red Ambient Pad.sf2/Red Ambient Pad": "4 - STRINGS_PADS/5 - SynthPad2",
+    "JF Black Upright full.sf2/BlackUpright": "Nord Black Upright.sf2/Black Upright",
+    "Worship Igrejas.sf2/Elegant S": "E- Nord Gran Elegance 1.sf2/Elegant S",
+    "Worship Igrejas.sf2/NORD Grand Lady D": "Grand Lady.sf2/GRAND LADY",
+    "Nord Stage 3.sf2/Grand Lady D - Nord": "Grand Lady.sf2/GRAND LADY",
+    "Nord Stage 3.sf2/White Grand - Nord": "Nord White Grand Full 24C.sf2/White Grand Full 24"
   }
 }

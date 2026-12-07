@@ -387,16 +387,15 @@
     },
     {
       "id": "pack_ae_uprights",
-      "name": "Nord & JF Black Uprights",
-      "description": "Nord Black Upright, JF Black Upright Full",
+      "name": "Nord Black Upright",
+      "description": "Nord Black Upright",
       "bundled": false,
       "zipFile": "",
       "downloadUrl": "",
-      "sizeBytes": 428455984,
+      "sizeBytes": 216883142,
       "sha256": "",
       "sf2Files": [
-        "Nord_Black_Upright.sf2",
-        "JF_Black_Upright_full.sf2"
+        "Nord_Black_Upright.sf2"
       ],
       "directFiles": [
         {
@@ -404,19 +403,12 @@
           "downloadUrl": "https://drive.usercontent.google.com/download?id=1ADbiqqTxF-J2mF4J23Bdf5oJ1ej79Gs4&export=download&confirm=t",
           "sizeBytes": 216883142,
           "sha256": "bc3a2810fa9556eb53cccf90cbf77e5c3ae120ae9aa08cd31a6f5f9e4c90777c"
-        },
-        {
-          "sf2File": "JF_Black_Upright_full.sf2",
-          "downloadUrl": "https://drive.usercontent.google.com/download?id=1TqbtJW9IfgxtBJClhWhyOxYl2I0KItwr&export=download&confirm=t",
-          "sizeBytes": 211572842,
-          "sha256": "4b5a4a110c999835994dba7645ea28beb0e15963c237377fa132e4acd1ad45b7"
         }
       ],
       "timbreIds": [
-        "Nord Black Upright.sf2/Black Upright",
-        "JF Black Upright full.sf2/BlackUpright"
+        "Nord Black Upright.sf2/Black Upright"
       ],
-      "timbreCount": 2
+      "timbreCount": 1
     },
     {
       "id": "pack_ae_rhodes_ballade",
@@ -512,7 +504,7 @@
     {
       "id": "pack_ae_worship_igrejas",
       "name": "Banco Worship Igrejas",
-      "description": "Nord Piano, Grand Lady D, Elegant S, Nord Rhodes, Galaxy DX, Pad Base, ShinyPad, AutoPad, LoFiPad, OrganPad",
+      "description": "Nord Piano, Nord Rhodes, Galaxy DX, Pad Base, ShinyPad, AutoPad, LoFiPad, OrganPad",
       "bundled": false,
       "zipFile": "",
       "downloadUrl": "",
@@ -531,8 +523,6 @@
       ],
       "timbreIds": [
         "Worship Igrejas.sf2/NORD Piano",
-        "Worship Igrejas.sf2/NORD Grand Lady D",
-        "Worship Igrejas.sf2/Elegant S",
         "Worship Igrejas.sf2/NORD - Rhodes",
         "Worship Igrejas.sf2/Galaxy DX",
         "Worship Igrejas.sf2/PAD BASE",
@@ -541,7 +531,7 @@
         "Worship Igrejas.sf2/PAD - LoFiPad",
         "Worship Igrejas.sf2/PAD - OrganPAD"
       ],
-      "timbreCount": 10
+      "timbreCount": 8
     },
     {
       "id": "pack_ae_nord_eps",
@@ -573,8 +563,8 @@
     },
     {
       "id": "pack_ae_nord_stage3",
-      "name": "Banco Nord Stage 3 (6 Grands)",
-      "description": "Grand Imperial, White Grand, Italian Grand, Silver Grand, Grand Lady D, Royal Grand 3D",
+      "name": "Banco Nord Stage 3 (4 Grands)",
+      "description": "Grand Imperial, Italian Grand, Silver Grand, Royal Grand 3D",
       "bundled": false,
       "zipFile": "",
       "downloadUrl": "",
@@ -593,13 +583,11 @@
       ],
       "timbreIds": [
         "Nord Stage 3.sf2/Grand Imperial - No",
-        "Nord Stage 3.sf2/White Grand - Nord",
         "Nord Stage 3.sf2/Italian Grand - Nor",
         "Nord Stage 3.sf2/Silver Grand - Nord",
-        "Nord Stage 3.sf2/Grand Lady D - Nord",
         "Nord Stage 3.sf2/Royal Grand 3D - No"
       ],
-      "timbreCount": 6
+      "timbreCount": 4
     }
   ]
 }
