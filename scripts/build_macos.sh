@@ -401,7 +401,8 @@ JSON
 
 CHECK_OUT="$(HOME="$TMP_HOME" QT_QPA_PLATFORM=offscreen "$APP_MACOS/P61x Console" --check)"
 echo "$CHECK_OUT"
-grep -q "Timbres Catalogados: 98" <<< "$CHECK_OUT"
+EXPECT_TIMBRES="$(python3 -c "import json; print(len(json.load(open('$ROOT_DIR/android/mobile_catalog.json'))['timbre_catalog']))")"
+grep -q "Timbres Catalogados: ${EXPECT_TIMBRES}" <<< "$CHECK_OUT"
 grep -q "Pad 5 Camadas Ready: True" <<< "$CHECK_OUT"
 
 HOME="$TMP_HOME" QT_QPA_PLATFORM=offscreen PYTHONPATH="$APP_CODE" \
