@@ -262,6 +262,17 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneVelocityCur
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetPatchRemain(JNIEnv *env, jclass c, jlong p, jint en) {
     (void)env; (void)c; stagerig_set_patch_remain(DSP(p), en);
 }
+extern int stagerig_load_sfz(StageRigDSP *dsp, const char *path);
+extern void stagerig_set_zone_gain_trim(StageRigDSP *dsp, int zone_idx, float db_trim);
+extern void stagerig_set_drum_pad_pro(StageRigDSP *dsp, int pad_idx, int choke_group, int trigger_mode, int pan_cc);
+extern void stagerig_get_telemetry_v4(StageRigDSP *dsp, float *out_zone_peaks, int zone_cap,
+                                      float *out_pad_peaks, float *out_drum_peaks, int drum_cap,
+                                      float *out_synth_master_peak, float *out_pad_master_peak,
+                                      float *out_master_peak, int *out_voices);
+extern void stagerig_get_engine_health(StageRigDSP *dsp, int *out_sf2_voices, int *out_sfz_voices,
+                                       int *out_sfz_insts, long long *out_sfz_preload_kb,
+                                       uint64_t *out_sfz_underruns, float *out_cpu_load_pct);
+
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeBeginPresetSwitch(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_begin_preset_switch(DSP(p));
 }
@@ -274,9 +285,39 @@ JNIEXPORT jint JNICALL Java_com_p61x_keyboard_NativeDsp_nativeIsSfidInUse(JNIEnv
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePanic(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_panic(DSP(p));
 }
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneGainTrim(JNIEnv *env, jclass c, jlong p,
+                                                                            jint z, jfloat dbTrim) {
+    (void)env; (void)c; stagerig_set_zone_gain_trim(DSP(p), (int)z, (float)dbTrim);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetDrumPadPro(JNIEnv *env, jclass c, jlong p,
+                                                                          jint pad, jint chokeGroup,
+                                                                          jint triggerMode, jint panCc) {
+    (void)env; (void)c; stagerig_set_drum_pad_pro(DSP(p), (int)pad, (int)chokeGroup, (int)triggerMode, (int)panCc);
+}
+JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetEngineHealth(JNIEnv *env, jclass c, jlong p,
+                                                                              jfloatArray outHealth) {
+    (void)c;
+    StageRigDSP *dsp = DSP(p);
+    if (!dsp || !outHealth) return;
+    int sf2v = 0, sfzv = 0, sfzi = 0;
+    long long sfzKb = 0;
+    uint64_t sfzUr = 0;
+    float cpuPct = 0.0f;
+    stagerig_get_engine_health(dsp, &sf2v, &sfzv, &sfzi, &sfzKb, &sfzUr, &cpuPct);
+    float h[6];
+    h[0] = (float)sf2v;
+    h[1] = (float)sfzv;
+    h[2] = (float)sfzi;
+    h[3] = (float)sfzKb;
+    h[4] = (float)sfzUr;
+    h[5] = cpuPct;
+    int cap = (int)(*env)->GetArrayLength(env, outHealth);
+    if (cap > 6) cap = 6;
+    if (cap > 0) (*env)->SetFloatArrayRegion(env, outHealth, 0, cap, h);
+}
 
 /*
- * nativeGetTelemetry(ptr, zone[4 or 8], pad[5], drum[4], misc[6])
+ * nativeGetTelemetry(ptr, zone[4 or 8], pad[5], drum[4..16], misc[6])
  * misc = { synthMasterPeak, padMasterPeak, masterPeak, activeVoices, streamActive(0/1), xrunCount }
  */
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetTelemetry(JNIEnv *env, jclass c, jlong p,
@@ -285,21 +326,28 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetTelemetry(JNIEn
     (void)c;
     StageRigDSP *dsp = DSP(p);
     if (!dsp) return;
-    float zp[8] = {0}, pp[5] = {0}, dp[4] = {0};
+    float zp[8] = {0}, pp[5] = {0}, dp[16] = {0};
     int zcap = zone ? (int)(*env)->GetArrayLength(env, zone) : 0;
     if (zcap < 0) zcap = 0;
     if (zcap > 8) zcap = 8;
+    int dcap = drum ? (int)(*env)->GetArrayLength(env, drum) : 0;
+    if (dcap < 0) dcap = 0;
+    if (dcap > 16) dcap = 16;
     float smp = 0.0f, pmp = 0.0f, mp = 0.0f;
     int voices = 0;
-    stagerig_get_telemetry_v3(dsp, zp, zcap > 0 ? zcap : 4, pp, dp, &smp, &pmp, &mp, &voices);
+    stagerig_get_telemetry_v4(dsp, zp, zcap > 0 ? zcap : 4, pp, dp, dcap > 0 ? dcap : 4, &smp, &pmp, &mp, &voices);
 
     int active = 0, aborted = 0;
     uint64_t cbs = 0, xr = 0, ago = 0;
     stagerig_get_stream_stats(dsp, &active, &aborted, &cbs, &xr, &ago);
 
     if (zone && zcap > 0) (*env)->SetFloatArrayRegion(env, zone, 0, zcap, zp);
-    if (pad) (*env)->SetFloatArrayRegion(env, pad, 0, 5, pp);
-    if (drum) (*env)->SetFloatArrayRegion(env, drum, 0, 4, dp);
+    if (pad) {
+        int pcap = (int)(*env)->GetArrayLength(env, pad);
+        if (pcap > 5) pcap = 5;
+        if (pcap > 0) (*env)->SetFloatArrayRegion(env, pad, 0, pcap, pp);
+    }
+    if (drum && dcap > 0) (*env)->SetFloatArrayRegion(env, drum, 0, dcap, dp);
     if (misc) {
         float m[6];
         m[0] = smp;
@@ -308,6 +356,8 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetTelemetry(JNIEn
         m[3] = (float)voices;
         m[4] = (active && !aborted) ? 1.0f : 0.0f;
         m[5] = (float)xr;
-        (*env)->SetFloatArrayRegion(env, misc, 0, 6, m);
+        int mcap = (int)(*env)->GetArrayLength(env, misc);
+        if (mcap > 6) mcap = 6;
+        if (mcap > 0) (*env)->SetFloatArrayRegion(env, misc, 0, mcap, m);
     }
 }

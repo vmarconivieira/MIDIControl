@@ -97,6 +97,11 @@ def main():
         assert 'id="btnAddZone"' in html, "Missing #btnAddZone"
         assert 'id="zoneChannelSelect"' in html, "Missing #zoneChannelSelect"
         assert 'id="maxZonesSelect"' in html, "Missing #maxZonesSelect"
+        assert 'id="octapadCountSelect"' in html, "Missing #octapadCountSelect"
+        assert 'id="ctrlProfileOctapadCount"' in html, "Missing #ctrlProfileOctapadCount"
+        assert 'id="engineHealthCard"' in html, "Missing #engineHealthCard"
+        assert 'id="zoneGainTrimRange"' in html, "Missing #zoneGainTrimRange"
+        assert 'id="btnImportSf2"' in html, "Missing #btnImportSf2"
         for bad in ("\U0001F3B5", "\U0001F3B9", "STAGE RIG WORKSTATION", "Arraste no knob ou na barra", "SHIMMER PAD"):
             assert bad not in html, f"Removed UI text/emoji still present: {bad!r}"
         ui_map_def = json.loads(zf.read("assets/config_defaults/ui_mappings.json").decode("utf-8"))
@@ -104,6 +109,15 @@ def main():
         origin_prof = json.loads(zf.read("assets/config_defaults/controller_profiles/Origin_62_P61x_AMW.json").decode("utf-8"))
         assert "vol_master_pad" in origin_prof.get("ui_mappings", {}), "Origin_62_P61x_AMW missing vol_master_pad"
         assert len(origin_prof.get("ui_mappings", {})) == 21, f"Origin_62_P61x_AMW should have 21 mappings"
+        assert origin_prof.get("octapad_count") == 4, f"Origin_62_P61x_AMW octapad_count != 4: {origin_prof.get('octapad_count')}"
+        for pname, expected_oc in [
+            ("Roland_XPS10.json", 0),
+            ("AMW_P61x_Live.json", 4),
+            ("Arturia_KeyLab_Essential_mk1.json", 8),
+            ("M_VAVE_SMK37_Pro.json", 16),
+        ]:
+            pobj = json.loads(zf.read(f"assets/config_defaults/controller_profiles/{pname}").decode("utf-8"))
+            assert pobj.get("octapad_count") == expected_oc, f"{pname} octapad_count != {expected_oc}: {pobj.get('octapad_count')}"
         prebuilt_so = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "native", "prebuilt", "arm64-v8a", "libstagerig_dsp.so")
         if os.path.isfile(prebuilt_so):
             import hashlib

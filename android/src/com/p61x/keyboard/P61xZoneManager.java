@@ -15,6 +15,7 @@ public final class P61xZoneManager {
     private static volatile int activeZoneCount = DEFAULT_ACTIVE_ZONES;
     private static final int[] ZONE_CHANNELS = new int[] { 1, 1, 1, 1, 1, 1, 1, 1 };
     private static final int[] ZONE_VELOCITY_CURVES = new int[] { 0, 0, 0, 0, 0, 0, 0, 0 };
+    private static final double[] ZONE_TRIM_DBS = new double[] { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
     private static volatile boolean[] ZONE_HAS_LIB = new boolean[MAX_ZONES];
     private static volatile boolean patchRemainEnabled = true;
     private static volatile String selectedAudioDeviceId = "";
@@ -107,6 +108,24 @@ public final class P61xZoneManager {
         return arr;
     }
 
+    public static double setZoneTrimDbState(int z, double dbTrim) {
+        if (z < 0 || z >= MAX_ZONES) return 0.0;
+        double clamped = Math.max(-12.0, Math.min(12.0, dbTrim));
+        ZONE_TRIM_DBS[z] = clamped;
+        return clamped;
+    }
+
+    public static JSONArray getTrimDbsJsonArray() {
+        JSONArray arr = new JSONArray();
+        try {
+            for (int z = 0; z < MAX_ZONES; z++) {
+                arr.put(ZONE_TRIM_DBS[z]);
+            }
+        } catch (Throwable ignored) {
+        }
+        return arr;
+    }
+
     public static boolean isPatchRemainEnabled() {
         return patchRemainEnabled;
     }
@@ -168,6 +187,7 @@ public final class P61xZoneManager {
             padBoolArray(p, "sustain_enables", true);
             padIntArray(p, "channels", 1);
             padIntArray(p, "velocity_curves", 0);
+            padDoubleArray(p, "trim_dbs", 0.0);
 
             JSONArray eqs = p.optJSONArray("eqs");
             if (eqs == null) {
@@ -298,6 +318,27 @@ public final class P61xZoneManager {
             arr.put(defVal);
         }
         return arr;
+    }
+
+    private static JSONArray padDoubleArray(JSONObject p, String key, double defVal) throws Exception {
+        JSONArray arr = p.optJSONArray(key);
+        if (arr == null) {
+            arr = new JSONArray();
+            p.put(key, arr);
+        }
+        while (arr.length() < MAX_ZONES) {
+            arr.put(defVal);
+        }
+        return arr;
+    }
+
+    public static void ensureDoubleArray(JSONObject preset, String key, int idx, double val, double defVal) {
+        if (preset == null || idx < 0 || idx >= MAX_ZONES) return;
+        try {
+            JSONArray arr = padDoubleArray(preset, key, defVal);
+            arr.put(idx, val);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static JSONArray padBoolArray(JSONObject p, String key, boolean defVal) throws Exception {

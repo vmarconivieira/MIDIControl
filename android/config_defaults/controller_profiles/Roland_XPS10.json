@@ -1,7 +1,7 @@
 {
-  "name": "Roland XPS-10 (Sliders + Pads + PC)",
-  "description": "Roland XPS-10: Sound Modify (Cutoff CC74, Res CC71, Atk CC73, Rel CC72, Cho CC93, Rev CC91), Partes Ch1-4 (CC7), Audio Pads Ch10 e Program Change 1-8.",
-  "updated_at": "2026-12-07 18:15:00",
+  "name": "Roland XPS-10 (Sliders + PC)",
+  "description": "Roland XPS-10: Sound Modify (Cutoff CC74, Res CC71, Atk CC73, Rel CC72, Cho CC93, Rev CC91), Partes Ch1-4 (CC7), Program Change 1-8. Octapad 0 (Audio Pads internos não enviam MIDI).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -94,34 +94,6 @@
       "label": "Ch1 CC 10",
       "invert": false
     },
-    "drum_pad_0": {
-      "type": "NOTE",
-      "number": 36,
-      "channel": "10",
-      "label": "N10:36",
-      "invert": false
-    },
-    "drum_pad_1": {
-      "type": "NOTE",
-      "number": 37,
-      "channel": "10",
-      "label": "N10:37",
-      "invert": false
-    },
-    "drum_pad_2": {
-      "type": "NOTE",
-      "number": 38,
-      "channel": "10",
-      "label": "N10:38",
-      "invert": false
-    },
-    "drum_pad_3": {
-      "type": "NOTE",
-      "number": 39,
-      "channel": "10",
-      "label": "N10:39",
-      "invert": false
-    },
     "patch_0": {
       "type": "PC",
       "number": 0,
@@ -178,5 +150,6 @@
       "label": "PC 7",
       "invert": false
     }
-  }
+  },
+  "octapad_count": 0
 }

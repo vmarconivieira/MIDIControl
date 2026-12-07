@@ -9,6 +9,7 @@ public final class UsbMidiController {
     private Context ctx;
     private P61xEngine engine;
     private EventListener listener;
+    private JSONObject uiMappings;
 
     public interface EventListener {
         void onMidiUiEvent(JSONObject ev);
@@ -29,14 +30,15 @@ public final class UsbMidiController {
         int channel = (status & 0x0F) + 1;
         String msgType = "other";
         Integer dispatchedDrum = null;
+        boolean drumReleaseHandled = false;
 
         if (cmd == 0x90) {
             if (d2 > 0) {
                 msgType = "note";
-                dispatchedDrum = matchDrumPad("note", channel, d1, d2);
+                dispatchedDrum = P61xOctapadHelper.matchDrumPad(this.uiMappings, "note", channel, d1, d2);
                 if (dispatchedDrum != null) {
                     int pIdx = dispatchedDrum.intValue();
-                    if (pIdx >= 0 && pIdx < 4 && ptr != 0L) {
+                    if (pIdx >= 0 && pIdx < P61xOctapadHelper.getOctapadCount() && ptr != 0L) {
                         NativeDsp.nativeTriggerDrumPad(ptr, pIdx, d2, 0);
                     }
                     emitUiMidi(sourceName, cmd, channel, d1, msgType, d2, dispatchedDrum);
@@ -44,9 +46,27 @@ public final class UsbMidiController {
                 }
             } else {
                 msgType = "note_off";
+                Integer offDrum = P61xOctapadHelper.matchDrumPad(this.uiMappings, "note", channel, d1, 127);
+                if (offDrum != null) {
+                    int oIdx = offDrum.intValue();
+                    if (oIdx >= 0 && oIdx < P61xOctapadHelper.getOctapadCount()
+                            && P61xOctapadHelper.isGateMode(oIdx) && ptr != 0L) {
+                        NativeDsp.nativeTriggerDrumPad(ptr, oIdx, 0, 1);
+                    }
+                    drumReleaseHandled = true;
+                }
             }
         } else if (cmd == 0x80) {
             msgType = "note_off";
+            Integer offDrum = P61xOctapadHelper.matchDrumPad(this.uiMappings, "note", channel, d1, 127);
+            if (offDrum != null) {
+                int oIdx = offDrum.intValue();
+                if (oIdx >= 0 && oIdx < P61xOctapadHelper.getOctapadCount()
+                        && P61xOctapadHelper.isGateMode(oIdx) && ptr != 0L) {
+                    NativeDsp.nativeTriggerDrumPad(ptr, oIdx, 0, 1);
+                }
+                drumReleaseHandled = true;
+            }
         } else if (cmd == 0xB0) {
             msgType = "cc";
         } else if (cmd == 0xC0) {
@@ -56,7 +76,7 @@ public final class UsbMidiController {
         }
 
         boolean allowSynth = (channel != 10) || P61xZoneManager.isAnyActiveZoneOnChannel10();
-        if (allowSynth && ptr != 0L) {
+        if (allowSynth && ptr != 0L && !drumReleaseHandled) {
             if (cmd == 0x90) {
                 if (!isMappedTriggerNote(d1, channel)) {
                     if (d2 > 0) {

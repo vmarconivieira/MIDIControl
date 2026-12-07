@@ -1,7 +1,7 @@
 {
   "name": "M-VAVE SMK-25 (8 Knobs + 16 Pads)",
-  "description": "M-VAVE SMK-25 / SMK-25 II: Knobs Bank A CC 14-21 (Vol/Masters/FX) + Bank B CC 22-29 + Pads Ch10 N36-47.",
-  "updated_at": "2026-12-07 18:15:00",
+  "description": "M-VAVE SMK-25 / II: Knobs Bank A CC 14-21 + Bank B CC 22-29 e 16 Pads Ch10 N36-51 (Bank A+B).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -115,34 +115,6 @@
       "label": "CC 29",
       "invert": false
     },
-    "drum_pad_0": {
-      "type": "NOTE",
-      "number": 36,
-      "channel": "10",
-      "label": "N10:36",
-      "invert": false
-    },
-    "drum_pad_1": {
-      "type": "NOTE",
-      "number": 37,
-      "channel": "10",
-      "label": "N10:37",
-      "invert": false
-    },
-    "drum_pad_2": {
-      "type": "NOTE",
-      "number": 38,
-      "channel": "10",
-      "label": "N10:38",
-      "invert": false
-    },
-    "drum_pad_3": {
-      "type": "NOTE",
-      "number": 39,
-      "channel": "10",
-      "label": "N10:39",
-      "invert": false
-    },
     "mute_z1": {
       "type": "NOTE",
       "number": 40,
@@ -198,6 +170,119 @@
       "channel": "10",
       "label": "N10:47",
       "invert": false
+    },
+    "drum_pad_0": {
+      "type": "NOTE",
+      "number": 36,
+      "channel": "10",
+      "label": "N10:36",
+      "invert": false
+    },
+    "drum_pad_1": {
+      "type": "NOTE",
+      "number": 37,
+      "channel": "10",
+      "label": "N10:37",
+      "invert": false
+    },
+    "drum_pad_2": {
+      "type": "NOTE",
+      "number": 38,
+      "channel": "10",
+      "label": "N10:38",
+      "invert": false
+    },
+    "drum_pad_3": {
+      "type": "NOTE",
+      "number": 39,
+      "channel": "10",
+      "label": "N10:39",
+      "invert": false
+    },
+    "drum_pad_4": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "drum_pad_5": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "drum_pad_6": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "drum_pad_7": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    },
+    "drum_pad_8": {
+      "type": "NOTE",
+      "number": 44,
+      "channel": "10",
+      "label": "N10:44",
+      "invert": false
+    },
+    "drum_pad_9": {
+      "type": "NOTE",
+      "number": 45,
+      "channel": "10",
+      "label": "N10:45",
+      "invert": false
+    },
+    "drum_pad_10": {
+      "type": "NOTE",
+      "number": 46,
+      "channel": "10",
+      "label": "N10:46",
+      "invert": false
+    },
+    "drum_pad_11": {
+      "type": "NOTE",
+      "number": 47,
+      "channel": "10",
+      "label": "N10:47",
+      "invert": false
+    },
+    "drum_pad_12": {
+      "type": "NOTE",
+      "number": 48,
+      "channel": "10",
+      "label": "N10:48",
+      "invert": false
+    },
+    "drum_pad_13": {
+      "type": "NOTE",
+      "number": 49,
+      "channel": "10",
+      "label": "N10:49",
+      "invert": false
+    },
+    "drum_pad_14": {
+      "type": "NOTE",
+      "number": 50,
+      "channel": "10",
+      "label": "N10:50",
+      "invert": false
+    },
+    "drum_pad_15": {
+      "type": "NOTE",
+      "number": 51,
+      "channel": "10",
+      "label": "N10:51",
+      "invert": false
     }
-  }
+  },
+  "octapad_count": 16
 }

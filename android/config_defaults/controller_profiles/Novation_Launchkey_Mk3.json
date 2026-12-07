@@ -1,7 +1,7 @@
 {
-  "name": "Novation Launchkey 49/61 Mk3",
-  "description": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 8 Pads Ch10.",
-  "updated_at": "2026-12-07 18:15:00",
+  "name": "Novation Launchkey 49/61 Mk3 (16 Pads)",
+  "description": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 16 Pads físicos 2x8 Ch10 (N36-51).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -122,6 +122,34 @@
       "label": "CC 28",
       "invert": false
     },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    },
     "drum_pad_0": {
       "type": "NOTE",
       "number": 36,
@@ -150,33 +178,90 @@
       "label": "N10:39",
       "invert": false
     },
-    "prev_patch": {
+    "drum_pad_4": {
       "type": "NOTE",
       "number": 40,
       "channel": "10",
       "label": "N10:40",
       "invert": false
     },
-    "next_patch": {
+    "drum_pad_5": {
       "type": "NOTE",
       "number": 41,
       "channel": "10",
       "label": "N10:41",
       "invert": false
     },
-    "pad_toggle": {
+    "drum_pad_6": {
       "type": "NOTE",
       "number": 42,
       "channel": "10",
       "label": "N10:42",
       "invert": false
     },
-    "btn_panic": {
+    "drum_pad_7": {
       "type": "NOTE",
       "number": 43,
       "channel": "10",
       "label": "N10:43",
       "invert": false
+    },
+    "drum_pad_8": {
+      "type": "NOTE",
+      "number": 44,
+      "channel": "10",
+      "label": "N10:44",
+      "invert": false
+    },
+    "drum_pad_9": {
+      "type": "NOTE",
+      "number": 45,
+      "channel": "10",
+      "label": "N10:45",
+      "invert": false
+    },
+    "drum_pad_10": {
+      "type": "NOTE",
+      "number": 46,
+      "channel": "10",
+      "label": "N10:46",
+      "invert": false
+    },
+    "drum_pad_11": {
+      "type": "NOTE",
+      "number": 47,
+      "channel": "10",
+      "label": "N10:47",
+      "invert": false
+    },
+    "drum_pad_12": {
+      "type": "NOTE",
+      "number": 48,
+      "channel": "10",
+      "label": "N10:48",
+      "invert": false
+    },
+    "drum_pad_13": {
+      "type": "NOTE",
+      "number": 49,
+      "channel": "10",
+      "label": "N10:49",
+      "invert": false
+    },
+    "drum_pad_14": {
+      "type": "NOTE",
+      "number": 50,
+      "channel": "10",
+      "label": "N10:50",
+      "invert": false
+    },
+    "drum_pad_15": {
+      "type": "NOTE",
+      "number": 51,
+      "channel": "10",
+      "label": "N10:51",
+      "invert": false
     }
-  }
+  },
+  "octapad_count": 16
 }

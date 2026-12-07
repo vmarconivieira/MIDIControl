@@ -195,13 +195,39 @@ public final class P61xUpdater {
                     boolean differentCode = remoteCode > 0 && remoteCode != localCode;
                     boolean hasUpdate = differentName || differentCode;
 
+                    if (!hasApkAsset && !apkUrl.isEmpty() && apkUrl.startsWith("https://")) {
+                        try {
+                            HttpURLConnection hc = (HttpURLConnection) new URL(apkUrl).openConnection();
+                            hc.setRequestMethod("HEAD");
+                            hc.setConnectTimeout(6000);
+                            hc.setReadTimeout(6000);
+                            hc.setInstanceFollowRedirects(true);
+                            hc.setRequestProperty("User-Agent", "P61xConsole-Android/" + localName);
+                            int code = hc.getResponseCode();
+                            if (code >= 200 && code < 400) {
+                                hasApkAsset = true;
+                                if (apkSize <= 0 && hc.getContentLengthLong() > 0) {
+                                    apkSize = hc.getContentLengthLong();
+                                }
+                            }
+                            hc.disconnect();
+                        } catch (Throwable ignored) {
+                            hasApkAsset = false;
+                        }
+                    }
+                    if (hasUpdate && !hasApkAsset) {
+                        notesText = notesText + (notesText.isEmpty() ? "" : "\n")
+                                + "• ⏳ Compilando novo APK no GitHub Actions — tente novamente em ~2 min.";
+                    }
+
                     ev.put("ok", true);
                     ev.put("hasUpdate", hasUpdate);
-                    ev.put("hasApkAsset", hasApkAsset || (!apkUrl.isEmpty() && apkUrl.startsWith("https://")));
+                    ev.put("hasApkAsset", hasApkAsset);
+                    ev.put("assetPending", hasUpdate && !hasApkAsset);
                     ev.put("remoteVersionName", !normRemote.isEmpty() ? normRemote : localName);
                     ev.put("remoteVersionCode", remoteCode);
                     ev.put("remoteTag", !remoteTag.isEmpty() ? remoteTag : ("v" + normRemote));
-                    ev.put("apkUrl", apkUrl);
+                    ev.put("apkUrl", hasApkAsset ? apkUrl : releaseUrl);
                     ev.put("apkSizeBytes", apkSize);
                     ev.put("releaseUrl", releaseUrl);
                     ev.put("notes", notesText);

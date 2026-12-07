@@ -25,6 +25,8 @@ public final class NativeDsp {
     public static native void nativeNoteOff(long ptr, int note);
     public static native void nativeSendPerformanceCc(long ptr, int cc, int val);
     public static native void nativeTriggerDrumPad(long ptr, int pad, int vel, int stopOnly);
+    public static native void nativeSetDrumPadSample(long ptr, int pad, float[] interleavedLr, int frames);
+    public static native void nativeSetDrumPadParams(long ptr, int pad, int volume, int muted, int loop);
 
     public static native void nativeSetZoneParams(
             long ptr, int zone, int transpose, int keyLow, int keyHigh,
@@ -61,4 +63,10 @@ public final class NativeDsp {
     public static native void nativeReleaseHeldNotes(long ptr);
 
     public static native int nativeIsSfidInUse(long ptr, int sfid);
+
+    public static native void nativeSetZoneGainTrim(long ptr, int zone, float dbTrim);
+
+    public static native void nativeSetDrumPadPro(long ptr, int pad, int chokeGroup, int triggerMode, int panCc);
+
+    public static native void nativeGetEngineHealth(long ptr, float[] outHealth);
 }

@@ -288,7 +288,9 @@ public final class P61xBackupHelper {
                 || "midi_mappings.json".equals(rel)
                 || "favorites.json".equals(rel)
                 || "drum_pads_state.json".equals(rel)
+                || "drum_kits.json".equals(rel)
                 || "controller_state.json".equals(rel)
+                || "user_timbres.json".equals(rel)
                 || "custom_catalog.json".equals(rel)) {
             return true;
         }

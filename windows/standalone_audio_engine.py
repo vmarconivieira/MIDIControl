@@ -38,6 +38,8 @@ DSP_SO_NAME = (
 DSP_SO_PATH = os.path.join(DSP_DIR, DSP_SO_NAME)
 AUDIO_CONFIG_FILE = os.path.join(CONFIG_DIR, "audio_config.json")
 DRUM_PADS_STATE_FILE = os.path.join(CONFIG_DIR, "drum_pads_state.json")
+DRUM_KITS_FILE = os.path.join(CONFIG_DIR, "drum_kits.json")
+MAX_DRUM_PADS = 16
 
 PAD_LOOPS_DIR = os.path.join(BASE_DIR, "pad_loops")
 DRUM_PADS_DIR = os.path.join(BASE_DIR, "drum_pads")
@@ -431,11 +433,22 @@ class StandaloneAudioEngine:
         self.pad_mutes: List[bool] = [False] * len(PAD_LAYERS_SPEC)
         self.pad_peaks: List[float] = [0.0] * len(PAD_LAYERS_SPEC)
 
-        # 4-Slot Stereo Drum Pads State
+        # 16-Slot Configurável Stereo Octapad State (default 4 active pads)
         self.drum_catalog: List[dict] = []
         self.drum_pads: List[dict] = []
-        self.drum_peaks: List[float] = [0.0] * 4
+        self.drum_pad_count: int = 4
+        self.drum_peaks: List[float] = [0.0] * MAX_DRUM_PADS
+        self.zone_trim_dbs: List[float] = [0.0] * MAX_ZONES
+        self.engine_health: dict = {
+            "sf2_voices": 0,
+            "sfz_voices": 0,
+            "sfz_insts": 0,
+            "sfz_preload_kb": 0,
+            "sfz_underruns": 0,
+            "cpu_load_pct": 0.0,
+        }
         self._init_drum_pads_metadata()
+        self._upgrade_drum_pads_to_16()
 
         # Real-time telemetry state
         self.last_synth_master_peak: float = 0.0
@@ -709,6 +722,46 @@ class StandaloneAudioEngine:
         if hasattr(L, "stagerig_release_held_notes"):
             L.stagerig_release_held_notes.argtypes = [ctypes.c_void_p]
             L.stagerig_release_held_notes.restype = None
+        if hasattr(L, "stagerig_load_sfz"):
+            L.stagerig_load_sfz.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            L.stagerig_load_sfz.restype = ctypes.c_int
+        if hasattr(L, "stagerig_set_zone_gain_trim"):
+            L.stagerig_set_zone_gain_trim.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_float]
+            L.stagerig_set_zone_gain_trim.restype = None
+        if hasattr(L, "stagerig_set_drum_pad_pro"):
+            L.stagerig_set_drum_pad_pro.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_int,
+            ]
+            L.stagerig_set_drum_pad_pro.restype = None
+        if hasattr(L, "stagerig_get_telemetry_v4"):
+            L.stagerig_get_telemetry_v4.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            L.stagerig_get_telemetry_v4.restype = None
+        if hasattr(L, "stagerig_get_engine_health"):
+            L.stagerig_get_engine_health.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(ctypes.c_longlong),
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_float),
+            ]
+            L.stagerig_get_engine_health.restype = None
 
     def _load_audio_config(self) -> None:
         if os.path.isfile(AUDIO_CONFIG_FILE):
@@ -841,9 +894,95 @@ class StandaloneAudioEngine:
         try:
             os.makedirs(CONFIG_DIR, exist_ok=True)
             with open(DRUM_PADS_STATE_FILE, "w", encoding="utf-8") as f:
-                json.dump({"pads": self.drum_pads}, f, indent=2, ensure_ascii=False)
+                json.dump(
+                    {"count": int(self.drum_pad_count), "pads": self.drum_pads},
+                    f,
+                    indent=2,
+                    ensure_ascii=False,
+                )
         except Exception:
             pass
+
+    def _upgrade_drum_pads_to_16(self) -> None:
+        saved_pads = []
+        saved_count = 4
+        if os.path.isfile(DRUM_PADS_STATE_FILE):
+            try:
+                with open(DRUM_PADS_STATE_FILE, "r", encoding="utf-8") as f:
+                    sdata = json.load(f)
+                if isinstance(sdata.get("pads"), list):
+                    saved_pads = sdata["pads"][:MAX_DRUM_PADS]
+                if "count" in sdata:
+                    saved_count = max(0, min(MAX_DRUM_PADS, int(sdata["count"])))
+            except Exception:
+                pass
+        self.drum_pad_count = saved_count
+
+        fallback_names = [
+            ("Kick", "Kick"), ("Snare", "Snare"), ("Clap / Rim", "Clap"), ("Hi-Hat / Ride", "Hat"),
+            ("Crash / Swell", "Crash"), ("Tom 1", "Tom"), ("Tom 2", "Tom"), ("Tom 3 / Surdo", "Tom"),
+            ("Sub Drop / 808", "Sub"), ("Shaker / Loop", "Perc"), ("Snap / Perc", "Perc"), ("Ride Bell", "Cymbal"),
+            ("FX Riser", "FX"), ("Stomp / Hit", "Perc"), ("Tambourine", "Perc"), ("Pad FX Hit", "FX"),
+        ]
+        # Discover custom WAV/FLAC/OGG files inside CUSTOM_DRUMS_DIR so they appear in catalog
+        os.makedirs(CUSTOM_DRUMS_DIR, exist_ok=True)
+        existing_ids = {s.get("id") for s in self.drum_catalog}
+        for fn in sorted(os.listdir(CUSTOM_DRUMS_DIR)):
+            low = fn.lower()
+            if not low.endswith((".wav", ".flac", ".ogg")):
+                continue
+            sid = "custom_" + os.path.splitext(fn)[0]
+            if sid not in existing_ids:
+                self.drum_catalog.append(
+                    {
+                        "id": sid,
+                        "filename": fn,
+                        "custom_path": os.path.join(CUSTOM_DRUMS_DIR, fn),
+                        "name": os.path.splitext(fn)[0].replace("_", " "),
+                        "category": "Custom",
+                        "style": "User",
+                    }
+                )
+                existing_ids.add(sid)
+
+        upgraded: List[dict] = []
+        cat_len = len(self.drum_catalog)
+        for i in range(MAX_DRUM_PADS):
+            base = dict(saved_pads[i]) if i < len(saved_pads) else (
+                dict(self.drum_pads[i]) if i < len(self.drum_pads) else {}
+            )
+            default_samp = self.drum_catalog[i % cat_len] if cat_len > 0 else {}
+            def_label, def_cat = fallback_names[i]
+            trig_mode = int(base.get("trigger_mode", 1 if base.get("loop") else 0))
+            trig_mode = max(0, min(2, trig_mode))
+            pad_entry = {
+                "index": i,
+                "name": base.get("name") or default_samp.get("name") or f"Pad {i + 1} ({def_label})",
+                "category": base.get("category") or default_samp.get("category") or def_cat,
+                "style": base.get("style") or default_samp.get("style") or "Worship",
+                "sample_id": base.get("sample_id") or default_samp.get("id", ""),
+                "volume": max(0, min(127, int(base.get("volume", 112)))),
+                "muted": bool(base.get("muted", False)),
+                "loop": bool(base.get("loop", trig_mode == 1)),
+                "trigger_mode": trig_mode,
+                "choke_group": max(0, min(4, int(base.get("choke_group", 0)))),
+                "pan": max(0, min(127, int(base.get("pan", 64)))),
+            }
+            upgraded.append(pad_entry)
+        self.drum_pads = upgraded
+
+    def _sync_drum_pad_pro_to_dsp(self, pad_idx: int) -> None:
+        if self._shutting_down or not self._dsp or pad_idx < 0 or pad_idx >= len(self.drum_pads):
+            return
+        pad = self.drum_pads[pad_idx]
+        if hasattr(self._lib, "stagerig_set_drum_pad_pro"):
+            self._lib.stagerig_set_drum_pad_pro(
+                self._dsp,
+                int(pad_idx),
+                int(pad.get("choke_group", 0)),
+                int(pad.get("trigger_mode", 1 if pad.get("loop") else 0)),
+                int(pad.get("pan", 64)),
+            )
 
     def _load_drum_slot_into_dsp(self, pad_idx: int) -> None:
         if self._shutting_down or not self._dsp or pad_idx < 0 or pad_idx >= len(self.drum_pads):
@@ -893,10 +1032,11 @@ class StandaloneAudioEngine:
             self.pad_ready = any_loaded
         self._sync_pad_to_dsp()
 
-        for d in range(4):
+        for d in range(len(self.drum_pads)):
             if self._shutting_down:
                 return
             self._load_drum_slot_into_dsp(d)
+            self._sync_drum_pad_pro_to_dsp(d)
 
     # -------------------------------------------------------------------------
     # Audio Output Device & Native C Zero-GIL PortAudio Stream Lifecycle
@@ -1279,7 +1419,11 @@ class StandaloneAudioEngine:
                     except Exception:
                         pass
 
-            sfid = int(self._lib.stagerig_load_soundfont(self._dsp, sf2_path.encode("utf-8")))
+            sf_low = sf2_path.lower()
+            if sf_low.endswith((".sfz", ".wav", ".flac", ".ogg")) and hasattr(self._lib, "stagerig_load_sfz"):
+                sfid = int(self._lib.stagerig_load_sfz(self._dsp, sf2_path.encode("utf-8")))
+            else:
+                sfid = int(self._lib.stagerig_load_soundfont(self._dsp, sf2_path.encode("utf-8")))
             if sfid > 0:
                 self._loaded_sfids[sf2_path] = sfid
             return sfid
@@ -1298,9 +1442,19 @@ class StandaloneAudioEngine:
             self._lib.stagerig_set_zone_program(
                 self._dsp, z, sfid, int(info["bank"]), int(info["prog"])
             )
+            trim_v = float(info.get("trim_db", 0.0) or 0.0)
+            self.set_zone_gain_trim(z, trim_v)
             if hasattr(self._lib, "stagerig_set_zone_enabled"):
                 self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if z < self.active_zones else 0)
         return info
+
+    def set_zone_gain_trim(self, zone_idx: int, db_trim: float) -> float:
+        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
+        t = max(-12.0, min(12.0, float(db_trim)))
+        self.zone_trim_dbs[z] = t
+        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_zone_gain_trim"):
+            self._lib.stagerig_set_zone_gain_trim(self._dsp, z, float(t))
+        return t
 
     def set_zone_channel(self, zone_idx: int, channel: int) -> int:
         z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
@@ -1363,6 +1517,7 @@ class StandaloneAudioEngine:
             sustains = preset.get("sustain_enables", [True] * MAX_ZONES)
             channels = preset.get("channels", [1] * MAX_ZONES)
             vel_curves = preset.get("velocity_curves", [0] * MAX_ZONES)
+            trim_dbs = preset.get("trim_dbs", [0.0] * MAX_ZONES)
 
             active_z = max(4, min(self.max_zones, int(preset.get("zone_count", 4) or 4)))
             for z_chk in range(active_z, min(self.max_zones, len(libs))):
@@ -1399,6 +1554,8 @@ class StandaloneAudioEngine:
                 self._lib.stagerig_set_zone_params(self._dsp, z, tr, kl, kh, 0, 127, sus, 1)
                 vc = int(vel_curves[z]) if z < len(vel_curves) else 0
                 self.set_zone_velocity_curve(z, vc)
+                tz = float(trim_dbs[z]) if z < len(trim_dbs) else 0.0
+                self.set_zone_gain_trim(z, tz)
                 ch_z = max(0, min(16, int(channels[z]) if z < len(channels) else 1))
                 self.zone_channels[z] = ch_z
                 if hasattr(self._lib, "stagerig_set_zone_channel"):
@@ -1413,7 +1570,13 @@ class StandaloneAudioEngine:
                 if self._shutting_down or (target_seq is not None and target_seq != self._preset_apply_seq):
                     return
                 if z < len(libs) and str(libs[z] or "").strip():
-                    self.set_zone_timbre(z, libs[z])
+                    info_z = self.set_zone_timbre(z, libs[z])
+                    # Preserve explicit per-preset trim override if specified
+                    tz_preset = float(trim_dbs[z]) if z < len(trim_dbs) else 0.0
+                    if abs(tz_preset) > 0.05:
+                        self.set_zone_gain_trim(z, tz_preset)
+                    elif info_z and abs(float(info_z.get("trim_db", 0.0) or 0.0)) > 0.05:
+                        self.set_zone_gain_trim(z, float(info_z.get("trim_db", 0.0) or 0.0))
 
             used_chs = {max(1, min(16, self.zone_channels[z])) for z in range(active_z)}
             used_chs.add(1)
@@ -1774,29 +1937,59 @@ class StandaloneAudioEngine:
             }
 
     # -------------------------------------------------------------------------
-    # 4-Slot Stereo Drum Pads Controls
+    # 0..16-Slot Configurable Stereo Octapad Controls
     # -------------------------------------------------------------------------
+    def _load_drum_kits_raw(self) -> Dict[str, dict]:
+        if os.path.isfile(DRUM_KITS_FILE):
+            try:
+                with open(DRUM_KITS_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+            except Exception:
+                pass
+        return {}
+
+    def _save_drum_kits_raw(self, kits: Dict[str, dict]) -> None:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(DRUM_KITS_FILE, "w", encoding="utf-8") as f:
+            json.dump(kits, f, indent=2, ensure_ascii=False)
+
     def get_drum_pads_state(self) -> dict:
+        kits = sorted(self._load_drum_kits_raw().keys())
         return {
+            "count": int(self.drum_pad_count),
             "pads": copy.deepcopy(self.drum_pads) if "copy" in globals() else list(self.drum_pads),
             "catalog": list(self.drum_catalog),
+            "kits": kits,
         }
+
+    def set_drum_pad_count(self, count: int) -> dict:
+        c = max(0, min(MAX_DRUM_PADS, int(count)))
+        with self._lock:
+            prev = self.drum_pad_count
+            self.drum_pad_count = c
+            self._save_drum_pads_state()
+        if c < prev:
+            for d in range(c, MAX_DRUM_PADS):
+                self.stop_drum_pad(d)
+        return self.get_drum_pads_state()
 
     def trigger_drum_pad(self, pad_idx: int, velocity: int = 115) -> None:
         if self._shutting_down or not self._dsp:
             return
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         vel = max(1, min(127, int(velocity)))
         self._lib.stagerig_trigger_drum_pad(self._dsp, idx, vel, 0)
 
     def stop_drum_pad(self, pad_idx: int) -> None:
         if self._shutting_down or not self._dsp:
             return
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         self._lib.stagerig_trigger_drum_pad(self._dsp, idx, 0, 1)
 
     def set_drum_pad_volume(self, pad_idx: int, volume: int) -> None:
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         v = max(0, min(127, int(volume)))
         with self._lock:
             self.drum_pads[idx]["volume"] = v
@@ -1808,7 +2001,7 @@ class StandaloneAudioEngine:
             )
 
     def set_drum_pad_mute(self, pad_idx: int, muted: bool) -> None:
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         m = bool(muted)
         with self._lock:
             self.drum_pads[idx]["muted"] = m
@@ -1822,19 +2015,41 @@ class StandaloneAudioEngine:
                 self.stop_drum_pad(idx)
 
     def set_drum_pad_loop(self, pad_idx: int, loop: bool) -> None:
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         lp = bool(loop)
+        tmode = 1 if lp else 0
         with self._lock:
             self.drum_pads[idx]["loop"] = lp
+            self.drum_pads[idx]["trigger_mode"] = tmode
             self._save_drum_pads_state()
             pad = self.drum_pads[idx]
         if not self._shutting_down and self._dsp:
             self._lib.stagerig_set_drum_pad_params(
                 self._dsp, idx, int(pad.get("volume", 112)), 1 if pad.get("muted") else 0, 1 if lp else 0
             )
+            self._sync_drum_pad_pro_to_dsp(idx)
+
+    def set_drum_pad_pro(self, pad_idx: int, choke_group: int, trigger_mode: int, pan: int = 64) -> dict:
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
+        cg = max(0, min(4, int(choke_group)))
+        tm = max(0, min(2, int(trigger_mode)))
+        pn = max(0, min(127, int(pan)))
+        with self._lock:
+            self.drum_pads[idx]["choke_group"] = cg
+            self.drum_pads[idx]["trigger_mode"] = tm
+            self.drum_pads[idx]["loop"] = (tm == 1)
+            self.drum_pads[idx]["pan"] = pn
+            self._save_drum_pads_state()
+            pad = self.drum_pads[idx]
+        if not self._shutting_down and self._dsp:
+            self._lib.stagerig_set_drum_pad_params(
+                self._dsp, idx, int(pad.get("volume", 112)), 1 if pad.get("muted") else 0, 1 if pad.get("loop") else 0
+            )
+            self._sync_drum_pad_pro_to_dsp(idx)
+        return self.get_drum_pads_state()
 
     def set_drum_pad_sample(self, pad_idx: int, sample_id: str) -> dict:
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         sid = str(sample_id or "").strip()
         samp = next((s for s in self.drum_catalog if s.get("id") == sid), None)
         if samp:
@@ -1845,10 +2060,11 @@ class StandaloneAudioEngine:
                 self.drum_pads[idx]["style"] = samp.get("style", "Worship")
                 self._save_drum_pads_state()
             self._load_drum_slot_into_dsp(idx)
+            self._sync_drum_pad_pro_to_dsp(idx)
         return self.get_drum_pads_state()
 
     def import_custom_drum_sample(self, pad_idx: int, src_file: str) -> dict:
-        idx = max(0, min(3, int(pad_idx)))
+        idx = max(0, min(MAX_DRUM_PADS - 1, int(pad_idx)))
         if not os.path.isfile(src_file):
             return {"imported": False, "drum_pads": self.get_drum_pads_state()}
         os.makedirs(CUSTOM_DRUMS_DIR, exist_ok=True)
@@ -1869,19 +2085,126 @@ class StandaloneAudioEngine:
         self.set_drum_pad_sample(idx, sid)
         return {"imported": True, "filename": fname, "drum_pads": self.get_drum_pads_state()}
 
+    def import_octapad_folder(self, folder_path: str) -> dict:
+        if not folder_path or not os.path.isdir(folder_path):
+            return {"imported": False, "count": 0, "drum_pads": self.get_drum_pads_state()}
+        os.makedirs(CUSTOM_DRUMS_DIR, exist_ok=True)
+        audio_files: List[str] = []
+        for r, _, fns in os.walk(folder_path):
+            for fn in sorted(fns):
+                if fn.lower().endswith((".wav", ".flac", ".ogg")):
+                    audio_files.append(os.path.join(r, fn))
+        added_ids: List[str] = []
+        for fp in audio_files[:48]:
+            fn = os.path.basename(fp)
+            dest = os.path.join(CUSTOM_DRUMS_DIR, fn)
+            try:
+                if os.path.abspath(fp) != os.path.abspath(dest):
+                    shutil.copy2(fp, dest)
+                sid = "custom_" + os.path.splitext(fn)[0]
+                entry = {
+                    "id": sid,
+                    "filename": fn,
+                    "custom_path": dest,
+                    "name": os.path.splitext(fn)[0].replace("_", " "),
+                    "category": os.path.basename(os.path.dirname(fp)) or "Custom",
+                    "style": "Octapad",
+                }
+                self.drum_catalog = [s for s in self.drum_catalog if s.get("id") != sid] + [entry]
+                added_ids.append(sid)
+            except Exception:
+                pass
+        limit = min(MAX_DRUM_PADS, max(self.drum_pad_count, min(16, len(added_ids))))
+        for idx, sid in enumerate(added_ids[:limit]):
+            self.set_drum_pad_sample(idx, sid)
+        if limit > self.drum_pad_count and len(added_ids) > self.drum_pad_count:
+            self.set_drum_pad_count(min(16, max(self.drum_pad_count, len(added_ids))))
+        return {"imported": bool(added_ids), "count": len(added_ids), "drum_pads": self.get_drum_pads_state()}
+
+    def save_drum_kit(self, kit_name: str) -> dict:
+        name = str(kit_name or "").strip()
+        if not name:
+            return {"ok": False, "drum_pads": self.get_drum_pads_state()}
+        kits = self._load_drum_kits_raw()
+        kits[name] = {
+            "count": int(self.drum_pad_count),
+            "pads": copy.deepcopy(self.drum_pads),
+        }
+        self._save_drum_kits_raw(kits)
+        return {"ok": True, "kit": name, "drum_pads": self.get_drum_pads_state()}
+
+    def load_drum_kit(self, kit_name: str) -> dict:
+        kits = self._load_drum_kits_raw()
+        kit = kits.get(str(kit_name or "").strip())
+        if not isinstance(kit, dict):
+            return {"ok": False, "drum_pads": self.get_drum_pads_state()}
+        with self._lock:
+            if "count" in kit:
+                self.drum_pad_count = max(0, min(MAX_DRUM_PADS, int(kit["count"])))
+            if isinstance(kit.get("pads"), list):
+                for i in range(min(MAX_DRUM_PADS, len(kit["pads"]))):
+                    if isinstance(kit["pads"][i], dict):
+                        self.drum_pads[i].update(kit["pads"][i])
+                        self.drum_pads[i]["index"] = i
+            self._save_drum_pads_state()
+        for d in range(len(self.drum_pads)):
+            self._load_drum_slot_into_dsp(d)
+            self._sync_drum_pad_pro_to_dsp(d)
+        return {"ok": True, "kit": kit_name, "drum_pads": self.get_drum_pads_state()}
+
+    def get_engine_health(self) -> dict:
+        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_get_engine_health"):
+            sf2v = ctypes.c_int(0)
+            sfzv = ctypes.c_int(0)
+            sfzi = ctypes.c_int(0)
+            sfz_kb = ctypes.c_longlong(0)
+            sfz_ur = ctypes.c_uint64(0)
+            cpu_pct = ctypes.c_float(0.0)
+            self._lib.stagerig_get_engine_health(
+                self._dsp,
+                ctypes.byref(sf2v),
+                ctypes.byref(sfzv),
+                ctypes.byref(sfzi),
+                ctypes.byref(sfz_kb),
+                ctypes.byref(sfz_ur),
+                ctypes.byref(cpu_pct),
+            )
+            self.engine_health = {
+                "sf2_voices": int(sf2v.value),
+                "sfz_voices": int(sfzv.value),
+                "sfz_insts": int(sfzi.value),
+                "sfz_preload_kb": int(sfz_kb.value),
+                "sfz_underruns": int(sfz_ur.value),
+                "cpu_load_pct": round(float(cpu_pct.value), 1),
+            }
+        return dict(self.engine_health)
+
     # -------------------------------------------------------------------------
     # Telemetry & Lifecycle
     # -------------------------------------------------------------------------
     def get_telemetry(self) -> dict:
         z_peaks = (ctypes.c_float * MAX_ZONES)()
         p_peaks_c = (ctypes.c_float * 5)()
-        d_peaks_c = (ctypes.c_float * 4)()
+        d_peaks_c = (ctypes.c_float * MAX_DRUM_PADS)()
         sm_peak_c = ctypes.c_float()
         pm_peak_c = ctypes.c_float()
         m_peak_c = ctypes.c_float()
         voices = ctypes.c_int()
         if not self._shutting_down and self._dsp:
-            if hasattr(self._lib, "stagerig_get_telemetry_v3"):
+            if hasattr(self._lib, "stagerig_get_telemetry_v4"):
+                self._lib.stagerig_get_telemetry_v4(
+                    self._dsp,
+                    z_peaks,
+                    MAX_ZONES,
+                    p_peaks_c,
+                    d_peaks_c,
+                    MAX_DRUM_PADS,
+                    ctypes.byref(sm_peak_c),
+                    ctypes.byref(pm_peak_c),
+                    ctypes.byref(m_peak_c),
+                    ctypes.byref(voices),
+                )
+            elif hasattr(self._lib, "stagerig_get_telemetry_v3"):
                 self._lib.stagerig_get_telemetry_v3(
                     self._dsp,
                     z_peaks,
@@ -1908,7 +2231,7 @@ class StandaloneAudioEngine:
             n_pad = min(5, len(self.pad_peaks))
             for i in range(n_pad):
                 self.pad_peaks[i] = max(float(p_peaks_c[i]), self.pad_peaks[i] * 0.72)
-            for d in range(4):
+            for d in range(MAX_DRUM_PADS):
                 self.drum_peaks[d] = max(float(d_peaks_c[d]), self.drum_peaks[d] * 0.72)
             self.last_synth_master_peak = max(float(sm_peak_c.value), self.last_synth_master_peak * 0.72)
             self.last_pad_master_peak = max(float(pm_peak_c.value), self.last_pad_master_peak * 0.72)
@@ -1921,10 +2244,12 @@ class StandaloneAudioEngine:
 
         active, aborted, cb_count, xruns, _ = self._get_c_stream_stats()
         self.stream_active = bool(active and not aborted)
+        health = self.get_engine_health()
         return {
             "zone_vu": [round(float(z_peaks[i]), 3) for i in range(MAX_ZONES)],
             "pad_vu": p_peaks,
             "drum_vu": d_peaks,
+            "drum_pad_count": int(self.drum_pad_count),
             "synth_master_vu": sm_peak,
             "pad_master_vu": pm_peak,
             "master_vu": m_peak,
@@ -1937,6 +2262,7 @@ class StandaloneAudioEngine:
             "stream_recoveries": self.stream_recoveries,
             "xruns": xruns,
             "callback_count": cb_count,
+            "engine_health": health,
         }
 
     def _audio_callback(self, outdata: np.ndarray, frames: int, time_info=None, status=0) -> None:

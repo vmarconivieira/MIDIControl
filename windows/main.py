@@ -156,10 +156,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.5.0")), int(data.get("versionCode", 19))
+                return str(data.get("versionName", "1.6.0")), int(data.get("versionCode", 20))
             except Exception:
                 pass
-    return "1.5.0", 19
+    return "1.6.0", 20
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -304,6 +304,9 @@ class StandaloneBackend(QObject):
             "active_zones": int(self.engine.zone_state.get("zone_count", 4)),
             "midi_channels": list(self.engine.zone_state.get("channels", [1] * 8)),
             "velocity_curves": list(self.engine.zone_state.get("velocity_curves", [0] * 8)),
+            "trim_dbs": list(self.engine.zone_state.get("trim_dbs", [0.0] * 8)),
+            "octapad_count": int(self.engine.audio.drum_pad_count),
+            "engine_health": self.engine.audio.get_engine_health(),
             "patch_remain": bool(self.engine.audio.patch_remain),
             "ui_mappings": ui_maps,
             "active_controller_profile": self.engine.active_controller_profile,
@@ -422,6 +425,11 @@ class StandaloneBackend(QObject):
     @Slot(int, int, result=str)
     def setZoneVelocityCurve(self, zone_idx: int, curve: int) -> str:
         res = self.engine.set_zone_velocity_curve(int(zone_idx), int(curve))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, float, result=str)
+    def setZoneGainTrim(self, zone_idx: int, db_trim: float) -> str:
+        res = self.engine.set_zone_gain_trim(int(zone_idx), float(db_trim))
         return json.dumps(res, ensure_ascii=False)
 
     @Slot(bool, result=str)
@@ -644,11 +652,49 @@ class StandaloneBackend(QObject):
         return json.dumps(st, ensure_ascii=False)
 
     @Slot(int, result=str)
+    def setOctapadCount(self, count: int) -> str:
+        st = self.engine.audio.set_drum_pad_count(int(count))
+        return json.dumps(st, ensure_ascii=False)
+
+    @Slot(int, int, int, int, result=str)
+    def setDrumPadPro(self, pad_idx: int, choke_group: int, trigger_mode: int, pan: int) -> str:
+        st = self.engine.audio.set_drum_pad_pro(int(pad_idx), int(choke_group), int(trigger_mode), int(pan))
+        return json.dumps(st, ensure_ascii=False)
+
+    @Slot(str, result=str)
+    def saveDrumKit(self, kit_name: str) -> str:
+        res = self.engine.audio.save_drum_kit(str(kit_name))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(str, result=str)
+    def loadDrumKit(self, kit_name: str) -> str:
+        res = self.engine.audio.load_drum_kit(str(kit_name))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(result=str)
+    def importOctapadFolderDialog(self) -> str:
+        default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_Octapad"))
+        if not os.path.isdir(default_dir):
+            default_dir = os.path.expanduser("~")
+        folder = QFileDialog.getExistingDirectory(
+            self.main_window,
+            "Selecionar Pasta de Samples Octapad (.wav/.flac/.ogg)",
+            default_dir,
+        )
+        if not folder:
+            return json.dumps({"imported": False}, ensure_ascii=False)
+        res = self.engine.audio.import_octapad_folder(folder)
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(int, result=str)
     def importDrumPadSampleDialog(self, pad_idx: int) -> str:
+        default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_Octapad"))
+        if not os.path.isdir(default_dir):
+            default_dir = os.path.expanduser("~")
         fpath, _ = QFileDialog.getOpenFileName(
             self.main_window,
             f"Importar Sample para Drum Pad {int(pad_idx) + 1}",
-            os.path.expanduser("~"),
+            default_dir,
             "Audio Samples (*.wav *.ogg *.flac)",
         )
         if not fpath:
@@ -658,16 +704,59 @@ class StandaloneBackend(QObject):
 
     @Slot(result=str)
     def importSoundfontDialog(self) -> str:
+        return self.importUserTimbreDialog()
+
+    @Slot(result=str)
+    def importUserTimbreDialog(self) -> str:
+        default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_SFZ"))
+        if not os.path.isdir(default_dir):
+            default_dir = os.path.expanduser("~")
         fpath, _ = QFileDialog.getOpenFileName(
             self.main_window,
-            "Importar SoundFont (.sf2)",
-            os.path.expanduser("~"),
-            "SoundFont 2 (*.sf2 *.SF2)",
+            "Importar Timbre (.sfz, .sf2, .zip, .wav, .flac, .ogg)",
+            default_dir,
+            "Instrumentos (*.sfz *.sf2 *.zip *.wav *.flac *.ogg)",
         )
         if not fpath:
-            return json.dumps({"imported": False}, ensure_ascii=False)
-        res = self.engine.import_custom_soundfont(fpath)
+            return json.dumps({"ok": False, "imported": False}, ensure_ascii=False)
+        res = self.engine.catalog.import_user_timbre(fpath)
         return json.dumps(res, ensure_ascii=False)
+
+    @Slot(bool, result=str)
+    def scanLocalSfzFolder(self, use_default: bool) -> str:
+        folder = None
+        if not use_default:
+            default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_SFZ"))
+            if not os.path.isdir(default_dir):
+                default_dir = os.path.expanduser("~")
+            folder = QFileDialog.getExistingDirectory(
+                self.main_window,
+                "Escanear Pasta de Timbres SFZ/SF2",
+                default_dir,
+            )
+            if not folder:
+                return json.dumps({"ok": False, "cancelled": True}, ensure_ascii=False)
+        res = self.engine.catalog.scan_sfz_folder(folder)
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(str, str, str, float, result=str)
+    def updateUserTimbreMeta(self, lib_id: str, model_name: str, category_key: str, trim_db: float) -> str:
+        res = self.engine.catalog.update_user_timbre_meta(
+            str(lib_id),
+            model_name=str(model_name) if model_name else None,
+            category_key=str(category_key) if category_key else None,
+            trim_db=float(trim_db),
+        )
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(str, result=str)
+    def deleteUserTimbre(self, lib_id: str) -> str:
+        res = self.engine.catalog.delete_user_timbre(str(lib_id))
+        return json.dumps(res, ensure_ascii=False)
+
+    @Slot(result=str)
+    def getEngineHealth(self) -> str:
+        return json.dumps(self.engine.audio.get_engine_health(), ensure_ascii=False)
 
     # -------------------------------------------------------------------------
     # Modular Sound Packs (18 Packs, 98 Timbres)
@@ -778,12 +867,17 @@ class StandaloneBackend(QObject):
 
     @Slot(str, str, result=str)
     def saveControllerProfile(self, profile_name: str, json_mappings: str) -> str:
+        return self.saveControllerProfileWithOctapad(profile_name, json_mappings, -1)
+
+    @Slot(str, str, int, result=str)
+    def saveControllerProfileWithOctapad(self, profile_name: str, json_mappings: str, octapad_count: int = -1) -> str:
         try:
             ui_maps = json.loads(json_mappings)
             if not isinstance(ui_maps, dict):
                 ui_maps = {}
             self._sync_canonical_mappings(ui_maps)
-            res = self.engine.save_controller_profile(profile_name, ui_maps)
+            oc = int(octapad_count) if int(octapad_count) >= 0 else None
+            res = self.engine.save_controller_profile(profile_name, ui_maps, octapad_count=oc)
             return json.dumps(res, ensure_ascii=False)
         except Exception:
             return json.dumps({"active_profile": "", "profiles": []})
@@ -922,10 +1016,31 @@ class StandaloneBackend(QObject):
                             method="HEAD",
                             headers={"User-Agent": f"P61xConsole-Windows/{APP_VERSION_NAME}"},
                         )
-                        with urllib.request.urlopen(hreq, timeout=5) as hresp:
+                        with urllib.request.urlopen(hreq, timeout=6) as hresp:
                             dl_size = int(hresp.headers.get("Content-Length") or 0)
+                            asset_ready = True
                     except Exception:
-                        pass
+                        asset_ready = False
+                else:
+                    asset_ready = False
+                    if dl_url.lower().endswith((".exe", ".zip", ".apk", ".dmg")):
+                        try:
+                            hreq = urllib.request.Request(
+                                dl_url,
+                                method="HEAD",
+                                headers={"User-Agent": f"P61xConsole-Windows/{APP_VERSION_NAME}"},
+                            )
+                            with urllib.request.urlopen(hreq, timeout=6) as hresp:
+                                if int(getattr(hresp, "status", 200)) < 400:
+                                    asset_ready = True
+                        except Exception:
+                            asset_ready = False
+                is_newer = r_code > APP_VERSION_CODE
+                if is_newer and not asset_ready and dl_url.lower().endswith((".exe", ".zip", ".apk", ".dmg")):
+                    notes_str = (
+                        notes_str + ("\n" if notes_str else "") +
+                        "• ⏳ Instalador oficial em compilação no GitHub Actions — tente novamente em ~2 min."
+                    )
                 self._on_bridge_event(
                     {
                         "event": "update_status",
@@ -935,9 +1050,10 @@ class StandaloneBackend(QObject):
                         "remoteVersionName": r_name,
                         "remoteVersionCode": r_code,
                         "remoteTag": str(remote.get("tag", f"v{r_name}")),
-                        "hasUpdate": r_code > APP_VERSION_CODE,
-                        "hasApkAsset": dl_url.lower().endswith((".exe", ".zip", ".apk", ".dmg")),
-                        "apkUrl": dl_url,
+                        "hasUpdate": is_newer,
+                        "hasApkAsset": asset_ready,
+                        "assetPending": bool(is_newer and not asset_ready),
+                        "apkUrl": dl_url if asset_ready else rel_url,
                         "apkSizeBytes": dl_size,
                         "releaseUrl": rel_url,
                         "repo": GITHUB_REPO,
@@ -1170,6 +1286,8 @@ class StandaloneRigWindow(QMainWindow):
 
     def _broadcast_status(self) -> None:
         status = self.engine.get_engine_status()
+        status["engine_health"] = self.engine.audio.get_engine_health()
+        status["drum_pad_count"] = int(self.engine.audio.drum_pad_count)
         self.backend._on_bridge_event({"event": "numa_status", **status})
 
     def restore_everyday_mode(self) -> None:

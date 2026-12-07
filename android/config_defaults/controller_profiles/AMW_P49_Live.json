@@ -1,7 +1,7 @@
 {
   "name": "AMW P49 (Faders, Knobs & Pads)",
-  "description": "AMW P49 / Origin 49: Faders CC 82-87, Knobs Cutoff/Env/FX e 4 Pads (Ch10 N36-39).",
-  "updated_at": "2026-12-07 18:15:00",
+  "description": "AMW P49 / Origin 49: Faders CC 82-87, Knobs Cutoff/Env/FX e 4 Pads físicos (Ch10 N36-39).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -171,5 +171,6 @@
       "label": "N10:39",
       "invert": false
     }
-  }
+  },
+  "octapad_count": 4
 }

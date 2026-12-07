@@ -563,6 +563,7 @@ class StandaloneMidiEngine:
             "sustain_enables": [True] * 8,
             "channels": [1] * 8,
             "velocity_curves": [0] * 8,
+            "trim_dbs": [0.0] * 8,
             "zone_count": 4,
         }
         initial_preset = self.get_current_preset()
@@ -714,12 +715,15 @@ class StandaloneMidiEngine:
                 with open(fpath, "r", encoding="utf-8") as f:
                     data = json.load(f)
                 ui_maps = data.get("ui_mappings", {})
+                oc_raw = data.get("octapad_count")
+                oc_val = max(0, min(16, int(oc_raw))) if isinstance(oc_raw, (int, float)) else None
                 profiles.append(
                     {
                         "name": str(data.get("name", os.path.splitext(fname)[0])),
                         "slug": os.path.splitext(fname)[0],
                         "description": str(data.get("description", "")).strip(),
                         "count": len(ui_maps) if isinstance(ui_maps, dict) else 0,
+                        "octapad_count": oc_val,
                         "updated_at": data.get("updated_at", ""),
                     }
                 )
@@ -727,14 +731,22 @@ class StandaloneMidiEngine:
                 pass
         return profiles
 
-    def save_controller_profile(self, profile_name: str, ui_mappings: dict) -> dict:
+    def save_controller_profile(
+        self, profile_name: str, ui_mappings: dict, octapad_count: Optional[int] = None
+    ) -> dict:
         clean_name = (profile_name or "").strip() or "Meu Controlador"
         slug = self._profile_slug(clean_name)
         os.makedirs(CONTROLLER_PROFILES_DIR, exist_ok=True)
         fpath = os.path.join(CONTROLLER_PROFILES_DIR, f"{slug}.json")
+        if octapad_count is not None and int(octapad_count) >= 0:
+            oc_eff = max(0, min(16, int(octapad_count)))
+            self.audio.set_drum_pad_count(oc_eff)
+        else:
+            oc_eff = int(self.audio.drum_pad_count)
         payload = {
             "name": clean_name,
             "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "octapad_count": oc_eff,
             "ui_mappings": ui_mappings if isinstance(ui_mappings, dict) else {},
         }
         with open(fpath, "w", encoding="utf-8") as f:
@@ -748,6 +760,8 @@ class StandaloneMidiEngine:
         return {
             "ok": True,
             "active_profile": self.active_controller_profile,
+            "octapad_count": oc_eff,
+            "drum_pads": self.audio.get_drum_pads_state(),
             "profiles": self.list_controller_profiles(),
         }
 
@@ -775,6 +789,10 @@ class StandaloneMidiEngine:
         with open(UI_MAPPINGS_FILE, "w", encoding="utf-8") as f:
             json.dump(ui_maps, f, indent=2, ensure_ascii=False)
 
+        oc_raw = target_data.get("octapad_count")
+        if isinstance(oc_raw, (int, float)):
+            self.audio.set_drum_pad_count(max(0, min(16, int(oc_raw))))
+
         with self._lock:
             self.active_controller_profile = str(target_data.get("name", profile_name))
             self.ui_mappings = dict(ui_maps)
@@ -784,6 +802,8 @@ class StandaloneMidiEngine:
             "ok": True,
             "active_profile": self.active_controller_profile,
             "ui_mappings": ui_maps,
+            "octapad_count": int(self.audio.drum_pad_count),
+            "drum_pads": self.audio.get_drum_pads_state(),
             "profiles": self.list_controller_profiles(),
         }
 
@@ -1106,6 +1126,9 @@ class StandaloneMidiEngine:
         self.zone_state["velocity_curves"] = [
             max(0, min(3, int(vc))) for vc in self._pad_z(preset.get("velocity_curves", [0] * 8), 0)
         ]
+        self.zone_state["trim_dbs"] = [
+            max(-12.0, min(12.0, float(t or 0.0))) for t in self._pad_z(preset.get("trim_dbs", [0.0] * 8), 0.0)
+        ]
         active_z = max(4, min(self.audio.max_zones, int(preset.get("zone_count", 4) or 4)))
         for idx in range(active_z, self.audio.max_zones):
             if str(self.zone_state["libs"][idx] or "").strip():
@@ -1139,16 +1162,20 @@ class StandaloneMidiEngine:
         if not info:
             return None
         with self._lock:
+            trim_v = float(info.get("trim_db", 0.0) or 0.0)
             self.zone_state["libs"][z] = info["lib_id"]
             self.zone_state["zone_names"][z] = info.get("zone_title", info["category_name"])
             self.zone_state["zone_models"][z] = info["model_name"]
+            self.zone_state["trim_dbs"][z] = trim_v
             preset = self.get_current_preset()
             preset["libs"] = self._pad_z(preset.get("libs"), "")
             preset["zone_names"] = self._pad_z(preset.get("zone_names"), "Zona Livre")
             preset["zone_models"] = self._pad_z(preset.get("zone_models"), "")
+            preset["trim_dbs"] = self._pad_z(preset.get("trim_dbs"), 0.0)
             preset["libs"][z] = info["lib_id"]
             preset["zone_names"][z] = info.get("zone_title", info["category_name"])
             preset["zone_models"][z] = info["model_name"]
+            preset["trim_dbs"][z] = trim_v
             zc = int(self.zone_state.get("zone_count", 4))
             active_models = [
                 m
@@ -1162,8 +1189,19 @@ class StandaloneMidiEngine:
             "lib_id": info["lib_id"],
             "zone_title": info.get("zone_title", info["category_name"]),
             "model_name": info["model_name"],
+            "trim_db": trim_v,
             "tag": preset.get("tag", ""),
         }
+
+    def set_zone_gain_trim(self, zone_idx: int, db_trim: float) -> dict:
+        z = max(0, min(7, int(zone_idx)))
+        t = self.audio.set_zone_gain_trim(z, db_trim)
+        with self._lock:
+            self.zone_state["trim_dbs"][z] = t
+            preset = self.get_current_preset()
+            preset["trim_dbs"] = self._pad_z(preset.get("trim_dbs"), 0.0)
+            preset["trim_dbs"][z] = t
+        return {"ok": True, "zone_idx": z, "trim_db": t}
 
     def set_zone_channel(self, zone_idx: int, channel: int) -> dict:
         z = max(0, min(7, int(zone_idx)))
@@ -1437,6 +1475,7 @@ class StandaloneMidiEngine:
                 "sustain_enables",
                 "channels",
                 "velocity_curves",
+                "trim_dbs",
             ):
                 preset[k] = list(self.zone_state[k])
             preset["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1487,6 +1526,7 @@ class StandaloneMidiEngine:
                 "sustain_enables",
                 "channels",
                 "velocity_curves",
+                "trim_dbs",
             ):
                 base[k] = list(self.zone_state[k])
             base["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1608,11 +1648,19 @@ class StandaloneMidiEngine:
         d2 = message[2] if len(message) > 2 else 0
 
         dispatched_drum = -1
+        dispatched_drum_off = False
+        pad_count = int(getattr(self.audio, "drum_pad_count", 4))
         if cmd == 0x90 and d2 > 0:
             d_idx = self._find_mapped_drum_pad("note", d1, channel)
-            if 0 <= d_idx <= 3:
+            if 0 <= d_idx < pad_count and d_idx < 16:
                 self.audio.trigger_drum_pad(d_idx, d2)
                 dispatched_drum = d_idx
+        elif cmd == 0x80 or (cmd == 0x90 and d2 == 0):
+            d_off = self._find_mapped_drum_pad("note", d1, channel)
+            if 0 <= d_off < pad_count and d_off < len(self.audio.drum_pads):
+                if int(self.audio.drum_pads[d_off].get("trigger_mode", 0)) == 2:
+                    self.audio.stop_drum_pad(d_off)
+                dispatched_drum_off = True
 
         any_ch10_synth = any(
             int(c) == 10
@@ -1621,13 +1669,13 @@ class StandaloneMidiEngine:
         )
         if channel != 10 or any_ch10_synth:
             if cmd == 0x90:
-                if dispatched_drum < 0 and not self._is_mapped_trigger_note(d1, channel):
+                if dispatched_drum < 0 and not dispatched_drum_off and not self._is_mapped_trigger_note(d1, channel):
                     if d2 > 0:
                         self.audio.note_on(d1, d2, channel=channel)
                     else:
                         self.audio.note_off(d1, channel=channel)
             elif cmd == 0x80:
-                if dispatched_drum < 0 and not self._is_mapped_trigger_note(d1, channel):
+                if dispatched_drum < 0 and not dispatched_drum_off and not self._is_mapped_trigger_note(d1, channel):
                     self.audio.note_off(d1, channel=channel)
             elif cmd == 0xE0:
                 bend = (d2 << 7) | d1
@@ -1733,6 +1781,8 @@ class StandaloneMidiEngine:
             "controller_state.json",
             "audio_config.json",
             "custom_catalog.json",
+            "user_timbres.json",
+            "drum_kits.json",
         }
         count = 0
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -1772,6 +1822,8 @@ class StandaloneMidiEngine:
             "controller_state.json",
             "audio_config.json",
             "custom_catalog.json",
+            "user_timbres.json",
+            "drum_kits.json",
             "app_state.json",
         }
         imported = 0
@@ -1850,6 +1902,7 @@ class StandaloneMidiEngine:
             self.ui_mappings = self._load_ui_mappings()
             self.audio.reload_config_after_backup()
             self.audio._init_drum_pads_metadata()
+            self.audio._upgrade_drum_pads_to_16()
             preset = self.get_current_preset()
             self._apply_preset_dict_to_zone_state(preset)
         seq = self.audio.bump_preset_generation()

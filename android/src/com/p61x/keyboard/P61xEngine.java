@@ -2,11 +2,14 @@ package com.p61x.keyboard;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 import java.io.File;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -48,19 +51,31 @@ public final class P61xEngine {
     private volatile int hwSampleRate;
     private volatile double latencyMs;
     private volatile boolean padReady;
+    private final File customSf2Dir = null;
+    private final File customDrumDir = null;
+    private final List<JSONObject> drumCatalog = null;
+    private final List<JSONObject> drumPads = null;
+    private final List<JSONObject> timbreList = null;
+    private final Map<String, JSONObject> timbreById = null;
 
     public void initialize() {}
     public void onResume() {}
     public void shutdown() {}
     public long getDspPtr() { return this.dspPtr; }
     public String getPadStateJson() { return "{}"; }
-    public String getDrumPadsStateJson() { return "[]"; }
+    public void saveUiMappings(String jsonMappings) {}
+
+    public String getDrumPadsStateJson() {
+        synchronized (this.engineLock) {
+            return P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog);
+        }
+    }
 
     private void syncPadToDsp() {}
     private float[] readCachedFloatPcm(File f) { return null; }
     private void writeCachedFloatPcm(File f, float[] data) {}
     private void loadAllContinuousPads$orig() {}
-    private void initDrumPads() {}
+    private void initDrumPads$orig() {}
     private void loadCatalogAndBanks() {}
     private String getInitialStateJson$orig() { return "{}"; }
     private void saveAppState$orig() {}
@@ -71,6 +86,22 @@ public final class P61xEngine {
     private String readFileString(File f) { return null; }
     private void writeFileString(File f, String content) {}
     private static JSONArray toJsonArr(float[] arr) { return new JSONArray(); }
+
+    private void initDrumPads() {
+        try {
+            initDrumPads$orig();
+        } catch (Throwable t) {
+            Log.w("P61xConsole", "initDrumPads$orig warning", t);
+        }
+        int sr = this.hwSampleRate > 8000 ? this.hwSampleRate : 48000;
+        P61xOctapadHelper.upgradeDrumPadsTo16(
+                this.ctx, this.configDir, this.customDrumDir, this.dspPtr, sr,
+                this.drumCatalog, this.drumPads);
+    }
+
+    private void saveDrumPadsState() {
+        P61xOctapadHelper.saveState(this.configDir, this.drumPads);
+    }
 
     void fixPadSemitonesForPatch() {
         int[] ks = KEY_SEMITONES;
@@ -281,6 +312,7 @@ public final class P61xEngine {
             }
 
             P61xZoneManager.padAllBanksTo8Zones(this.banks);
+            P61xUserTimbreHelper.syncUserTimbresIntoCatalog(this.configDir, this.timbreList, this.timbreById);
 
             if (this.banks != null && (this.currentBank == null || !this.banks.has(this.currentBank))) {
                 if (this.banks.has("0 - Live Rig")) {
@@ -420,7 +452,7 @@ public final class P61xEngine {
 
         float[] rawZ = new float[P61xZoneManager.MAX_ZONES];
         float[] rawP = new float[5];
-        float[] rawD = new float[4];
+        float[] rawD = new float[P61xOctapadHelper.MAX_PADS];
         float[] misc = new float[6];
         NativeDsp.nativeGetTelemetry(ptr, rawZ, rawP, rawD, misc);
 
@@ -457,9 +489,12 @@ public final class P61xEngine {
             this.lastPadPeaks[p] = v;
             if (v > 0.002f) anyVu = true;
         }
-        for (int d = 0; d < Math.min(4, this.lastDrumPeaks.length); d++) {
-            float v = Math.max(rawD[d], this.lastDrumPeaks[d] * 0.72f);
-            this.lastDrumPeaks[d] = v;
+        for (int d = 0; d < P61xOctapadHelper.MAX_PADS; d++) {
+            float v = Math.max(rawD[d], P61xOctapadHelper.LAST_DRUM_PEAKS[d] * 0.72f);
+            P61xOctapadHelper.LAST_DRUM_PEAKS[d] = v;
+            if (this.lastDrumPeaks != null && d < this.lastDrumPeaks.length) {
+                this.lastDrumPeaks[d] = v;
+            }
             if (v > 0.002f) anyVu = true;
         }
         this.lastSynthMasterPeak = Math.max(misc[0], this.lastSynthMasterPeak * 0.72f);
@@ -477,13 +512,15 @@ public final class P61xEngine {
             ev.put("event", "vu_telemetry");
             ev.put("zone_vu", toJsonArr(P61xZoneManager.LAST_ZONE_PEAKS));
             ev.put("pad_vu", toJsonArr(this.lastPadPeaks));
-            ev.put("drum_vu", toJsonArr(this.lastDrumPeaks));
+            ev.put("drum_vu", toJsonArr(P61xOctapadHelper.LAST_DRUM_PEAKS));
+            ev.put("drum_pad_count", P61xOctapadHelper.getOctapadCount());
             ev.put("synth_master_vu", (double) this.lastSynthMasterPeak);
             ev.put("pad_master_vu", (double) this.lastPadMasterPeak);
             ev.put("master_vu", (double) this.lastMasterPeak);
             ev.put("active_voices", this.activeVoices);
             ev.put("latency_ms", this.latencyMs);
             ev.put("stream_active", this.streamActive);
+            ev.put("engine_health", P61xOctapadHelper.getEngineHealthJsonObj(ptr));
             emit(ev);
         } catch (Throwable ignored) {
         }
@@ -491,11 +528,16 @@ public final class P61xEngine {
 
     public String getInitialStateJson() {
         try {
+            P61xUserTimbreHelper.syncUserTimbresIntoCatalog(this.configDir, this.timbreList, this.timbreById);
             JSONObject obj = new JSONObject(getInitialStateJson$orig());
             obj.put("max_zones", P61xZoneManager.getMaxZones());
             obj.put("active_zones", P61xZoneManager.getActiveZoneCount());
             obj.put("midi_channels", P61xZoneManager.getChannelsJsonArray());
             obj.put("velocity_curves", P61xZoneManager.getVelocityCurvesJsonArray());
+            obj.put("trim_dbs", P61xZoneManager.getTrimDbsJsonArray());
+            obj.put("octapad_count", P61xOctapadHelper.getOctapadCount());
+            obj.put("drum_pads", new JSONObject(P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog)));
+            obj.put("engine_health", P61xOctapadHelper.getEngineHealthJsonObj(this.dspPtr));
             obj.put("patch_remain", P61xZoneManager.isPatchRemainEnabled());
             return obj.toString();
         } catch (Throwable t) {
@@ -551,6 +593,7 @@ public final class P61xEngine {
             JSONArray sustains = preset.optJSONArray("sustain_enables");
             JSONArray channels = preset.optJSONArray("channels");
             JSONArray velCurves = preset.optJSONArray("velocity_curves");
+            JSONArray trimDbs = preset.optJSONArray("trim_dbs");
 
             boolean[] usedChannels = new boolean[17];
             usedChannels[1] = true;
@@ -561,9 +604,11 @@ public final class P61xEngine {
                 int sfid = -1;
                 int pBank = 0;
                 int pProg = 0;
+                double entryTrimDb = 0.0;
                 if (!libId.isEmpty()) {
                     JSONObject ent = findTimbreEntry(libId);
                     if (ent != null) {
+                        entryTrimDb = ent.optDouble("trim_db", 0.0);
                         String extPath = resolveAndExtractSf2(ent);
                         if (extPath != null && !extPath.isEmpty()) {
                             sfPath = extPath;
@@ -631,6 +676,11 @@ public final class P61xEngine {
                     int vc = velCurves != null ? velCurves.optInt(z, 0) : 0;
                     vc = P61xZoneManager.setZoneVelocityCurveState(z, vc);
                     NativeDsp.nativeSetZoneVelocityCurve(ptr, z, vc);
+                    double tz = (trimDbs != null && Math.abs(trimDbs.optDouble(z, 0.0)) > 0.01)
+                            ? trimDbs.optDouble(z, 0.0)
+                            : entryTrimDb;
+                    tz = P61xZoneManager.setZoneTrimDbState(z, tz);
+                    NativeDsp.nativeSetZoneGainTrim(ptr, z, (float) tz);
                     NativeDsp.nativeSetZoneChannel(ptr, z, ch);
                     NativeDsp.nativeSetZoneEnabled(ptr, z, effEn ? 1 : 0);
                 }
@@ -666,8 +716,10 @@ public final class P61xEngine {
             int sfid = loadSoundfontLruLocked(sfPath);
             int pBank = ent.optInt("bank", 0);
             int pProg = ent.optInt("prog", 0);
+            double trimDb = P61xZoneManager.setZoneTrimDbState(zoneIdx, ent.optDouble("trim_db", 0.0));
             if (this.dspPtr != 0L && sfid > 0) {
                 NativeDsp.nativeSetZoneProgram(this.dspPtr, zoneIdx, sfid, pBank, pProg);
+                NativeDsp.nativeSetZoneGainTrim(this.dspPtr, zoneIdx, (float) trimDb);
                 P61xZoneManager.setZoneHasLib(zoneIdx, true);
                 int en = (zoneIdx < P61xZoneManager.getActiveZoneCount()) ? 1 : 0;
                 NativeDsp.nativeSetZoneEnabled(this.dspPtr, zoneIdx, en);
@@ -682,6 +734,7 @@ public final class P61xEngine {
                 P61xZoneManager.ensureStringArray(preset, "libs", zoneIdx, resolvedId, "");
                 P61xZoneManager.ensureStringArray(preset, "zone_names", zoneIdx, zoneTitle, "Zona Livre");
                 P61xZoneManager.ensureStringArray(preset, "zone_models", zoneIdx, modelName, "");
+                P61xZoneManager.ensureDoubleArray(preset, "trim_dbs", zoneIdx, trimDb, 0.0);
                 tag = P61xZoneManager.computeActiveTag(preset, P61xZoneManager.getActiveZoneCount());
                 if (!tag.isEmpty()) {
                     try { preset.put("tag", tag); } catch (Throwable ignored) {}
@@ -693,6 +746,7 @@ public final class P61xEngine {
                 out.put("lib_id", resolvedId);
                 out.put("zone_title", zoneTitle);
                 out.put("model_name", modelName);
+                out.put("trim_db", trimDb);
                 out.put("tag", tag);
                 return out.toString();
             } catch (Throwable t) {
@@ -960,6 +1014,281 @@ public final class P61xEngine {
                 NativeDsp.nativePitchBendCh(this.dspPtr, ch, ((d2 & 0x7F) << 7) | (d1 & 0x7F));
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // v1.6.0 Gain Trim, User SFZ Library, 0..16 Octapad & Controller Profiles
+    // -------------------------------------------------------------------------
+    public String setZoneGainTrim(int zoneIdx, double dbTrim) {
+        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return "{}";
+        synchronized (this.engineLock) {
+            double t = P61xZoneManager.setZoneTrimDbState(zoneIdx, dbTrim);
+            if (this.dspPtr != 0L) {
+                NativeDsp.nativeSetZoneGainTrim(this.dspPtr, zoneIdx, (float) t);
+            }
+            JSONObject preset = getCurrentPresetObj();
+            if (preset != null) {
+                P61xZoneManager.ensureDoubleArray(preset, "trim_dbs", zoneIdx, t, 0.0);
+            }
+            try {
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("zone_idx", zoneIdx);
+                out.put("trim_db", t);
+                return out.toString();
+            } catch (Throwable ex) {
+                return "{}";
+            }
+        }
+    }
+
+    public String importCustomSf2Uri(Uri uri) {
+        synchronized (this.engineLock) {
+            return P61xUserTimbreHelper.importUri(
+                    this.ctx, this.configDir, this.customSf2Dir, uri, this.timbreList, this.timbreById);
+        }
+    }
+
+    public String updateUserTimbreMeta(String libId, String modelName, String categoryKey, double trimDb) {
+        synchronized (this.engineLock) {
+            return P61xUserTimbreHelper.updateMeta(
+                    this.configDir, libId, modelName, categoryKey, trimDb, this.timbreList, this.timbreById);
+        }
+    }
+
+    public String deleteUserTimbre(String libId) {
+        synchronized (this.engineLock) {
+            return P61xUserTimbreHelper.deleteTimbre(this.configDir, libId, this.timbreList, this.timbreById);
+        }
+    }
+
+    public void triggerDrumPad(int padIdx, int velocity) {
+        if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS || this.dspPtr == 0L) return;
+        int vel = Math.max(1, Math.min(127, velocity));
+        NativeDsp.nativeTriggerDrumPad(this.dspPtr, padIdx, vel, 0);
+    }
+
+    public void stopDrumPad(int padIdx) {
+        if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS || this.dspPtr == 0L) return;
+        NativeDsp.nativeTriggerDrumPad(this.dspPtr, padIdx, 0, 1);
+    }
+
+    public void setDrumPadVolume(int padIdx, int volume) {
+        if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS) return;
+        synchronized (this.engineLock) {
+            if (this.drumPads != null && padIdx < this.drumPads.size()) {
+                JSONObject pad = this.drumPads.get(padIdx);
+                try { pad.put("volume", Math.max(0, Math.min(127, volume))); } catch (Throwable ignored) {}
+                P61xOctapadHelper.syncPadParamsToDsp(this.dspPtr, padIdx, pad);
+                P61xOctapadHelper.saveState(this.configDir, this.drumPads);
+            }
+        }
+    }
+
+    public void setDrumPadMute(int padIdx, boolean muted) {
+        if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS) return;
+        synchronized (this.engineLock) {
+            if (this.drumPads != null && padIdx < this.drumPads.size()) {
+                JSONObject pad = this.drumPads.get(padIdx);
+                try { pad.put("muted", muted); } catch (Throwable ignored) {}
+                P61xOctapadHelper.syncPadParamsToDsp(this.dspPtr, padIdx, pad);
+                if (muted && this.dspPtr != 0L) NativeDsp.nativeTriggerDrumPad(this.dspPtr, padIdx, 0, 1);
+                P61xOctapadHelper.saveState(this.configDir, this.drumPads);
+            }
+        }
+    }
+
+    public void setDrumPadLoop(int padIdx, boolean loop) {
+        if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS) return;
+        synchronized (this.engineLock) {
+            if (this.drumPads != null && padIdx < this.drumPads.size()) {
+                JSONObject pad = this.drumPads.get(padIdx);
+                try {
+                    pad.put("loop", loop);
+                    pad.put("trigger_mode", loop ? 1 : 0);
+                } catch (Throwable ignored) {}
+                P61xOctapadHelper.syncPadParamsToDsp(this.dspPtr, padIdx, pad);
+                P61xOctapadHelper.saveState(this.configDir, this.drumPads);
+            }
+        }
+    }
+
+    public String setDrumPadSample(int padIdx, String sampleId) {
+        synchronized (this.engineLock) {
+            if (padIdx >= 0 && padIdx < P61xOctapadHelper.MAX_PADS && this.drumPads != null && padIdx < this.drumPads.size()) {
+                JSONObject samp = P61xOctapadHelper.findCatalogSample(this.drumCatalog, sampleId);
+                if (samp != null) {
+                    JSONObject pad = this.drumPads.get(padIdx);
+                    try {
+                        pad.put("sample_id", sampleId);
+                        pad.put("name", samp.optString("name", sampleId));
+                        pad.put("category", samp.optString("category", "Drum"));
+                        pad.put("style", samp.optString("style", "Worship"));
+                    } catch (Throwable ignored) {}
+                    int sr = this.hwSampleRate > 8000 ? this.hwSampleRate : 48000;
+                    P61xOctapadHelper.loadSlotIntoDsp(this.ctx, this.dspPtr, sr, padIdx, samp, pad);
+                    P61xOctapadHelper.saveState(this.configDir, this.drumPads);
+                }
+            }
+            return P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog);
+        }
+    }
+
+    public String importCustomDrumUri(int padIdx, Uri uri) {
+        synchronized (this.engineLock) {
+            int sr = this.hwSampleRate > 8000 ? this.hwSampleRate : 48000;
+            return P61xOctapadHelper.importCustomDrumUri(
+                    this.ctx, this.configDir, this.customDrumDir, this.dspPtr, sr,
+                    this.drumCatalog, this.drumPads, padIdx, uri);
+        }
+    }
+
+    public String setOctapadCount(int count) {
+        synchronized (this.engineLock) {
+            return P61xOctapadHelper.setOctapadCount(this.configDir, this.dspPtr, this.drumPads, count);
+        }
+    }
+
+    public String setDrumPadPro(int padIdx, int chokeGroup, int triggerMode, int pan) {
+        synchronized (this.engineLock) {
+            return P61xOctapadHelper.setDrumPadPro(
+                    this.configDir, this.dspPtr, this.drumPads, this.drumCatalog,
+                    padIdx, chokeGroup, triggerMode, pan);
+        }
+    }
+
+    public String saveDrumKit(String kitName) {
+        synchronized (this.engineLock) {
+            return P61xOctapadHelper.saveDrumKit(this.configDir, this.drumPads, this.drumCatalog, kitName);
+        }
+    }
+
+    public String loadDrumKit(String kitName) {
+        synchronized (this.engineLock) {
+            int sr = this.hwSampleRate > 8000 ? this.hwSampleRate : 48000;
+            return P61xOctapadHelper.loadDrumKit(
+                    this.ctx, this.configDir, this.dspPtr, sr, this.drumPads, this.drumCatalog, kitName);
+        }
+    }
+
+    public String getEngineHealthJson() {
+        return P61xOctapadHelper.getEngineHealthJsonObj(this.dspPtr).toString();
+    }
+
+    private JSONArray listControllerProfilesArr() {
+        JSONArray arr = new JSONArray();
+        try {
+            File dir = new File(this.configDir, "controller_profiles");
+            File[] files = dir.listFiles();
+            if (files != null) {
+                Arrays.sort(files);
+                for (File f : files) {
+                    if (!f.getName().toLowerCase(Locale.US).endsWith(".json")) continue;
+                    try {
+                        String raw = readFileString(f);
+                        if (raw == null || raw.trim().isEmpty()) continue;
+                        JSONObject d = new JSONObject(raw);
+                        JSONObject ui = d.optJSONObject("ui_mappings");
+                        JSONObject row = new JSONObject();
+                        String stem = f.getName().replaceAll("(?i)\\.json$", "");
+                        row.put("name", d.optString("name", stem));
+                        row.put("slug", stem);
+                        row.put("description", d.optString("description", ""));
+                        row.put("count", ui != null ? ui.length() : 0);
+                        if (d.has("octapad_count") && !d.isNull("octapad_count")) {
+                            row.put("octapad_count", Math.max(0, Math.min(16, d.optInt("octapad_count", 4))));
+                        }
+                        row.put("updated_at", d.optString("updated_at", ""));
+                        arr.put(row);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+        return arr;
+    }
+
+    public String saveControllerProfile(String name, String jsonMappings) {
+        return saveControllerProfileWithOctapad(name, jsonMappings, -1);
+    }
+
+    public String saveControllerProfileWithOctapad(String name, String jsonMappings, int octapadCount) {
+        synchronized (this.engineLock) {
+            try {
+                saveUiMappings(jsonMappings);
+                String clean = (name != null && !name.trim().isEmpty()) ? name.trim() : "Controlador";
+                String slug = clean.replaceAll("[^A-Za-z0-9_.-]+", "_");
+                int ocEff = octapadCount >= 0
+                        ? Math.max(0, Math.min(16, octapadCount))
+                        : P61xOctapadHelper.getOctapadCount();
+                if (octapadCount >= 0) {
+                    P61xOctapadHelper.setOctapadCount(this.configDir, this.dspPtr, this.drumPads, ocEff);
+                }
+
+                JSONObject payload = new JSONObject();
+                payload.put("name", clean);
+                payload.put("octapad_count", ocEff);
+                payload.put("ui_mappings", this.uiMappings != null ? this.uiMappings : new JSONObject());
+                File dir = new File(this.configDir, "controller_profiles");
+                if (!dir.exists()) dir.mkdirs();
+                writeFileString(new File(dir, slug + ".json"), payload.toString(2));
+                this.activeControllerProfile = clean;
+                saveAppState();
+
+                JSONObject res = new JSONObject();
+                res.put("ok", true);
+                res.put("active_profile", clean);
+                res.put("octapad_count", ocEff);
+                res.put("drum_pads", new JSONObject(P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog)));
+                res.put("profiles", listControllerProfilesArr());
+                return res.toString();
+            } catch (Throwable t) {
+                return "{\"ok\":false,\"profiles\":[]}";
+            }
+        }
+    }
+
+    public String loadControllerProfile(String name) {
+        synchronized (this.engineLock) {
+            try {
+                File dir = new File(this.configDir, "controller_profiles");
+                File[] files = dir.listFiles();
+                JSONObject matched = null;
+                if (files != null) {
+                    for (File f : files) {
+                        if (!f.getName().toLowerCase(Locale.US).endsWith(".json")) continue;
+                        String raw = readFileString(f);
+                        if (raw == null || raw.trim().isEmpty()) continue;
+                        JSONObject d = new JSONObject(raw);
+                        String stem = f.getName().replaceAll("(?i)\\.json$", "");
+                        if (name.equals(d.optString("name", "")) || name.equals(stem)) {
+                            matched = d;
+                            break;
+                        }
+                    }
+                }
+                if (matched == null) return "{\"ok\":false}";
+                JSONObject ui = matched.optJSONObject("ui_mappings");
+                if (ui == null) ui = new JSONObject();
+                saveUiMappings(ui.toString());
+                if (matched.has("octapad_count") && !matched.isNull("octapad_count")) {
+                    int oc = Math.max(0, Math.min(16, matched.optInt("octapad_count", 4)));
+                    P61xOctapadHelper.setOctapadCount(this.configDir, this.dspPtr, this.drumPads, oc);
+                }
+                this.activeControllerProfile = matched.optString("name", name);
+                saveAppState();
+
+                JSONObject res = new JSONObject();
+                res.put("ok", true);
+                res.put("active_profile", this.activeControllerProfile);
+                res.put("ui_mappings", this.uiMappings != null ? this.uiMappings : ui);
+                res.put("octapad_count", P61xOctapadHelper.getOctapadCount());
+                res.put("drum_pads", new JSONObject(P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog)));
+                res.put("profiles", listControllerProfilesArr());
+                return res.toString();
+            } catch (Throwable t) {
+                return "{\"ok\":false}";
+            }
         }
     }
 }

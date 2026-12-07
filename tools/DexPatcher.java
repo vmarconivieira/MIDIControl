@@ -219,7 +219,9 @@ public class DexPatcher {
                 || type.startsWith("Lcom/p61x/keyboard/BleMidiHelper")
                 || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager")
                 || type.startsWith("Lcom/p61x/keyboard/P61xPlaybackService")
-                || type.startsWith("Lcom/p61x/keyboard/P61xBackupHelper");
+                || type.startsWith("Lcom/p61x/keyboard/P61xBackupHelper")
+                || type.startsWith("Lcom/p61x/keyboard/P61xUserTimbreHelper")
+                || type.startsWith("Lcom/p61x/keyboard/P61xOctapadHelper");
     }
 
     public static void main(String[] args) throws Exception {
@@ -263,7 +265,10 @@ public class DexPatcher {
                 "nativeSetPatchRemain(JI)V",
                 "nativeBeginPresetSwitch(J)V",
                 "nativeReleaseHeldNotes(J)V",
-                "nativeIsSfidInUse(JI)I"
+                "nativeIsSfidInUse(JI)I",
+                "nativeSetZoneGainTrim(JIF)V",
+                "nativeSetDrumPadPro(JIIII)V",
+                "nativeGetEngineHealth(J[F)V"
         );
 
         List<String> newBridgeKeys = Arrays.asList(
@@ -288,14 +293,25 @@ public class DexPatcher {
                 "setZoneVelocityCurve(II)Ljava/lang/String;",
                 "setPatchRemain(Z)Ljava/lang/String;",
                 "exportBackupZipDialog()V",
-                "importBackupZipDialog()V"
+                "importBackupZipDialog()V",
+                "setZoneGainTrim(ID)Ljava/lang/String;",
+                "updateUserTimbreMeta(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)Ljava/lang/String;",
+                "deleteUserTimbre(Ljava/lang/String;)Ljava/lang/String;",
+                "setOctapadCount(I)Ljava/lang/String;",
+                "setDrumPadPro(IIII)Ljava/lang/String;",
+                "saveDrumKit(Ljava/lang/String;)Ljava/lang/String;",
+                "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
+                "getEngineHealth()Ljava/lang/String;",
+                "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"
         );
 
         Set<String> engineDirectReplacedKeys = new HashSet<>(Arrays.asList(
                 "loadPersistedState()V",
                 "loadSoundfontLruLocked(Ljava/lang/String;)I",
                 "savePresetArrVal(Ljava/lang/String;II)V",
-                "tickTelemetryAndWatchdog()V"
+                "tickTelemetryAndWatchdog()V",
+                "saveDrumPadsState()V",
+                "listControllerProfilesArr()Lorg/json/JSONArray;"
         ));
 
         Set<String> engineVirtualReplacedKeys = new HashSet<>(Arrays.asList(
@@ -312,7 +328,18 @@ public class DexPatcher {
                 "setZoneParams(IIIIIIIIZ)V",
                 "sendNoteOn(II)V",
                 "sendNoteOff(I)V",
-                "sendRawMidi(Ljava/lang/String;)V"
+                "sendRawMidi(Ljava/lang/String;)V",
+                "getDrumPadsStateJson()Ljava/lang/String;",
+                "triggerDrumPad(II)V",
+                "stopDrumPad(I)V",
+                "setDrumPadVolume(II)V",
+                "setDrumPadMute(IZ)V",
+                "setDrumPadLoop(IZ)V",
+                "setDrumPadSample(ILjava/lang/String;)Ljava/lang/String;",
+                "importCustomDrumUri(ILandroid/net/Uri;)Ljava/lang/String;",
+                "importCustomSf2Uri(Landroid/net/Uri;)Ljava/lang/String;",
+                "saveControllerProfile(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                "loadControllerProfile(Ljava/lang/String;)Ljava/lang/String;"
         ));
 
         List<String> addedEngineVirtualKeys = Arrays.asList(
@@ -330,7 +357,16 @@ public class DexPatcher {
                 "setMaxZonesSetting(I)Ljava/lang/String;",
                 "setZoneVelocityCurve(II)Ljava/lang/String;",
                 "setPatchRemain(Z)Ljava/lang/String;",
-                "reloadAfterBackup()Ljava/lang/String;"
+                "reloadAfterBackup()Ljava/lang/String;",
+                "setZoneGainTrim(ID)Ljava/lang/String;",
+                "updateUserTimbreMeta(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)Ljava/lang/String;",
+                "deleteUserTimbre(Ljava/lang/String;)Ljava/lang/String;",
+                "setOctapadCount(I)Ljava/lang/String;",
+                "setDrumPadPro(IIII)Ljava/lang/String;",
+                "saveDrumKit(Ljava/lang/String;)Ljava/lang/String;",
+                "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
+                "getEngineHealthJson()Ljava/lang/String;",
+                "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"
         );
 
         Set<String> midiReplacedKeys = new HashSet<>(Arrays.asList(
@@ -496,6 +532,7 @@ public class DexPatcher {
                 List<Method> newDirect = new ArrayList<>();
                 boolean wrappedPads = false;
                 boolean wrappedSaveApp = false;
+                boolean wrappedInitDrums = false;
                 int directReplaced = 0;
                 for (Method m : cls.getDirectMethods()) {
                     String k = methodKey(m);
@@ -517,6 +554,15 @@ public class DexPatcher {
                         newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
                         wrappedSaveApp = true;
                         System.out.println("[OK] Wrapped P61xEngine.saveAppState()V with max_zones persistence");
+                    } else if ("initDrumPads()V".equals(k)) {
+                        newDirect.add(new ImmutableMethod(
+                                m.getDefiningClass(), "initDrumPads$orig", m.getParameters(),
+                                m.getReturnType(), AccessFlags.PRIVATE.getValue(), m.getAnnotations(),
+                                m.getHiddenApiRestrictions(), m.getImplementation()
+                        ));
+                        newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
+                        wrappedInitDrums = true;
+                        System.out.println("[OK] Wrapped P61xEngine.initDrumPads()V with 0..16 Octapad upgrade");
                     } else if (engineDirectReplacedKeys.contains(k)) {
                         newDirect.add(replaceBodyKeepingSignature(m, patchEngineMethods.get(k)));
                         directReplaced++;
@@ -525,7 +571,7 @@ public class DexPatcher {
                         newDirect.add(redirectNativeSetZoneParams(m, redirectedZoneParams));
                     }
                 }
-                if (!wrappedPads || !wrappedSaveApp || directReplaced != engineDirectReplacedKeys.size()) {
+                if (!wrappedPads || !wrappedSaveApp || !wrappedInitDrums || directReplaced != engineDirectReplacedKeys.size()) {
                     throw new IllegalStateException("P61xEngine direct patch count mismatch: directReplaced=" + directReplaced);
                 }
 

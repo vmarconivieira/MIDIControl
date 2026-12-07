@@ -1226,13 +1226,62 @@
     .btn-stop-all-drums:active { background: #ef4444; color: #fff; transform: scale(0.96); }
 
     .drum-pads-grid {
-      flex: 1; min-height: 0; min-width: 0;
+      flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px;
+      align-content: stretch; padding-bottom: 4px;
+    }
+    .drum-pads-grid.compact-octapad {
+      align-content: start;
+      grid-auto-rows: max-content;
+    }
+    .drum-pads-grid.compact-octapad .drum-pad-card {
+      padding: 6px; gap: 4px; min-height: auto;
+    }
+    .drum-pads-grid.compact-octapad .drum-trigger-face {
+      flex: 0 0 auto; min-height: 54px; padding: 6px 8px;
+    }
+    .drum-pads-grid.compact-octapad .drum-num-badge { font-size: 14px; }
+    .drum-pads-grid.compact-octapad .drum-sample-title { font-size: 11.5px; }
+    .drum-pads-grid.compact-octapad .drum-knob-host .mt-knob-svg-wrap,
+    .drum-pads-grid.compact-octapad .drum-knob-host .mt-knob-ring-svg { width: 38px; height: 38px; }
+    .drum-pads-grid.compact-octapad .drum-knob-host .mt-knob-cap { width: 22px; height: 22px; }
+    .octapad-empty-state {
+      grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 28px 20px; gap: 12px; border: 1px dashed var(--border-subtle);
+      border-radius: 14px; background: rgba(15, 20, 30, 0.55); color: var(--text-secondary);
+    }
+    .drum-pro-select {
+      height: 22px; border-radius: 5px; background: #141822; border: 1px solid var(--border-subtle);
+      color: var(--text-secondary); font-size: 9px; font-weight: 800; padding: 0 4px;
+    }
+    .timbre-fmt-pill {
+      position: absolute; top: 8px; left: 8px; z-index: 3; font-size: 8.5px; font-weight: 900;
+      padding: 2px 6px; border-radius: 5px; letter-spacing: 0.04em; pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(8,12,20,0.82); color: #e2e8f0;
+    }
+    .timbre-fmt-pill.sfz { border-color: #22d3ee; color: #67e8f9; }
+    .timbre-fmt-pill.audio { border-color: #a78bfa; color: #ddd6fe; }
+    .timbre-user-actions {
+      position: absolute; top: 6px; right: 38px; z-index: 4; display: flex; gap: 4px;
+    }
+    .timbre-user-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(8,12,20,0.75); color: #cbd5e1; font-size: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .timbre-user-btn:hover { border-color: var(--mt-accent-bright); color: #fff; }
+    .timbre-user-btn.del:hover { border-color: #ef4444; color: #fca5a5; }
+    .health-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .health-cell {
+      background: #10141e; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 6px 8px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 10px;
     }
     .drum-pad-card {
       background: linear-gradient(180deg, #131722 0%, #090b10 100%);
       border: 1px solid var(--border-subtle); border-radius: 13px;
-      padding: 7px; display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0;
+      padding: 7px; display: flex; flex-direction: column; gap: 6px; min-height: auto; min-width: 0;
     }
     .drum-trigger-face {
       flex: 1; min-height: 92px; border-radius: 10px;
@@ -1899,16 +1948,35 @@
           </div>
         </section>
 
-        <!-- ================= DEDICATED DRUM PADS VIEW ================= -->
+        <!-- ================= DEDICATED CONFIGURABLE OCTAPAD VIEW ================= -->
         <section id="viewDrums" class="view-pane">
-          <div class="drums-top-bar">
+          <div class="drums-top-bar" style="flex-wrap:wrap; height:auto; min-height:36px; padding:4px 10px;">
             <div class="drums-top-title mono">
               <i class="fa-solid fa-drum" style="color:var(--mt-accent-bright);"></i>
-              <span>DRUM PADS</span>
+              <span>OCTAPAD</span>
+              <select id="octapadCountSelect" class="bank-select" style="width:auto; height:26px; font-size:10.5px; padding:0 8px;">
+                <option value="0">0 Pads (XPS-10)</option>
+                <option value="4">4 Pads (AMW P61x/P49)</option>
+                <option value="6">6 Pads</option>
+                <option value="8">8 Pads (Arturia/Akai/LX)</option>
+                <option value="12">12 Pads</option>
+                <option value="16">16 Pads (SMK/Launchkey)</option>
+              </select>
             </div>
-            <button id="btnStopAllDrums" class="btn-stop-all-drums" title="Parar todos os Drum Pads">
-              <i class="fa-solid fa-stop"></i><span>PARAR TODOS</span>
-            </button>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <select id="octapadKitSelect" class="bank-select" style="width:auto; min-width:110px; height:26px; font-size:10px; padding:0 6px;">
+                <option value="">Kit Atual</option>
+              </select>
+              <button id="btnSaveOctapadKit" class="btn-tool" style="height:26px; padding:0 8px; font-size:10px;" title="Salvar layout do Octapad em um Kit">
+                <i class="fa-solid fa-floppy-disk"></i><span>Salvar Kit</span>
+              </button>
+              <button id="btnImportOctapadFolder" class="btn-tool" style="height:26px; padding:0 8px; font-size:10px; display:none;" title="Importar pasta de samples WAV/FLAC">
+                <i class="fa-solid fa-folder-plus"></i><span>Pasta</span>
+              </button>
+              <button id="btnStopAllDrums" class="btn-stop-all-drums" title="Parar todos os Drum Pads">
+                <i class="fa-solid fa-stop"></i><span>PARAR TODOS</span>
+              </button>
+            </div>
           </div>
           <div id="drumPadsGrid" class="drum-pads-grid"></div>
         </section>
@@ -1967,7 +2035,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
       <div>
         <div class="drawer-title">P61X CONSOLE</div>
-        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.5.0</span>
+        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.6.0</span>
       </div>
       <button id="btnCloseNavDrawer" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -1976,7 +2044,7 @@
       <button id="btnDrawerSavePreset" class="drawer-item-btn"><i class="fa-solid fa-floppy-disk"></i><span>SALVAR</span></button>
       <button id="btnDrawerTimbres" class="drawer-item-btn"><i class="fa-solid fa-music"></i><span>TIMBRES</span></button>
       <button id="btnDrawerSoundPacks" class="drawer-item-btn"><i class="fa-solid fa-box-archive"></i><span>PACOTES DE TIMBRES</span><span id="drawerPacksBadge" class="drawer-pill-badge mono">--</span></button>
-      <button id="btnDrawerImportSf2" class="drawer-item-btn"><i class="fa-solid fa-file-arrow-up"></i><span>IMPORTAR SF2</span></button>
+      <button id="btnDrawerImportSf2" class="drawer-item-btn"><i class="fa-solid fa-file-arrow-up"></i><span>IMPORTAR SFZ / SF2</span></button>
       <button id="btnDrawerMasterFx" class="drawer-item-btn"><i class="fa-solid fa-wand-magic-sparkles"></i><span>MASTER FX</span></button>
       <button id="btnDrawerAudio" class="drawer-item-btn"><i class="fa-solid fa-volume-high"></i><span>ÁUDIO</span></button>
       <button id="btnDrawerMidi" class="drawer-item-btn">
@@ -2075,8 +2143,8 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.5.0</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 19</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.6.0</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 20</span>
         </div>
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">DISPONÍVEL</span>
@@ -2129,7 +2197,10 @@
         <div class="browser-action-row">
           <div id="inspectorTimbreActions" style="display:flex; align-items:center; gap:6px;">
             <button id="btnImportSf2" class="browser-pill-btn">
-              <i class="fa-solid fa-arrow-up-from-bracket"></i><span>IMPORTAR SF2</span>
+              <i class="fa-solid fa-arrow-up-from-bracket"></i><span>IMPORTAR SFZ / SF2</span>
+            </button>
+            <button id="btnScanSfzFolder" class="browser-pill-btn" style="display:none;" title="Escanear pasta SFZ local (P61x_Biblioteca_SFZ)">
+              <i class="fa-solid fa-folder-tree"></i><span>PASTA SFZ</span>
             </button>
             <button id="btnOpenSoundPacks" class="browser-pill-btn">
               <i class="fa-solid fa-box-archive"></i><span>PACOTES</span>
@@ -2227,6 +2298,16 @@
                   <option value="2">Hard (Pesada)</option>
                   <option value="3">Fixo (110 — Órgãos/Leads)</option>
                 </select>
+              </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.025); border:1px solid var(--border-subtle); border-radius:8px; padding:7px 9px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span class="mono" style="font-size:10px; color:var(--mt-accent-bright); font-weight:800;">GANHO DO TIMBRE (TRIM dB)</span>
+                <span id="zoneGainTrimVal" class="mono" style="font-size:11px; font-weight:800;">0.0 dB</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input id="zoneGainTrimRange" type="range" min="-12" max="12" step="0.5" value="0" style="flex:1; accent-color:var(--mt-accent);">
+                <button id="btnResetZoneGainTrim" type="button" class="btn-tool" style="height:24px; padding:0 8px; font-size:9.5px;">0 dB</button>
               </div>
             </div>
             <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; cursor:pointer; margin-top:2px;">
@@ -2364,6 +2445,18 @@
             <button id="btnDelCtrlProfile" class="btn-panic" style="height:34px; width:38px; flex-shrink:0; padding:0; justify-content:center;" title="Excluir Perfil"><i class="fa-solid fa-trash-can"></i></button>
           </div>
           <div id="controllerProfileDesc" class="mono" style="font-size:10px; color:var(--text-muted); line-height:1.35; display:none;"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="mono" style="font-size:10px; color:var(--text-secondary);">Qtd. Pads (Octapad):</span>
+            <select id="ctrlProfileOctapadCount" class="bank-select" style="width:auto; min-width:165px; height:28px; font-size:10.5px;">
+              <option value="-1">Manter atual</option>
+              <option value="0">0 Pads (Roland XPS-10)</option>
+              <option value="4">4 Pads (AMW P61x / P49)</option>
+              <option value="6">6 Pads</option>
+              <option value="8">8 Pads (Arturia / Akai / LX)</option>
+              <option value="12">12 Pads</option>
+              <option value="16">16 Pads (M-VAVE / Launchkey)</option>
+            </select>
+          </div>
           <div style="display:flex; gap:6px;">
             <input id="controllerProfileNameInput" type="text" class="dark-input" placeholder="Nome do Perfil">
             <button id="btnSaveCtrlProfile" class="btn-tool active">Salvar Perfil</button>
@@ -2372,6 +2465,19 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button id="btnExportCtrlProfile" class="btn-tool" style="justify-content:center;"><i class="fa-solid fa-file-export"></i><span>Exportar Perfil</span></button>
             <button id="btnImportCtrlProfile" class="btn-tool" style="justify-content:center;"><i class="fa-solid fa-file-import"></i><span>Importar Perfil</span></button>
+          </div>
+        </div>
+
+        <div id="engineHealthCard" style="background:var(--bg-slot); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:7px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="mono" style="font-size:10.5px; color:var(--mt-accent-bright); font-weight:800;"><i class="fa-solid fa-heart-pulse" style="margin-right:6px;"></i>MONITOR DE SAÚDE AO VIVO</span>
+            <span id="healthLastMidi" class="mono" style="font-size:9.5px; color:var(--text-muted);">Aguardando MIDI...</span>
+          </div>
+          <div class="health-grid mono">
+            <div class="health-cell"><span style="color:var(--text-muted);">CPU Áudio</span><strong id="healthCpuPct">0.0%</strong></div>
+            <div class="health-cell"><span style="color:var(--text-muted);">Vozes (SF2/SFZ)</span><strong id="healthVoicesTxt">0 / 0</strong></div>
+            <div class="health-cell"><span style="color:var(--text-muted);">Pré-carga SFZ</span><strong id="healthSfzMem">0 MB (0 inst)</strong></div>
+            <div class="health-cell"><span style="color:var(--text-muted);">Disk Underruns</span><strong id="healthUnderruns" style="color:#4ade80;">0 OK</strong></div>
           </div>
         </div>
 
@@ -2604,14 +2710,30 @@
     let musicalKeys = DEFAULT_MUSICAL_KEYS;
     let padState = { playing: false, key_id: 0, octave: 0, volumes: [100, 85, 75, 80, 75], mutes: [false, false, false, false, false] };
     let mastersState = { synth: { volume: 110, muted: false }, pad: { volume: 110, muted: false } };
+    const DRUM_COLORS_16 = [
+      "#f59e0b", "#ec4899", "#06b6d4", "#22c55e",
+      "#8b5cf6", "#3b82f6", "#f97316", "#eab308",
+      "#ef4444", "#10b981", "#d946ef", "#14b8a6",
+      "#6366f1", "#84cc16", "#f43f5e", "#38bdf8"
+    ];
     let drumPadsState = {
-      pads: [
-        { index: 0, sample_id: "01_Worship_Arena_Kick", name: "Worship Arena Kick", category: "Kick", style: "Worship", volume: 112, muted: false, loop: false, color: "#f59e0b" },
-        { index: 1, sample_id: "06_Worship_Arena_Snare", name: "Worship Arena Snare", category: "Snare / Clap", style: "Worship", volume: 112, muted: false, loop: false, color: "#ec4899" },
-        { index: 2, sample_id: "11_Worship_Shimmer_Ride", name: "Worship Shimmer Ride", category: "Ride / Hi-Hat", style: "Worship", volume: 112, muted: false, loop: false, color: "#06b6d4" },
-        { index: 3, sample_id: "16_Worship_Arena_Crash", name: "Worship Arena Crash", category: "Crash", style: "Worship", volume: 112, muted: false, loop: false, color: "#22c55e" }
-      ],
-      catalog: []
+      count: 4,
+      pads: Array.from({ length: 16 }, (_, i) => ({
+        index: i,
+        sample_id: ["01_Worship_Arena_Kick", "06_Worship_Arena_Snare", "11_Worship_Shimmer_Ride", "16_Worship_Arena_Crash"][i % 4],
+        name: ["Worship Arena Kick", "Worship Arena Snare", "Worship Shimmer Ride", "Worship Arena Crash"][i % 4],
+        category: ["Kick", "Snare / Clap", "Ride / Hi-Hat", "Crash"][i % 4],
+        style: "Worship",
+        volume: 112,
+        muted: false,
+        loop: false,
+        trigger_mode: 0,
+        choke_group: 0,
+        pan: 64,
+        color: ["#f59e0b", "#ec4899", "#06b6d4", "#22c55e", "#8b5cf6", "#3b82f6", "#f97316", "#eab308", "#ef4444", "#10b981", "#d946ef", "#14b8a6", "#6366f1", "#84cc16", "#f43f5e", "#38bdf8"][i]
+      })),
+      catalog: [],
+      kits: []
     };
 
     const PAD_NEON_COLORS = [
@@ -3071,12 +3193,14 @@
       { key: "pad_master_vol", label: "PADS MASTER", min: 0, max: 127, def: 110, bipolar: false, ctrlId: "vol_master_pad", color: "var(--master-pad-color)", scope: "PADS MASTER", isPad: true }
     ];
 
-    const DRUM_VOL_KNOB_DEFS = [
-      { key: "drum_vol_0", label: "DRUM 01", min: 0, max: 127, def: 112, bipolar: false, ctrlId: "vol_drum_0", color: "#f59e0b", scope: "DRUM PADS", isDrum: true, drumIdx: 0 },
-      { key: "drum_vol_1", label: "DRUM 02", min: 0, max: 127, def: 112, bipolar: false, ctrlId: "vol_drum_1", color: "#ec4899", scope: "DRUM PADS", isDrum: true, drumIdx: 1 },
-      { key: "drum_vol_2", label: "DRUM 03", min: 0, max: 127, def: 112, bipolar: false, ctrlId: "vol_drum_2", color: "#06b6d4", scope: "DRUM PADS", isDrum: true, drumIdx: 2 },
-      { key: "drum_vol_3", label: "DRUM 04", min: 0, max: 127, def: 112, bipolar: false, ctrlId: "vol_drum_3", color: "#22c55e", scope: "DRUM PADS", isDrum: true, drumIdx: 3 }
-    ];
+    const DRUM_VOL_KNOB_DEFS = Array.from({ length: 16 }, (_, i) => ({
+      key: `drum_vol_${i}`,
+      label: `DRUM ${String(i + 1).padStart(2, "0")}`,
+      min: 0, max: 127, def: 112, bipolar: false,
+      ctrlId: `vol_drum_${i}`,
+      color: DRUM_COLORS_16[i % DRUM_COLORS_16.length],
+      scope: "DRUM PADS", isDrum: true, drumIdx: i
+    }));
 
     const masterFxState = {
       revRoom: 84,
@@ -4044,6 +4168,7 @@
       pad("sustain_enables", true);
       pad("channels", 1);
       pad("velocity_curves", 0);
+      pad("trim_dbs", 0);
       if (!Array.isArray(p.eqs)) p.eqs = [];
       while (p.eqs.length < 8) p.eqs.push([0, 0, 0, 0, 0]);
     }
@@ -4385,20 +4510,72 @@
 
     function renderDrumPadsUI() {
       const grid = document.getElementById("drumPadsGrid");
+      if (!grid) return;
+      _drumFillCache = null;
       grid.innerHTML = "";
       wireKnobHudControls();
+
+      const countSel = document.getElementById("octapadCountSelect");
+      const rawCnt = typeof drumPadsState.count === "number" ? drumPadsState.count : Math.min(16, (drumPadsState.pads || []).length || 4);
+      const activeCount = Math.max(0, Math.min(16, rawCnt));
+      drumPadsState.count = activeCount;
+      if (countSel) {
+        if (!Array.from(countSel.options).some(o => Number(o.value) === activeCount)) {
+          const extra = document.createElement("option");
+          extra.value = String(activeCount);
+          extra.textContent = `${activeCount} Pads`;
+          countSel.appendChild(extra);
+        }
+        countSel.value = String(activeCount);
+      }
+      const kitSel = document.getElementById("octapadKitSelect");
+      if (kitSel) {
+        const curKit = kitSel.value || "";
+        kitSel.innerHTML = '<option value="">Kits Salvos...</option>';
+        (drumPadsState.kits || []).forEach(kn => {
+          const opt = document.createElement("option");
+          opt.value = kn;
+          opt.textContent = kn;
+          if (kn === curKit) opt.selected = true;
+          kitSel.appendChild(opt);
+        });
+      }
+
+      grid.classList.toggle("compact-octapad", activeCount > 4);
+      if (activeCount === 0) {
+        grid.innerHTML = `
+          <div class="octapad-empty-state">
+            <i class="fa-solid fa-sliders" style="font-size:26px; color:var(--mt-accent-bright);"></i>
+            <div style="font-size:13px; font-weight:800; color:var(--text-primary);">Octapad Desativado (0 Pads)</div>
+            <div style="font-size:11px; max-width:440px; line-height:1.45;">
+              Controladores sem pads MIDI (ex.: Roland XPS-10) usam 0 pads por padrão para evitar disparos acidentais. Se quiser tocar bateria/percussão na tela ou em outro controlador, escolha quantos pads deseja exibir:
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+              <button type="button" class="btn-tool active quick-octa-cnt" data-cnt="4">4 Pads</button>
+              <button type="button" class="btn-tool active quick-octa-cnt" data-cnt="8">8 Pads</button>
+              <button type="button" class="btn-tool active quick-octa-cnt" data-cnt="16">16 Pads</button>
+            </div>
+          </div>`;
+        grid.querySelectorAll(".quick-octa-cnt").forEach(b => {
+          b.addEventListener("click", () => applyOctapadCountChange(parseInt(b.dataset.cnt || "4", 10)));
+        });
+        return;
+      }
 
       const samples = drumPadsState.catalog || [];
       const baseCats = ["Kick", "Snare / Clap", "Ride / Hi-Hat", "Crash"];
       const padDefaultCats = ["Kick", "Snare / Clap", "Ride / Hi-Hat", "Crash"];
+      const visiblePads = (drumPadsState.pads || []).slice(0, activeCount);
 
-      drumPadsState.pads.forEach((pad, idx) => {
+      visiblePads.forEach((pad, idx) => {
         const trigCtrlId = `drum_pad_${idx}`;
+        const padNumStr = String(idx + 1).padStart(2, "0");
+        const padColor = pad.color || DRUM_COLORS_16[idx % DRUM_COLORS_16.length];
         const card = document.createElement("div");
         card.className = "drum-pad-card";
 
         /* Group options strictly by sample category (putting pad's primary type first) */
-        const primaryCat = pad.category || padDefaultCats[idx] || "Kick";
+        const primaryCat = pad.category || padDefaultCats[idx % 4] || "Kick";
         const orderedCats = [primaryCat, ...baseCats.filter(c => c !== primaryCat)];
         samples.forEach(s => {
           if (s.category && !orderedCats.includes(s.category)) orderedCats.push(s.category);
@@ -4417,58 +4594,79 @@
         const volCtrlId = `vol_drum_${idx}`;
         const muteCtrlId = `mute_drum_${idx}`;
         const activeMeta = samples.find(s => s.id === pad.sample_id);
-        const catTxt = (activeMeta?.category || pad.category || padDefaultCats[idx]).toUpperCase();
+        const catTxt = (activeMeta?.category || pad.category || padDefaultCats[idx % 4]).toUpperCase();
         const styleTxt = (activeMeta?.style || pad.style || "").toUpperCase();
         const typeBadge = styleTxt ? `${catTxt} • ${styleTxt}` : catTxt;
+        const tmode = typeof pad.trigger_mode === "number" ? pad.trigger_mode : (pad.loop ? 1 : 0);
+        const modeTxt = tmode === 1 ? "LOOP" : (tmode === 2 ? "GATE" : "SHOT");
+        const cg = Number(pad.choke_group || 0);
+        const panVal = typeof pad.pan === "number" ? pad.pan : 64;
 
         card.innerHTML = `
-          <button class="drum-trigger-face learnable" data-drum-idx="${idx}" data-control-id="${trigCtrlId}" data-control-label="Drum Pad 0${idx + 1} (${catTxt})" style="--drum-color:${pad.color};">
+          <button class="drum-trigger-face learnable" data-drum-idx="${idx}" data-control-id="${trigCtrlId}" data-control-label="Drum Pad ${padNumStr} (${catTxt})" style="--drum-color:${padColor};">
             <span class="midi-badge" data-badge-for="${trigCtrlId}"></span>
             <div class="drum-face-top">
               <div style="display:flex; align-items:center; gap:5px; min-width:0;">
-                <span class="drum-num-badge mono">0${idx + 1}</span>
-                <span class="drum-cat-chip mono" style="color:${pad.color};">${typeBadge}</span>
+                <span class="drum-num-badge mono">${padNumStr}</span>
+                <span class="drum-cat-chip mono" style="color:${padColor};">${typeBadge}</span>
               </div>
-              <span class="drum-mode-tag mono">${pad.loop ? "LOOP" : "SHOT"}</span>
+              <span class="drum-mode-tag mono">${modeTxt}${cg > 0 ? ` • G${cg}` : ""}</span>
             </div>
             <div class="drum-sample-title">${pad.name}</div>
-            <div class="drum-vu-bar"><div class="drum-vu-fill" id="drumVuFill${idx}"></div></div>
+            <div class="drum-vu-bar"><div class="drum-vu-fill" id="drumVuFill${idx}" style="background:${padColor};"></div></div>
           </button>
 
           <div class="drum-ctrl-row">
             <select class="drum-sample-select" data-drum-sel="${idx}">${optsHtml}</select>
-            <button class="drum-mini-btn" data-drum-import="${idx}" title="Importar WAV / MP3"><i class="fa-solid fa-folder-open"></i></button>
+            <button class="drum-mini-btn" data-drum-import="${idx}" title="Importar WAV / FLAC / OGG"><i class="fa-solid fa-folder-open"></i></button>
           </div>
 
           <div class="drum-bottom-row">
             <div class="drum-knob-host" id="drumVolKnobHost${idx}"></div>
             <div class="drum-btns-stack">
               <div class="drum-actions-row">
-                <button class="drum-mini-btn learnable ${pad.muted ? "muted-on" : ""}" data-drum-mute="${idx}" data-control-id="${muteCtrlId}" data-control-label="Mute Drum Pad 0${idx + 1}" title="Mute Drum Pad 0${idx + 1}">
+                <button class="drum-mini-btn learnable ${pad.muted ? "muted-on" : ""}" data-drum-mute="${idx}" data-control-id="${muteCtrlId}" data-control-label="Mute Drum Pad ${padNumStr}" title="Mute Drum Pad ${padNumStr}">
                   <span class="midi-badge" data-badge-for="${muteCtrlId}"></span>M
                 </button>
-                <button class="drum-action-pill ${pad.loop ? "loop-on" : ""}" data-drum-loop="${idx}" title="Alternar Loop Contínuo"><i class="fa-solid fa-repeat"></i><span>LOOP</span></button>
+                <button class="drum-action-pill ${tmode === 1 ? "loop-on" : (tmode === 2 ? "active" : "")}" data-drum-mode="${idx}" title="Alternar Shot / Loop / Gate"><i class="fa-solid fa-repeat"></i><span>${modeTxt}</span></button>
               </div>
-              <button class="drum-action-pill" data-drum-stop="${idx}" title="Parar Pad"><i class="fa-solid fa-stop"></i><span>PARAR</span></button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                <select class="drum-pro-select" data-drum-choke="${idx}" title="Grupo Choke (corta pad anterior do mesmo grupo)">
+                  <option value="0" ${cg === 0 ? "selected" : ""}>Livre</option>
+                  <option value="1" ${cg === 1 ? "selected" : ""}>Choke G1</option>
+                  <option value="2" ${cg === 2 ? "selected" : ""}>Choke G2</option>
+                  <option value="3" ${cg === 3 ? "selected" : ""}>Choke G3</option>
+                  <option value="4" ${cg === 4 ? "selected" : ""}>Choke G4</option>
+                </select>
+                <button class="drum-action-pill" data-drum-stop="${idx}" title="Parar Pad"><i class="fa-solid fa-stop"></i><span>PARAR</span></button>
+              </div>
             </div>
           </div>
         `;
 
         const baseDef = DRUM_VOL_KNOB_DEFS[idx] || {
-          key: `drum_vol_${idx}`, label: `DRUM 0${idx + 1}`, min: 0, max: 127, def: 112,
-          bipolar: false, ctrlId: volCtrlId, scope: "DRUM PADS", isDrum: true, drumIdx: idx
+          key: `drum_vol_${idx}`, label: `DRUM ${padNumStr}`, min: 0, max: 127, def: 112,
+          bipolar: false, ctrlId: volCtrlId, color: padColor, scope: "DRUM PADS", isDrum: true, drumIdx: idx
         };
-        const knobDef = { ...baseDef, color: pad.color || baseDef.color };
+        const knobDef = { ...baseDef, color: padColor };
         const knobHost = card.querySelector(`#drumVolKnobHost${idx}`);
         if (knobHost) {
           knobHost.appendChild(createRotaryKnobSlot(knobDef, 0, true));
         }
 
-        card.querySelector(".drum-trigger-face").addEventListener("pointerdown", (e) => {
+        const face = card.querySelector(".drum-trigger-face");
+        face.addEventListener("pointerdown", (e) => {
           if (e.button !== 0 && e.pointerType === "mouse") return;
           if (e.target && e.target.closest && e.target.closest(".midi-badge")) return;
           triggerDrumPadUI(idx, 118, false);
         });
+        const stopIfGate = () => {
+          const curMode = typeof pad.trigger_mode === "number" ? pad.trigger_mode : (pad.loop ? 1 : 0);
+          if (curMode === 2 && numaBackend && numaBackend.stopDrumPad) numaBackend.stopDrumPad(idx);
+        };
+        face.addEventListener("pointerup", stopIfGate);
+        face.addEventListener("pointercancel", stopIfGate);
+
         card.querySelector(`[data-drum-sel="${idx}"]`).addEventListener("change", (e) => {
           if (numaBackend && numaBackend.setDrumPadSample) {
             numaBackend.setDrumPadSample(idx, e.target.value, (resJson) => {
@@ -4483,16 +4681,32 @@
           if (numaBackend && numaBackend.importDrumPadSampleDialog) {
             numaBackend.importDrumPadSampleDialog(idx, (resJson) => {
               try {
-                drumPadsState = JSON.parse(resJson);
+                const parsed = JSON.parse(resJson);
+                drumPadsState = parsed.drum_pads || parsed;
                 renderDrumPadsUI();
-                setStatusMessage(`Áudio importado no Drum Pad 0${idx + 1}!`);
+                setStatusMessage(`Áudio importado no Pad ${padNumStr}!`);
               } catch (err) {}
             });
           }
         });
-        card.querySelector(`[data-drum-loop="${idx}"]`).addEventListener("click", () => {
-          pad.loop = !pad.loop;
-          if (numaBackend && numaBackend.setDrumPadLoop) numaBackend.setDrumPadLoop(idx, pad.loop);
+        card.querySelector(`[data-drum-mode="${idx}"]`).addEventListener("click", () => {
+          const nextMode = ((typeof pad.trigger_mode === "number" ? pad.trigger_mode : (pad.loop ? 1 : 0)) + 1) % 3;
+          pad.trigger_mode = nextMode;
+          pad.loop = (nextMode === 1);
+          if (numaBackend && numaBackend.setDrumPadPro) {
+            numaBackend.setDrumPadPro(idx, Number(pad.choke_group || 0), nextMode, panVal);
+          } else if (numaBackend && numaBackend.setDrumPadLoop) {
+            numaBackend.setDrumPadLoop(idx, pad.loop);
+          }
+          renderDrumPadsUI();
+        });
+        card.querySelector(`[data-drum-choke="${idx}"]`).addEventListener("change", (e) => {
+          const nextCg = Math.max(0, Math.min(4, parseInt(e.target.value, 10) || 0));
+          pad.choke_group = nextCg;
+          const curMode = typeof pad.trigger_mode === "number" ? pad.trigger_mode : (pad.loop ? 1 : 0);
+          if (numaBackend && numaBackend.setDrumPadPro) {
+            numaBackend.setDrumPadPro(idx, nextCg, curMode, panVal);
+          }
           renderDrumPadsUI();
         });
         card.querySelector(`[data-drum-stop="${idx}"]`).addEventListener("click", () => {
@@ -4510,6 +4724,20 @@
       updateAllBadges();
     }
 
+    function applyOctapadCountChange(cnt) {
+      const c = Math.max(0, Math.min(16, Number(cnt) || 0));
+      drumPadsState.count = c;
+      if (numaBackend && numaBackend.setOctapadCount) {
+        numaBackend.setOctapadCount(c, (resJson) => {
+          try { drumPadsState = JSON.parse(resJson); } catch (_) {}
+          renderDrumPadsUI();
+        });
+      } else {
+        renderDrumPadsUI();
+      }
+      setStatusMessage(`Octapad ajustado para ${c} pad(s).`);
+    }
+
     /* =========================================================================
        VISUAL TIMBRE BROWSER & STUDIO MODAL (screenshots 97c0a75f / 6ec34861)
        ========================================================================= */
@@ -4521,6 +4749,7 @@
       { key: "4 - STRINGS_PADS", icon: "fa-cloud",        label: "Cordas & Pads" },
       { key: "5 - ORGANS",       icon: "fa-church",       label: "Órgãos" },
       { key: "6 - SYNTH_BASS",   icon: "fa-wave-square",  label: "Synth & Bass" },
+      { key: "9 - USER_SFZ",     icon: "fa-hard-drive",   label: "SFZ / Meus Timbres" },
       { key: "SF2",              icon: "fa-compact-disc", label: "Nord & Custom SF2" }
     ];
 
@@ -4549,14 +4778,16 @@
       const filtered = timbreCatalog.filter(t => {
         if (filterFavoritesOnly && !favoriteTimbres.has(t.lib_id)) return false;
         if (activeTimbreCat !== "ALL") {
-          if (activeTimbreCat === "SF2") {
+          if (activeTimbreCat === "9 - USER_SFZ") {
+            if (!t.is_user_timbre && t.category_key !== "9 - USER_SFZ") return false;
+          } else if (activeTimbreCat === "SF2") {
             if (t.category_key !== "SF2" && t.is_numares) return false;
           } else if (t.category_key !== activeTimbreCat) {
             return false;
           }
         }
         if (query) {
-          const hay = `${t.model_name} ${t.zone_title} ${t.category_name} ${t.lib_id}`.toLowerCase();
+          const hay = `${t.model_name} ${t.zone_title} ${t.category_name} ${t.lib_id} ${t.source_format || ""}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
@@ -4573,16 +4804,28 @@
         const isFav = favoriteTimbres.has(t.lib_id);
 
         const card = document.createElement("div");
-        const locked = soundPacksState.known && !soundPacksState.installedLibIds.has(t.lib_id);
+        const locked = !t.is_user_timbre && soundPacksState.known && !soundPacksState.installedLibIds.has(t.lib_id);
         const packOf = locked ? soundPacksState.libToPack[t.lib_id] : null;
         card.className = `timbre-vis-card ${isActive ? "active" : ""} ${locked ? "locked" : ""}`;
         const imgHtml = t.image_path
-          ? `<img class="timbre-vis-img" src="${t.image_path}" alt="${t.model_name}">`
+          ? `<img class="timbre-vis-img" src="${t.image_path}" alt="" onerror="this.style.display='none'">`
           : `<div class="timbre-vis-img" style="background:linear-gradient(135deg,#1d2538,#090c12);"></div>`;
+        const srcFmt = String(t.source_format || "").toUpperCase();
+        const fmtPillHtml = t.is_user_timbre
+          ? `<div class="timbre-fmt-pill ${t.source_format === "sfz" ? "sfz" : (t.source_format === "audio" ? "audio" : "")}">${srcFmt || "USER"}${t.size_bytes > 0 ? " • " + fmtMb(t.size_bytes) : ""}</div>`
+          : "";
+        const userActionsHtml = t.is_user_timbre
+          ? `<div class="timbre-user-actions">
+               <button class="timbre-user-btn edit" title="Renomear timbre"><i class="fa-solid fa-pen"></i></button>
+               <button class="timbre-user-btn del" title="Remover da biblioteca"><i class="fa-solid fa-trash"></i></button>
+             </div>`
+          : "";
 
         card.innerHTML = `
           ${imgHtml}
           <div class="timbre-vis-grad"></div>
+          ${fmtPillHtml}
+          ${userActionsHtml}
           ${locked ? `<div class="timbre-vis-dl"><i class="fa-solid fa-download"></i>${packOf && packOf.sizeBytes ? fmtMb(packOf.sizeBytes) : ""}</div>` : ""}
           <div class="timbre-vis-check"><i class="fa-solid fa-check"></i></div>
           <button class="timbre-vis-star ${isFav ? "fav" : ""}" title="Favorito">
@@ -4593,10 +4836,47 @@
             <div class="timbre-vis-sub">${(() => {
               const mLow = (t.model_name || "").toLowerCase();
               const zLow = (t.zone_title || "").toLowerCase();
-              return (zLow && !mLow.includes(zLow) && !zLow.includes(mLow)) ? t.zone_title : (t.category_name || "");
+              const trimStr = t.is_user_timbre && t.trim_db ? ` (${t.trim_db > 0 ? "+" : ""}${Number(t.trim_db).toFixed(1)} dB)` : "";
+              const subBase = (zLow && !mLow.includes(zLow) && !zLow.includes(mLow)) ? t.zone_title : (t.category_name || "");
+              return `${subBase}${trimStr}`;
             })()}</div>
           </div>
         `;
+
+        if (t.is_user_timbre) {
+          card.querySelector(".timbre-user-btn.edit")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const novo = window.prompt("Novo nome do timbre:", t.model_name || "");
+            if (novo && novo.trim() && numaBackend && numaBackend.updateUserTimbreMeta) {
+              numaBackend.updateUserTimbreMeta(t.lib_id, novo.trim(), t.category_key || "9 - USER_SFZ", Number(t.trim_db || 0), (r) => {
+                try {
+                  const d = JSON.parse(r);
+                  if (d.ok && Array.isArray(d.catalog)) {
+                    timbreCatalog = d.catalog;
+                    document.getElementById("timbreCountChip").textContent = String(timbreCatalog.length);
+                    renderTimbreGrid();
+                  }
+                } catch (_) {}
+              });
+            }
+          });
+          card.querySelector(".timbre-user-btn.del")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (numaBackend && numaBackend.deleteUserTimbre) {
+              numaBackend.deleteUserTimbre(t.lib_id, (r) => {
+                try {
+                  const d = JSON.parse(r);
+                  if (d.ok && Array.isArray(d.catalog)) {
+                    timbreCatalog = d.catalog;
+                    document.getElementById("timbreCountChip").textContent = String(timbreCatalog.length);
+                    renderTimbreGrid();
+                    setStatusMessage(`Timbre "${t.model_name}" removido.`);
+                  }
+                } catch (_) {}
+              });
+            }
+          });
+        }
 
         card.querySelector(".timbre-vis-star").addEventListener("click", (e) => {
           e.stopPropagation();
@@ -4638,6 +4918,14 @@
               p.libs[z] = info.lib_id || libId;
               p.zone_names[z] = info.zone_title || "Zona " + (z + 1);
               p.zone_models[z] = info.model_name || libId;
+              p.trim_dbs[z] = typeof info.trim_db === "number" ? info.trim_db : 0;
+            }
+            const trimEl = document.getElementById("zoneGainTrimRange");
+            const trimLbl = document.getElementById("zoneGainTrimVal");
+            if (z === activeInspectorZone && trimEl && trimLbl) {
+              const tv = typeof info.trim_db === "number" ? info.trim_db : 0;
+              trimEl.value = String(tv);
+              trimLbl.textContent = `${tv > 0 ? "+" : ""}${Number(tv).toFixed(1)} dB`;
             }
             const lblEl = document.getElementById(`zoneTimbreLbl${z}`);
             if (lblEl) lblEl.textContent = info.model_name || libId;
@@ -4715,6 +5003,11 @@
       if (chSel) chSel.value = String((p.channels && p.channels[activeInspectorZone] !== undefined) ? p.channels[activeInspectorZone] : 1);
       const vcSel = document.getElementById("zoneVelocityCurveSelect");
       if (vcSel) vcSel.value = String((p.velocity_curves && p.velocity_curves[activeInspectorZone] !== undefined) ? p.velocity_curves[activeInspectorZone] : 0);
+      const trimVal = (p.trim_dbs && p.trim_dbs[activeInspectorZone] !== undefined) ? Number(p.trim_dbs[activeInspectorZone]) : 0;
+      const trimEl = document.getElementById("zoneGainTrimRange");
+      const trimLbl = document.getElementById("zoneGainTrimVal");
+      if (trimEl) trimEl.value = String(trimVal);
+      if (trimLbl) trimLbl.textContent = `${trimVal > 0 ? "+" : ""}${trimVal.toFixed(1)} dB`;
       document.getElementById("zoneSustainCheck").checked = (p.sustain_enables && p.sustain_enables[activeInspectorZone] !== undefined) ? !!p.sustain_enables[activeInspectorZone] : true;
       syncZoneModalKnobs();
     }
@@ -5007,7 +5300,13 @@
       }
 
       if (msgType && msgType !== "NOTE_OFF") {
-        appendMidiLog(`Ch${channel} ${msgType} #${msgNum} v=${msgVal}`);
+        const midiSummary = `Ch${channel} ${msgType} #${msgNum} v=${msgVal}`;
+        appendMidiLog(midiSummary);
+        const hMidi = document.getElementById("healthLastMidi");
+        if (hMidi) {
+          hMidi.textContent = midiSummary;
+          hMidi.style.color = "#4ade80";
+        }
       }
 
       if (keyCaptureTarget && msgType === "NOTE" && channel !== 10) {
@@ -5113,22 +5412,54 @@
           updateLedLadder("pad_master", ev.pad_master_vu, mastersState.pad.muted);
         }
       } else if (activeView === "drums") {
-        if (!_drumFillCache) {
-          _drumFillCache = [0, 1, 2, 3].map(i => document.getElementById(`drumVuFill${i}`));
+        const padTotal = Math.max(0, Math.min(16, Array.isArray(ev.drum_vu) ? ev.drum_vu.length : 16));
+        if (!_drumFillCache || _drumFillCache.length !== 16) {
+          _drumFillCache = Array.from({ length: 16 }, (_, i) => document.getElementById(`drumVuFill${i}`));
         }
         if (Array.isArray(ev.drum_vu)) {
-          for (let idx = 0; idx < ev.drum_vu.length; idx++) {
+          for (let idx = 0; idx < padTotal; idx++) {
             const fill = _drumFillCache[idx];
             if (fill) fill.style.width = `${Math.min(100, Math.round(ev.drum_vu[idx] * 100))}%`;
           }
         }
       }
+      if (ev.engine_health) updateEngineHealthUI(ev.engine_health);
       updateNumaStatusBadge({ running: ev.stream_active, latency_ms: ev.latency_ms, active_voices: ev.active_voices });
+    }
+
+    function updateEngineHealthUI(h) {
+      if (!h || typeof h !== "object") return;
+      const cpuEl = document.getElementById("healthCpuPct");
+      const vEl = document.getElementById("healthVoicesTxt");
+      const memEl = document.getElementById("healthSfzMem");
+      const undEl = document.getElementById("healthUnderruns");
+      if (cpuEl) {
+        const cpu = Number(h.cpu_load_pct ?? h.cpu_pct ?? 0);
+        cpuEl.textContent = `${cpu.toFixed(1)}%`;
+        cpuEl.style.color = cpu >= 80 ? "#f87171" : (cpu >= 55 ? "#fbbf24" : "#4ade80");
+      }
+      if (vEl) {
+        const sf2V = Number(h.sf2_voices ?? 0);
+        const sfzV = Number(h.sfz_voices ?? 0);
+        vEl.textContent = `${sf2V} / ${sfzV}`;
+      }
+      if (memEl) {
+        const kb = Number(h.sfz_preload_kb ?? 0);
+        const mb = kb > 0 ? (kb / 1024.0) : Number(h.sfz_preload_mb ?? 0);
+        const inst = Number(h.sfz_insts ?? h.sfz_instruments ?? 0);
+        memEl.textContent = `${mb.toFixed(1)} MB (${inst} inst)`;
+      }
+      if (undEl) {
+        const und = Number(h.sfz_underruns ?? h.disk_underruns ?? 0);
+        undEl.textContent = und === 0 ? "0 OK" : `${und} ALERT`;
+        undEl.style.color = und === 0 ? "#4ade80" : "#f87171";
+      }
     }
 
     function handleNativeEvent(ev) {
       if (ev.event === "numa_status") {
         updateNumaStatusBadge(ev);
+        if (ev.engine_health) updateEngineHealthUI(ev.engine_health);
       } else if (ev.event === "vu_telemetry") {
         if (document.hidden) return;
         _pendingVuEv = ev;
@@ -5691,8 +6022,8 @@
        (!) SOBRE & GITHUB AUTO-UPDATER STATE & UI
        ========================================================================= */
     const updaterState = {
-      installedVersionName: "1.5.0",
-      installedVersionCode: 19,
+      installedVersionName: "1.6.0",
+      installedVersionCode: 20,
       repo: "vmarconivieira/MIDIControl",
       releaseUrl: "https://github.com/vmarconivieira/MIDIControl/releases",
       apkUrl: "",
@@ -5773,6 +6104,7 @@
       updaterState.apkUrl = ev.apkUrl || "";
       updaterState.hasUpdate = !!(ev.ok && ev.hasUpdate);
       updaterState.hasApkAsset = !!ev.hasApkAsset;
+      updaterState.assetPending = !!ev.assetPending;
       syncInstalledVersionUI();
 
       const remoteEl = document.getElementById("updRemoteVer");
@@ -5820,11 +6152,14 @@
       if (updaterState.hasUpdate) {
         if (banner) {
           banner.className = "upd-banner available";
-          banner.textContent = `Nova versão: v${rVer}.`;
+          banner.textContent = updaterState.assetPending || !updaterState.apkUrl
+            ? `Nova versão: v${rVer} (instalador ainda compilando no GitHub — tente novamente em instantes).`
+            : `Nova versão: v${rVer}.`;
         }
         if (dlBtn) {
-          dlBtn.style.display = updaterState.apkUrl ? "inline-flex" : "none";
-          dlBtn.disabled = false;
+          const ready = !!(updaterState.apkUrl && !updaterState.assetPending);
+          dlBtn.style.display = ready ? "inline-flex" : "none";
+          dlBtn.disabled = !ready;
         }
         if (updaterState.silentCheck) {
           setStatusMessage(`Nova versão: v${rVer} (Menu → Sobre)`);
@@ -5898,20 +6233,23 @@
     }
 
     const DEFAULT_PROFILE_DESCS = {
-      "AMW P61x — 6 Zonas + Pads + FX": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads (Ch10).",
+      "Origin 62//P61x AMW": "AMW Origin 62 / P61x: 4 Drum Pads (Ch10 N36-39), faders CC 82-87 e knobs FX/Filter.",
+      "AMW P61x — 6 Zonas + Pads + FX": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads (Ch10 N36-39).",
       "AMW P49 (Faders, Knobs & Pads)": "AMW P49 / Origin 49: Faders CC 82-87, Knobs Cutoff/Env/FX e 4 Pads (Ch10 N36-39).",
-      "M-VAVE SMK-25 (8 Knobs + 16 Pads)": "M-VAVE SMK-25 / SMK-25 II: Knobs Bank A CC 14-21 (Vol/Masters/FX) + Bank B CC 22-29 + Pads Ch10 N36-47.",
+      "M-VAVE SMK-25 (8 Knobs + 16 Pads)": "M-VAVE SMK-25 / SMK-25 II: Knobs Bank A CC 14-21 + Bank B CC 22-29 e 16 Pads Ch10 (N36-51).",
       "M-VAVE SMK-37 / 37 Pro (4 Faders, 8 Knobs, 16 Pads)": "M-VAVE SMK-37 e SMK-37 Pro: 4 Faders CC 30-33, 8 Knobs CC 14-21 e 16 Pads Ch10 (N36-51).",
-      "Arturia KeyLab Essential 49/61 mk1": "Padrao Arturia User/Analog Lab: 9 Faders (CC 73,75,79,72,80,81,82,83,85), 9 Knobs (CC 74,71,76,77,93,18,19,16,17) e 8 Pads Ch10.",
-      "Roland XPS-10 (Sliders + Pads + PC)": "Roland XPS-10: Sound Modify (Cutoff CC74, Res CC71, Atk CC73, Rel CC72, Cho CC93, Rev CC91), Partes Ch1-4 (CC7), Audio Pads Ch10 e Program Change 1-8.",
-      "Nektar Impact LX49+ / LX61+": "Nektar Impact LX+: Faders Mixer (Ch1-9 CC 7), Pots Filtro/Env/FX e 8 Pads Ch10.",
-      "Novation Launchkey 49/61 Mk3": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 8 Pads Ch10.",
+      "Arturia KeyLab Essential 49/61 mk1": "Padrao Arturia User/Analog Lab: 9 Faders, 9 Knobs e 8 Pads Ch10 (N36-43).",
+      "Roland XPS-10 (Sliders + PC)": "Roland XPS-10: Sound Modify (Cutoff/Res/Atk/Rel/Cho/Rev), Partes Ch1-4 (CC7) e Program Change 1-8. Audio Pads internos sem envio MIDI de bateria (0 pads MIDI).",
+      "Roland XPS-10 (Sliders + Pads + PC)": "Roland XPS-10: Sound Modify, Partes Ch1-4 e Program Change 1-8 (0 pads MIDI).",
+      "Nektar Impact LX49+ / LX61+": "Nektar Impact LX+: Faders Mixer (Ch1-9 CC 7), Pots Filtro/Env/FX e 8 Pads Ch10 (N36-43).",
+      "Novation Launchkey 49/61 Mk3": "Launchkey Mk3 Custom/Standalone: 9 Faders (CC 41-49), 8 Pots (CC 21-28) e 16 Pads Ch10 (N36-51).",
       "Akai MPK Mini Mk3 (8 Knobs + 8 Pads)": "Akai MPK Mini Mk3: 8 Knobs (CC 70-77) e 8 Pads Ch10 (N36-43)."
     };
 
     function updateSelectedProfileDesc() {
       const sel = document.getElementById("controllerProfileSelect");
       const descEl = document.getElementById("controllerProfileDesc");
+      const octSel = document.getElementById("ctrlProfileOctapadCount");
       if (!sel || !descEl) return;
       const chosen = controllerProfiles.find(pr => pr.name === sel.value);
       const raw = (chosen && chosen.description) ? chosen.description : (DEFAULT_PROFILE_DESCS[sel.value] || "");
@@ -5923,6 +6261,9 @@
         descEl.textContent = "";
         descEl.style.display = "none";
       }
+      if (octSel && chosen && typeof chosen.octapad_count === "number") {
+        octSel.value = String(chosen.octapad_count);
+      }
     }
 
     function refreshControllerProfilesUI() {
@@ -5931,7 +6272,8 @@
       controllerProfiles.forEach(pr => {
         const opt = document.createElement("option");
         opt.value = pr.name;
-        opt.textContent = `${pr.name} (${pr.count} CCs)`;
+        const padTxt = typeof pr.octapad_count === "number" ? ` · ${pr.octapad_count} pads` : "";
+        opt.textContent = `${pr.name} (${pr.count} CCs${padTxt})`;
         if (activeControllerProfile && pr.name === activeControllerProfile) opt.selected = true;
         sel.appendChild(opt);
       });
@@ -5971,8 +6313,10 @@
         if (st.pad_state) syncPadUIFromState(st.pad_state);
         if (st.drum_pads) {
           drumPadsState = st.drum_pads;
+          if (typeof st.octapad_count === "number") drumPadsState.count = st.octapad_count;
           renderDrumPadsUI();
         }
+        if (st.engine_health) updateEngineHealthUI(st.engine_health);
         if (st.audio_config) populateAudioConfig(st.audio_config);
         if (typeof st.patch_remain === "boolean") {
           const prChk = document.getElementById("patchRemainCheck");
@@ -6085,6 +6429,15 @@
         setPatchRemain: (en, cb) => wrapCb("setPatchRemain", !!en, cb),
         exportBackupZipDialog: () => wrapCb("exportBackupZipDialog"),
         importBackupZipDialog: () => wrapCb("importBackupZipDialog"),
+        setZoneGainTrim: (z, db, cb) => wrapCb("setZoneGainTrim", Number(z), Number(db), cb),
+        updateUserTimbreMeta: (id, nm, cat, tdb, cb) => wrapCb("updateUserTimbreMeta", String(id || ""), String(nm || ""), String(cat || ""), Number(tdb || 0), cb),
+        deleteUserTimbre: (id, cb) => wrapCb("deleteUserTimbre", String(id || ""), cb),
+        setOctapadCount: (c, cb) => wrapCb("setOctapadCount", Number(c), cb),
+        setDrumPadPro: (p, cg, tm, pan, cb) => wrapCb("setDrumPadPro", Number(p), Number(cg), Number(tm), Number(pan ?? 64), cb),
+        saveDrumKit: (nm, cb) => wrapCb("saveDrumKit", String(nm || ""), cb),
+        loadDrumKit: (nm, cb) => wrapCb("loadDrumKit", String(nm || ""), cb),
+        getEngineHealth: (cb) => wrapCb("getEngineHealth", cb),
+        saveControllerProfileWithOctapad: (nm, j, oc, cb) => wrapCb("saveControllerProfileWithOctapad", String(nm || ""), String(j || "{}"), Number(oc), cb),
       };
     }
 
@@ -6111,6 +6464,21 @@
 
     function initNativeBridge() {
       const postBridgeInit = () => {
+        try {
+          const btnScanSfz = document.getElementById("btnScanSfzFolder");
+          if (btnScanSfz && numaBackend && numaBackend.scanLocalSfzFolder) {
+            btnScanSfz.style.display = "inline-flex";
+          }
+          const btnOctFolder = document.getElementById("btnImportOctapadFolder");
+          if (btnOctFolder && numaBackend && numaBackend.importOctapadFolderDialog) {
+            btnOctFolder.style.display = "inline-flex";
+          }
+          if (numaBackend && numaBackend.getEngineHealth) {
+            numaBackend.getEngineHealth((hj) => {
+              try { updateEngineHealthUI(JSON.parse(hj)); } catch (_) {}
+            });
+          }
+        } catch (_) {}
         try {
           if (numaBackend.getAppVersion) {
             numaBackend.getAppVersion((verStr) => {
@@ -6326,7 +6694,7 @@
       document.getElementById("btnQuickOpenLayers")?.addEventListener("click", () => switchPadsSubView("layers"));
       document.getElementById("btnQuickGotoDrums")?.addEventListener("click", () => switchMainView("drums"));
       document.getElementById("btnStopAllDrums")?.addEventListener("click", () => {
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 16; i++) {
           if (numaBackend && numaBackend.stopDrumPad) numaBackend.stopDrumPad(i);
         }
         setStatusMessage("Todos os Drum Pads silenciados");
@@ -6596,19 +6964,89 @@
         renderTimbreGrid();
       });
       document.getElementById("btnImportSf2").addEventListener("click", () => {
-        if (numaBackend && numaBackend.importSoundfontDialog) {
-          numaBackend.importSoundfontDialog((resJson) => {
+        const importer = numaBackend && (numaBackend.importUserTimbreDialog || numaBackend.importSoundfontDialog);
+        if (importer) {
+          importer((resJson) => {
             try {
               const res = JSON.parse(resJson);
-              if (res.imported && Array.isArray(res.catalog)) {
+              if (res && res.canceled) return;
+              if (Array.isArray(res.catalog)) {
                 timbreCatalog = res.catalog;
                 document.getElementById("timbreCountChip").textContent = String(timbreCatalog.length);
-                activeTimbreCat = "SF2";
+                activeTimbreCat = res.category || "9 - USER_SFZ";
                 buildTimbreCategoryPills();
                 renderTimbreGrid();
-                setStatusMessage(`SoundFont importado: ${res.filename}`);
+              }
+              if (res && (res.imported || res.ok)) {
+                setStatusMessage(res.warning || `Timbre importado: ${res.filename || res.count || ""}`);
+              } else if (res && (res.error || res.message)) {
+                setStatusMessage(res.error || res.message);
               }
             } catch (err) {}
+          });
+        }
+      });
+      document.getElementById("btnScanSfzFolder")?.addEventListener("click", () => {
+        if (numaBackend && numaBackend.scanLocalSfzFolder) {
+          setStatusMessage("Escaneando pasta SFZ local...");
+          numaBackend.scanLocalSfzFolder(true, (resJson) => {
+            try {
+              const res = JSON.parse(resJson);
+              if (Array.isArray(res.catalog)) {
+                timbreCatalog = res.catalog;
+                document.getElementById("timbreCountChip").textContent = String(timbreCatalog.length);
+                activeTimbreCat = "9 - USER_SFZ";
+                buildTimbreCategoryPills();
+                renderTimbreGrid();
+              }
+              setStatusMessage(`Biblioteca SFZ: ${res.total_user_timbres ?? res.added ?? 0} timbres prontos`);
+            } catch (_) {}
+          });
+        }
+      });
+      document.getElementById("octapadCountSelect")?.addEventListener("change", (e) => {
+        applyOctapadCountChange(parseInt(e.target.value, 10));
+      });
+      document.getElementById("octapadKitSelect")?.addEventListener("change", (e) => {
+        const kitName = e.target.value;
+        if (kitName && numaBackend && numaBackend.loadDrumKit) {
+          numaBackend.loadDrumKit(kitName, (resJson) => {
+            try {
+              const d = JSON.parse(resJson);
+              drumPadsState = d.drum_pads || d;
+              renderDrumPadsUI();
+              setStatusMessage(`Kit Octapad "${kitName}" carregado`);
+            } catch (_) {}
+          });
+        }
+      });
+      document.getElementById("btnSaveOctapadKit")?.addEventListener("click", () => {
+        const defName = drumPadsState.active_kit || "Kit Worship 1";
+        const nm = window.prompt("Nome do Kit Octapad para salvar:", defName);
+        if (!nm || !nm.trim()) return;
+        if (numaBackend && numaBackend.saveDrumKit) {
+          numaBackend.saveDrumKit(nm.trim(), (resJson) => {
+            try {
+              const d = JSON.parse(resJson);
+              drumPadsState = d.drum_pads || d;
+              renderDrumPadsUI();
+              setStatusMessage(`Kit Octapad "${nm.trim()}" salvo`);
+            } catch (_) {}
+          });
+        }
+      });
+      document.getElementById("btnImportOctapadFolder")?.addEventListener("click", () => {
+        if (numaBackend && numaBackend.importOctapadFolderDialog) {
+          numaBackend.importOctapadFolderDialog((resJson) => {
+            try {
+              const res = JSON.parse(resJson);
+              if (res && res.canceled) return;
+              if (res.drum_pads) {
+                drumPadsState = res.drum_pads;
+                renderDrumPadsUI();
+              }
+              setStatusMessage(res.message || `Pasta Octapad importada (${res.imported || 0} samples)`);
+            } catch (_) {}
           });
         }
       });
@@ -6659,6 +7097,27 @@
         }
         const names = ["Normal", "Soft", "Hard", "Fixo (110)"];
         setStatusMessage(`Zona ${z + 1} Velocity: ${names[vc] || "Normal"}`);
+      });
+      const applyTrimChange = (val) => {
+        const z = activeInspectorZone;
+        const db = Math.max(-12, Math.min(12, Math.round((parseFloat(val) || 0) * 2) / 2));
+        const p = programs[currentProgramIndex];
+        if (p) {
+          ensurePresetArrays8(p);
+          p.trim_dbs[z] = db;
+        }
+        const trimEl = document.getElementById("zoneGainTrimRange");
+        const trimLbl = document.getElementById("zoneGainTrimVal");
+        if (trimEl) trimEl.value = String(db);
+        if (trimLbl) trimLbl.textContent = `${db > 0 ? "+" : ""}${db.toFixed(1)} dB`;
+        if (numaBackend && numaBackend.setZoneGainTrim) {
+          numaBackend.setZoneGainTrim(z, db);
+        }
+      };
+      document.getElementById("zoneGainTrimRange")?.addEventListener("input", (e) => applyTrimChange(e.target.value));
+      document.getElementById("btnResetZoneGainTrim")?.addEventListener("click", () => {
+        applyTrimChange(0);
+        setStatusMessage(`Zona ${activeInspectorZone + 1}: Trim zerado (0.0 dB)`);
       });
       document.getElementById("btnLearnKeyLow").addEventListener("click", () => {
         setSplitLearnMode(keyCaptureTarget === "low" ? null : "low");
@@ -6754,16 +7213,33 @@
 
       document.getElementById("btnSaveCtrlProfile").addEventListener("click", () => {
         const nm = document.getElementById("controllerProfileNameInput").value.trim() || "Meu Controlador";
-        if (numaBackend) numaBackend.saveControllerProfile(nm, JSON.stringify(midiMappings), (r) => {
+        const ocVal = parseInt(document.getElementById("ctrlProfileOctapadCount")?.value ?? "-1", 10);
+        const oc = Number.isNaN(ocVal) ? -1 : ocVal;
+        const done = (r) => {
           try { const d = JSON.parse(r); controllerProfiles = d.profiles || []; activeControllerProfile = d.active_profile || nm; refreshControllerProfilesUI(); } catch(e) {}
-        });
+        };
+        if (numaBackend) {
+          if (numaBackend.saveControllerProfileWithOctapad) {
+            numaBackend.saveControllerProfileWithOctapad(nm, JSON.stringify(midiMappings), oc, done);
+          } else {
+            numaBackend.saveControllerProfile(nm, JSON.stringify(midiMappings), done);
+          }
+        }
       });
       document.getElementById("btnLoadCtrlProfile").addEventListener("click", () => {
         const nm = document.getElementById("controllerProfileSelect").value;
         if (nm && numaBackend) numaBackend.loadControllerProfile(nm, (r) => {
           try {
             const d = JSON.parse(r);
-            if (d.ok) { midiMappings = d.ui_mappings || {}; activeControllerProfile = d.active_profile; updateAllBadges(); refreshControllerProfilesUI(); }
+            if (d.ok) {
+              midiMappings = d.ui_mappings || {};
+              activeControllerProfile = d.active_profile;
+              if (d.drum_pads) drumPadsState = d.drum_pads;
+              if (typeof d.octapad_count === "number") drumPadsState.count = d.octapad_count;
+              renderDrumPadsUI();
+              updateAllBadges();
+              refreshControllerProfilesUI();
+            }
           } catch(e) {}
         });
       });
@@ -6796,6 +7272,7 @@
         const payload = {
           name,
           updated_at: new Date().toISOString().slice(0, 19).replace("T", " "),
+          octapad_count: typeof drumPadsState.count === "number" ? drumPadsState.count : 4,
           ui_mappings: midiMappings
         };
         if (transferArea) transferArea.value = JSON.stringify(payload, null, 2);
@@ -6870,17 +7347,21 @@
             : ((parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : null);
           if (!maps) throw new Error("Formato inválido");
           const nm = (transferName?.value.trim() || (parsed && parsed.name) || "Perfil Importado").trim();
+          const ocRaw = (parsed && typeof parsed.octapad_count === "number") ? parsed.octapad_count : -1;
           midiMappings = maps;
           saveMappingsToStorage();
-          if (numaBackend && numaBackend.saveControllerProfile) {
-            numaBackend.saveControllerProfile(nm, JSON.stringify(midiMappings), (r) => {
-              try {
-                const d = JSON.parse(r);
-                controllerProfiles = d.profiles || [];
-                activeControllerProfile = d.active_profile || nm;
-                refreshControllerProfilesUI();
-              } catch (_) {}
-            });
+          const onSaved = (r) => {
+            try {
+              const d = JSON.parse(r);
+              controllerProfiles = d.profiles || [];
+              activeControllerProfile = d.active_profile || nm;
+              refreshControllerProfilesUI();
+            } catch (_) {}
+          };
+          if (numaBackend && numaBackend.saveControllerProfileWithOctapad && ocRaw >= 0) {
+            numaBackend.saveControllerProfileWithOctapad(nm, JSON.stringify(midiMappings), ocRaw, onSaved);
+          } else if (numaBackend && numaBackend.saveControllerProfile) {
+            numaBackend.saveControllerProfile(nm, JSON.stringify(midiMappings), onSaved);
           }
           transferModal?.classList.remove("open");
           setStatusMessage(`Perfil "${nm}" importado com sucesso!`);

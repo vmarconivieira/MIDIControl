@@ -1,7 +1,7 @@
 {
   "name": "AMW P61x — 6 Zonas + Pads + FX",
-  "description": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads (Ch10).",
-  "updated_at": "2026-12-07 18:15:00",
+  "description": "AMW P61x / Origin 62: Faders CC 82-87 + CC 7/0, Knobs Pad/FX e 4 Drum Pads físicos (Ch10 N64-67).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -171,5 +171,6 @@
       "label": "N10:67",
       "invert": false
     }
-  }
+  },
+  "octapad_count": 4
 }

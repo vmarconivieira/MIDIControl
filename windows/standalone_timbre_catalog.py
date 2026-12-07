@@ -108,6 +108,9 @@ SOUNDPACKS_MANIFEST_FILE = _LOCAL_SP if os.path.isfile(_LOCAL_SP) else os.path.j
 STANDALONE_PRESETS_FILE = os.path.join(CONFIG_DIR, "standalone_presets.json")
 FAVORITES_FILE = os.path.join(CONFIG_DIR, "favorites.json")
 MIGRATION_STATE_FILE = os.path.join(CONFIG_DIR, "migration_state.json")
+USER_TIMBRES_FILE = os.path.join(CONFIG_DIR, "user_timbres.json")
+USER_TIMBRES_DIR = os.path.join(os.path.dirname(LOCAL_SOUNDFONTS_DIR), "user_timbres")
+import time  # noqa: E402
 
 _POSSIBLE_NUMA_LIBS = [
     os.path.join(BASE_DIR, "Libraries"),
@@ -316,7 +319,7 @@ class TimbreCatalog:
                         "internal_preset": p_name,
                         "asset_file": f"soundfonts/{fname}",
                         "source_path": sf2_path,
-                        "image_path": "../soundimages/INSTR_SYNTH_1.png",
+                        "image_path": "../soundimages/INSTR_SYNTH.png",
                         "is_numares": False,
                         "bank": bank,
                         "prog": prog,
@@ -408,6 +411,8 @@ class TimbreCatalog:
         Resolves lib_id to a ready-to-load SF2 file path on disk plus (bank, prog, model_name).
         Prefers an exact installed catalog entry over legacy aliases (which act as fallback when uninstalled).
         """
+        # Resolve direct local or bundled assets before checking aliases
+        self._sync_user_timbres_into_catalog()
         direct_entry = self.timbres_by_id.get(lib_id)
         if direct_entry is not None:
             sf2_path = self._locate_asset_on_disk(direct_entry)
@@ -458,7 +463,315 @@ class TimbreCatalog:
 
         return None
 
+    # -------------------------------------------------------------------------
+    # User Timbres Library (SFZ / SF2 / ZIP / WAV-FLAC-OGG)
+    # -------------------------------------------------------------------------
+    @staticmethod
+    def _clean_timbre_slug(name: str) -> str:
+        import re as _re
+        slug = _re.sub(r"[^A-Za-z0-9_.-]+", "_", str(name or "").strip()).strip("_")
+        return slug or "timbre"
+
+    @staticmethod
+    def _detect_source_format(path: str) -> str:
+        ext = os.path.splitext(str(path or "").lower())[1]
+        if ext == ".sfz":
+            return "sfz"
+        if ext == ".sf2":
+            return "sf2"
+        if ext in (".wav", ".flac", ".ogg"):
+            return "audio"
+        return "sf2"
+
+    def _load_user_timbres_raw(self) -> List[dict]:
+        if not os.path.isfile(USER_TIMBRES_FILE):
+            return []
+        try:
+            with open(USER_TIMBRES_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                return [x for x in data["items"] if isinstance(x, dict)]
+            if isinstance(data, list):
+                return [x for x in data if isinstance(x, dict)]
+        except Exception as e:
+            print(f"[TimbreCatalog] Erro ao ler user_timbres.json: {e}")
+        return []
+
+    def _save_user_timbres_raw(self, items: List[dict]) -> None:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(USER_TIMBRES_FILE, "w", encoding="utf-8") as f:
+            json.dump({"items": items}, f, indent=2, ensure_ascii=False)
+
+    def _sync_user_timbres_into_catalog(self) -> None:
+        user_items = self._load_user_timbres_raw()
+        self.timbres_list = [t for t in self.timbres_list if not t.get("is_user_timbre")]
+        for k in list(self.timbres_by_id.keys()):
+            if self.timbres_by_id[k].get("is_user_timbre"):
+                del self.timbres_by_id[k]
+
+        user_cat_labels = {
+            **CATEGORY_LABELS,
+            "9 - USER_SFZ": "SFZ / Meus Timbres",
+        }
+        for u in user_items:
+            lid = str(u.get("lib_id") or "").strip()
+            src = str(u.get("source_path") or "").strip()
+            if not lid or not src or not os.path.isfile(src):
+                continue
+            ckey = str(u.get("category_key") or "9 - USER_SFZ")
+            cname = str(u.get("category_name") or user_cat_labels.get(ckey, "SFZ / Meus Timbres"))
+            fmt = str(u.get("source_format") or self._detect_source_format(src))
+            trim_db = max(-12.0, min(12.0, float(u.get("trim_db", 0.0) or 0.0)))
+            img = "../soundimages/INSTR_GRAND_PIANO_2.png"
+            if fmt == "sfz":
+                img = "../soundimages/INSTR_PAD_1.png"
+            elif fmt == "audio":
+                img = "../soundimages/INSTR_E_PIANO.png"
+            entry = {
+                "lib_id": lid,
+                "category_key": ckey,
+                "category_name": cname,
+                "zone_title": str(u.get("zone_title") or cname.upper()),
+                "model_name": str(u.get("model_name") or os.path.splitext(os.path.basename(src))[0]),
+                "image_path": str(u.get("image_path") or img),
+                "is_numares": False,
+                "is_user_timbre": True,
+                "source_format": fmt,
+                "source_path": src,
+                "trim_db": trim_db,
+                "size_bytes": int(u.get("size_bytes") or os.path.getsize(src)),
+                "bank": int(u.get("bank", 0)),
+                "prog": int(u.get("prog", 0)),
+            }
+            self.timbres_by_id[lid] = entry
+            self.timbres_list.append(entry)
+
+    def _register_user_timbre_file(
+        self,
+        items: List[dict],
+        src_path: str,
+        display_name: Optional[str] = None,
+        category_key: str = "9 - USER_SFZ",
+        copy_single_file: bool = False,
+    ) -> dict:
+        os.makedirs(USER_TIMBRES_DIR, exist_ok=True)
+        abs_src = os.path.abspath(src_path)
+        ext = os.path.splitext(abs_src)[1].lower()
+        fmt = self._detect_source_format(abs_src)
+
+        target_path = abs_src
+        if copy_single_file and ext in (".sf2", ".wav", ".flac", ".ogg"):
+            dest_name = os.path.basename(abs_src)
+            cand = os.path.join(USER_TIMBRES_DIR, dest_name)
+            if os.path.abspath(cand) != abs_src:
+                shutil.copy2(abs_src, cand)
+            target_path = cand
+
+        for existing in items:
+            if os.path.abspath(str(existing.get("source_path") or "")) == os.path.abspath(target_path):
+                return existing
+
+        raw_name = (display_name or os.path.splitext(os.path.basename(target_path))[0]).replace("_", " ").strip()
+        if not raw_name:
+            raw_name = "User Timbre"
+        parent_tag = os.path.basename(os.path.dirname(target_path))
+        if fmt == "sfz" and parent_tag and parent_tag.lower() not in ("user_timbres", "p61x_biblioteca_sfz", "sfz"):
+            model_name = f"{raw_name} ({parent_tag})" if raw_name.lower() not in parent_tag.lower() else raw_name
+        else:
+            model_name = raw_name
+
+        base_slug = self._clean_timbre_slug(model_name)
+        ckey = category_key if category_key in (*CATEGORY_LABELS.keys(), "9 - USER_SFZ") else "9 - USER_SFZ"
+        existing_ids = {x.get("lib_id") for x in items} | set(self.timbres_by_id.keys())
+        lid = f"{ckey}/{base_slug}"
+        n = 2
+        while lid in existing_ids:
+            lid = f"{ckey}/{base_slug}_{n}"
+            n += 1
+
+        bank, prog = 0, 0
+        if fmt == "sf2":
+            presets = parse_sf2_file_presets(target_path, False)
+            if presets:
+                bank, prog, _ = presets[0]
+
+        size_bytes = os.path.getsize(target_path) if os.path.isfile(target_path) else 0
+        if fmt == "sfz":
+            # Include parent folder audio files in approximate footprint (capped quickly)
+            pdir = os.path.dirname(target_path)
+            total_b = 0
+            cnt = 0
+            for root_d, _, fnames in os.walk(pdir):
+                for fn in fnames:
+                    if fn.lower().endswith((".wav", ".flac", ".ogg", ".sfz")):
+                        try:
+                            total_b += os.path.getsize(os.path.join(root_d, fn))
+                        except Exception:
+                            pass
+                        cnt += 1
+                        if cnt >= 1500:
+                            break
+                if cnt >= 1500:
+                    break
+            if total_b > size_bytes:
+                size_bytes = total_b
+
+        rec = {
+            "lib_id": lid,
+            "model_name": model_name,
+            "category_key": ckey,
+            "category_name": CATEGORY_LABELS.get(ckey, "SFZ / Meus Timbres"),
+            "zone_title": "MEUS TIMBRES / SFZ" if ckey == "9 - USER_SFZ" else CATEGORY_LABELS.get(ckey, "USER").upper(),
+            "source_path": target_path,
+            "source_format": fmt,
+            "trim_db": 0.0,
+            "size_bytes": int(size_bytes),
+            "bank": int(bank),
+            "prog": int(prog),
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        items.append(rec)
+        return rec
+
+    def import_user_timbre(self, file_path: str, category_key: str = "9 - USER_SFZ") -> dict:
+        if not file_path or not os.path.isfile(file_path):
+            return {"ok": False, "error": "Arquivo não encontrado."}
+        ext = os.path.splitext(file_path)[1].lower()
+        items = self._load_user_timbres_raw()
+        imported: List[dict] = []
+
+        if ext == ".zip":
+            import zipfile
+            pkg_slug = self._clean_timbre_slug(os.path.splitext(os.path.basename(file_path))[0])
+            dest_root = os.path.abspath(os.path.join(USER_TIMBRES_DIR, pkg_slug))
+            os.makedirs(dest_root, exist_ok=True)
+            found_files: List[str] = []
+            try:
+                with zipfile.ZipFile(file_path, "r") as zf:
+                    for info in zf.infolist():
+                        if info.is_dir():
+                            continue
+                        norm_name = info.filename.replace("\\", "/")
+                        if "__MACOSX" in norm_name or norm_name.startswith("/"):
+                            continue
+                        out_path = os.path.abspath(os.path.join(dest_root, norm_name))
+                        if not out_path.startswith(dest_root + os.sep):
+                            continue
+                        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                        with zf.open(info, "r") as src_f, open(out_path, "wb") as dst_f:
+                            shutil.copyfileobj(src_f, dst_f)
+                        if out_path.lower().endswith((".sfz", ".sf2")):
+                            found_files.append(out_path)
+            except Exception as e:
+                return {"ok": False, "error": f"Falha ao extrair .zip: {e}"}
+
+            if not found_files:
+                for r, _, fs in os.walk(dest_root):
+                    for fn in sorted(fs):
+                        if fn.lower().endswith((".sfz", ".sf2", ".wav", ".flac", ".ogg")):
+                            found_files.append(os.path.join(r, fn))
+                            if not fn.lower().endswith((".sfz", ".sf2")):
+                                break
+            for fp in sorted(found_files):
+                imported.append(self._register_user_timbre_file(items, fp, category_key=category_key, copy_single_file=False))
+        elif ext in (".sfz", ".sf2", ".wav", ".flac", ".ogg"):
+            rec = self._register_user_timbre_file(
+                items,
+                file_path,
+                category_key=category_key,
+                copy_single_file=(ext in (".sf2", ".wav", ".flac", ".ogg")),
+            )
+            imported.append(rec)
+        else:
+            return {"ok": False, "error": "Formato não suportado (use .sfz, .sf2, .zip, .wav, .flac ou .ogg)."}
+
+        if not imported:
+            return {"ok": False, "error": "Nenhum instrumento (.sfz/.sf2) encontrado no pacote."}
+        self._save_user_timbres_raw(items)
+        self._sync_user_timbres_into_catalog()
+        return {
+            "ok": True,
+            "imported_count": len(imported),
+            "count": len(imported),
+            "filename": imported[0].get("model", os.path.basename(file_path)),
+            "category": category_key,
+            "imported": imported,
+            "catalog": self.get_catalog_for_ui(),
+        }
+
+    def scan_sfz_folder(self, folder_path: Optional[str] = None) -> dict:
+        candidates = []
+        if folder_path and os.path.isdir(folder_path):
+            candidates.append(folder_path)
+        else:
+            default_sfz = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_SFZ"))
+            if os.path.isdir(default_sfz):
+                candidates.append(default_sfz)
+            if os.path.isdir(USER_TIMBRES_DIR):
+                candidates.append(USER_TIMBRES_DIR)
+        if not candidates:
+            return {"ok": False, "scanned": 0, "error": "Pasta SFZ não encontrada."}
+
+        items = self._load_user_timbres_raw()
+        before = len(items)
+        found_paths: List[str] = []
+        for root_dir in candidates:
+            for r, dirs, files in os.walk(root_dir):
+                dirs[:] = sorted([d for d in dirs if not d.startswith(".")])
+                for fn in sorted(files):
+                    low = fn.lower()
+                    if low.endswith(".sfz") or low.endswith(".sf2"):
+                        found_paths.append(os.path.join(r, fn))
+        for fp in found_paths[:240]:
+            self._register_user_timbre_file(items, fp, category_key="9 - USER_SFZ", copy_single_file=False)
+        self._save_user_timbres_raw(items)
+        self._sync_user_timbres_into_catalog()
+        return {
+            "ok": True,
+            "scanned": len(found_paths),
+            "added": len(items) - before,
+            "total_user_timbres": len(items),
+            "folder": candidates[0],
+            "catalog": self.get_catalog_for_ui(),
+        }
+
+    def update_user_timbre_meta(
+        self,
+        lib_id: str,
+        model_name: Optional[str] = None,
+        category_key: Optional[str] = None,
+        trim_db: Optional[float] = None,
+    ) -> dict:
+        items = self._load_user_timbres_raw()
+        updated = None
+        for u in items:
+            if u.get("lib_id") == lib_id:
+                if model_name is not None and str(model_name).strip():
+                    u["model_name"] = str(model_name).strip()
+                if category_key is not None and category_key in (*CATEGORY_LABELS.keys(), "9 - USER_SFZ"):
+                    u["category_key"] = category_key
+                    u["category_name"] = CATEGORY_LABELS.get(category_key, "SFZ / Meus Timbres")
+                if trim_db is not None:
+                    u["trim_db"] = round(max(-12.0, min(12.0, float(trim_db))), 2)
+                updated = u
+                break
+        if updated is None:
+            return {"ok": False, "error": "Timbre de usuário não encontrado."}
+        self._save_user_timbres_raw(items)
+        self._sync_user_timbres_into_catalog()
+        return {"ok": True, "item": updated, "catalog": self.get_catalog_for_ui()}
+
+    def delete_user_timbre(self, lib_id: str) -> dict:
+        items = self._load_user_timbres_raw()
+        kept = [u for u in items if u.get("lib_id") != lib_id]
+        if len(kept) == len(items):
+            return {"ok": False, "error": "Timbre não encontrado."}
+        self._save_user_timbres_raw(kept)
+        self._sync_user_timbres_into_catalog()
+        return {"ok": True, "catalog": self.get_catalog_for_ui()}
+
     def get_catalog_for_ui(self) -> List[dict]:
+        self._sync_user_timbres_into_catalog()
         return [
             {
                 "lib_id": t["lib_id"],
@@ -468,6 +781,11 @@ class TimbreCatalog:
                 "model_name": t["model_name"],
                 "image_path": t.get("image_path", "../soundimages/INSTR_GRAND_PIANO_2.png"),
                 "is_numares": bool(t.get("is_numares", False)),
+                "is_user_timbre": bool(t.get("is_user_timbre", False)),
+                "source_format": t.get("source_format", "sf2"),
+                "source_path": t.get("source_path", ""),
+                "trim_db": float(t.get("trim_db", 0.0) or 0.0),
+                "size_bytes": int(t.get("size_bytes", 0) or 0),
                 "bank": int(t.get("bank", 0)),
                 "prog": int(t.get("prog", 0)),
             }
@@ -912,6 +1230,10 @@ def load_all_standalone_banks(catalog: Optional[TimbreCatalog] = None) -> Dict[s
             p["channels"] = [
                 max(0, min(16, int(c)))
                 for c in _pad_list(p.get("channels", [1] * MAX_ZONES), MAX_ZONES, 1)
+            ]
+            p["trim_dbs"] = [
+                max(-12.0, min(12.0, float(t or 0.0)))
+                for t in _pad_list(p.get("trim_dbs", [0.0] * MAX_ZONES), MAX_ZONES, 0.0)
             ]
             # Auto-detect zone_count >= 4 when preset already has timbres in Z5..Z8
             zc = int(p.get("zone_count", 4))

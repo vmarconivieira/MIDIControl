@@ -1,7 +1,7 @@
 {
   "name": "Akai MPK Mini Mk3 (8 Knobs + 8 Pads)",
-  "description": "Akai MPK Mini Mk3: 8 Knobs (CC 70-77) e 8 Pads Ch10 (N36-43).",
-  "updated_at": "2026-12-07 18:15:00",
+  "description": "Akai MPK Mini Mk3: 8 Knobs (CC 70-77) e 8 Pads físicos Ch10 (N36-43; ajustável até 16 no Bank A/B).",
+  "updated_at": "2026-12-07 20:25:00",
   "ui_mappings": {
     "vol_z1": {
       "type": "CC",
@@ -59,6 +59,34 @@
       "label": "CC 77",
       "invert": false
     },
+    "prev_patch": {
+      "type": "NOTE",
+      "number": 40,
+      "channel": "10",
+      "label": "N10:40",
+      "invert": false
+    },
+    "next_patch": {
+      "type": "NOTE",
+      "number": 41,
+      "channel": "10",
+      "label": "N10:41",
+      "invert": false
+    },
+    "pad_toggle": {
+      "type": "NOTE",
+      "number": 42,
+      "channel": "10",
+      "label": "N10:42",
+      "invert": false
+    },
+    "btn_panic": {
+      "type": "NOTE",
+      "number": 43,
+      "channel": "10",
+      "label": "N10:43",
+      "invert": false
+    },
     "drum_pad_0": {
       "type": "NOTE",
       "number": 36,
@@ -87,33 +115,34 @@
       "label": "N10:39",
       "invert": false
     },
-    "prev_patch": {
+    "drum_pad_4": {
       "type": "NOTE",
       "number": 40,
       "channel": "10",
       "label": "N10:40",
       "invert": false
     },
-    "next_patch": {
+    "drum_pad_5": {
       "type": "NOTE",
       "number": 41,
       "channel": "10",
       "label": "N10:41",
       "invert": false
     },
-    "pad_toggle": {
+    "drum_pad_6": {
       "type": "NOTE",
       "number": 42,
       "channel": "10",
       "label": "N10:42",
       "invert": false
     },
-    "btn_panic": {
+    "drum_pad_7": {
       "type": "NOTE",
       "number": 43,
       "channel": "10",
       "label": "N10:43",
       "invert": false
     }
-  }
+  },
+  "octapad_count": 8
 }
