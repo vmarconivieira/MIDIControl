@@ -220,7 +220,6 @@ public class DexPatcher {
                 || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager")
                 || type.startsWith("Lcom/p61x/keyboard/P61xPlaybackService")
                 || type.startsWith("Lcom/p61x/keyboard/P61xBackupHelper")
-                || type.startsWith("Lcom/p61x/keyboard/P61xUserTimbreHelper")
                 || type.startsWith("Lcom/p61x/keyboard/P61xOctapadHelper");
     }
 
@@ -266,9 +265,7 @@ public class DexPatcher {
                 "nativeBeginPresetSwitch(J)V",
                 "nativeReleaseHeldNotes(J)V",
                 "nativeIsSfidInUse(JI)I",
-                "nativeSetZoneGainTrim(JIF)V",
-                "nativeSetDrumPadPro(JIIII)V",
-                "nativeGetEngineHealth(J[F)V"
+                "nativeSetDrumPadPro(JIIII)V"
         );
 
         List<String> newBridgeKeys = Arrays.asList(
@@ -294,14 +291,10 @@ public class DexPatcher {
                 "setPatchRemain(Z)Ljava/lang/String;",
                 "exportBackupZipDialog()V",
                 "importBackupZipDialog()V",
-                "setZoneGainTrim(ID)Ljava/lang/String;",
-                "updateUserTimbreMeta(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)Ljava/lang/String;",
-                "deleteUserTimbre(Ljava/lang/String;)Ljava/lang/String;",
                 "setOctapadCount(I)Ljava/lang/String;",
                 "setDrumPadPro(IIII)Ljava/lang/String;",
                 "saveDrumKit(Ljava/lang/String;)Ljava/lang/String;",
                 "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
-                "getEngineHealth()Ljava/lang/String;",
                 "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"
         );
 
@@ -337,7 +330,6 @@ public class DexPatcher {
                 "setDrumPadLoop(IZ)V",
                 "setDrumPadSample(ILjava/lang/String;)Ljava/lang/String;",
                 "importCustomDrumUri(ILandroid/net/Uri;)Ljava/lang/String;",
-                "importCustomSf2Uri(Landroid/net/Uri;)Ljava/lang/String;",
                 "saveControllerProfile(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
                 "loadControllerProfile(Ljava/lang/String;)Ljava/lang/String;"
         ));
@@ -358,14 +350,10 @@ public class DexPatcher {
                 "setZoneVelocityCurve(II)Ljava/lang/String;",
                 "setPatchRemain(Z)Ljava/lang/String;",
                 "reloadAfterBackup()Ljava/lang/String;",
-                "setZoneGainTrim(ID)Ljava/lang/String;",
-                "updateUserTimbreMeta(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)Ljava/lang/String;",
-                "deleteUserTimbre(Ljava/lang/String;)Ljava/lang/String;",
                 "setOctapadCount(I)Ljava/lang/String;",
                 "setDrumPadPro(IIII)Ljava/lang/String;",
                 "saveDrumKit(Ljava/lang/String;)Ljava/lang/String;",
                 "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
-                "getEngineHealthJson()Ljava/lang/String;",
                 "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"
         );
 

@@ -438,15 +438,6 @@ class StandaloneAudioEngine:
         self.drum_pads: List[dict] = []
         self.drum_pad_count: int = 4
         self.drum_peaks: List[float] = [0.0] * MAX_DRUM_PADS
-        self.zone_trim_dbs: List[float] = [0.0] * MAX_ZONES
-        self.engine_health: dict = {
-            "sf2_voices": 0,
-            "sfz_voices": 0,
-            "sfz_insts": 0,
-            "sfz_preload_kb": 0,
-            "sfz_underruns": 0,
-            "cpu_load_pct": 0.0,
-        }
         self._init_drum_pads_metadata()
         self._upgrade_drum_pads_to_16()
 
@@ -722,12 +713,6 @@ class StandaloneAudioEngine:
         if hasattr(L, "stagerig_release_held_notes"):
             L.stagerig_release_held_notes.argtypes = [ctypes.c_void_p]
             L.stagerig_release_held_notes.restype = None
-        if hasattr(L, "stagerig_load_sfz"):
-            L.stagerig_load_sfz.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
-            L.stagerig_load_sfz.restype = ctypes.c_int
-        if hasattr(L, "stagerig_set_zone_gain_trim"):
-            L.stagerig_set_zone_gain_trim.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_float]
-            L.stagerig_set_zone_gain_trim.restype = None
         if hasattr(L, "stagerig_set_drum_pad_pro"):
             L.stagerig_set_drum_pad_pro.argtypes = [
                 ctypes.c_void_p,
@@ -751,17 +736,6 @@ class StandaloneAudioEngine:
                 ctypes.POINTER(ctypes.c_int),
             ]
             L.stagerig_get_telemetry_v4.restype = None
-        if hasattr(L, "stagerig_get_engine_health"):
-            L.stagerig_get_engine_health.argtypes = [
-                ctypes.c_void_p,
-                ctypes.POINTER(ctypes.c_int),
-                ctypes.POINTER(ctypes.c_int),
-                ctypes.POINTER(ctypes.c_int),
-                ctypes.POINTER(ctypes.c_longlong),
-                ctypes.POINTER(ctypes.c_uint64),
-                ctypes.POINTER(ctypes.c_float),
-            ]
-            L.stagerig_get_engine_health.restype = None
 
     def _load_audio_config(self) -> None:
         if os.path.isfile(AUDIO_CONFIG_FILE):
@@ -1419,11 +1393,7 @@ class StandaloneAudioEngine:
                     except Exception:
                         pass
 
-            sf_low = sf2_path.lower()
-            if sf_low.endswith((".sfz", ".wav", ".flac", ".ogg")) and hasattr(self._lib, "stagerig_load_sfz"):
-                sfid = int(self._lib.stagerig_load_sfz(self._dsp, sf2_path.encode("utf-8")))
-            else:
-                sfid = int(self._lib.stagerig_load_soundfont(self._dsp, sf2_path.encode("utf-8")))
+            sfid = int(self._lib.stagerig_load_soundfont(self._dsp, sf2_path.encode("utf-8")))
             if sfid > 0:
                 self._loaded_sfids[sf2_path] = sfid
             return sfid
@@ -1442,19 +1412,9 @@ class StandaloneAudioEngine:
             self._lib.stagerig_set_zone_program(
                 self._dsp, z, sfid, int(info["bank"]), int(info["prog"])
             )
-            trim_v = float(info.get("trim_db", 0.0) or 0.0)
-            self.set_zone_gain_trim(z, trim_v)
             if hasattr(self._lib, "stagerig_set_zone_enabled"):
                 self._lib.stagerig_set_zone_enabled(self._dsp, z, 1 if z < self.active_zones else 0)
         return info
-
-    def set_zone_gain_trim(self, zone_idx: int, db_trim: float) -> float:
-        z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
-        t = max(-12.0, min(12.0, float(db_trim)))
-        self.zone_trim_dbs[z] = t
-        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_set_zone_gain_trim"):
-            self._lib.stagerig_set_zone_gain_trim(self._dsp, z, float(t))
-        return t
 
     def set_zone_channel(self, zone_idx: int, channel: int) -> int:
         z = max(0, min(MAX_ZONES - 1, int(zone_idx)))
@@ -1517,7 +1477,6 @@ class StandaloneAudioEngine:
             sustains = preset.get("sustain_enables", [True] * MAX_ZONES)
             channels = preset.get("channels", [1] * MAX_ZONES)
             vel_curves = preset.get("velocity_curves", [0] * MAX_ZONES)
-            trim_dbs = preset.get("trim_dbs", [0.0] * MAX_ZONES)
 
             active_z = max(4, min(self.max_zones, int(preset.get("zone_count", 4) or 4)))
             for z_chk in range(active_z, min(self.max_zones, len(libs))):
@@ -1554,8 +1513,6 @@ class StandaloneAudioEngine:
                 self._lib.stagerig_set_zone_params(self._dsp, z, tr, kl, kh, 0, 127, sus, 1)
                 vc = int(vel_curves[z]) if z < len(vel_curves) else 0
                 self.set_zone_velocity_curve(z, vc)
-                tz = float(trim_dbs[z]) if z < len(trim_dbs) else 0.0
-                self.set_zone_gain_trim(z, tz)
                 ch_z = max(0, min(16, int(channels[z]) if z < len(channels) else 1))
                 self.zone_channels[z] = ch_z
                 if hasattr(self._lib, "stagerig_set_zone_channel"):
@@ -1570,13 +1527,7 @@ class StandaloneAudioEngine:
                 if self._shutting_down or (target_seq is not None and target_seq != self._preset_apply_seq):
                     return
                 if z < len(libs) and str(libs[z] or "").strip():
-                    info_z = self.set_zone_timbre(z, libs[z])
-                    # Preserve explicit per-preset trim override if specified
-                    tz_preset = float(trim_dbs[z]) if z < len(trim_dbs) else 0.0
-                    if abs(tz_preset) > 0.05:
-                        self.set_zone_gain_trim(z, tz_preset)
-                    elif info_z and abs(float(info_z.get("trim_db", 0.0) or 0.0)) > 0.05:
-                        self.set_zone_gain_trim(z, float(info_z.get("trim_db", 0.0) or 0.0))
+                    self.set_zone_timbre(z, libs[z])
 
             used_chs = {max(1, min(16, self.zone_channels[z])) for z in range(active_z)}
             used_chs.add(1)
@@ -2152,33 +2103,6 @@ class StandaloneAudioEngine:
             self._sync_drum_pad_pro_to_dsp(d)
         return {"ok": True, "kit": kit_name, "drum_pads": self.get_drum_pads_state()}
 
-    def get_engine_health(self) -> dict:
-        if not self._shutting_down and self._dsp and hasattr(self._lib, "stagerig_get_engine_health"):
-            sf2v = ctypes.c_int(0)
-            sfzv = ctypes.c_int(0)
-            sfzi = ctypes.c_int(0)
-            sfz_kb = ctypes.c_longlong(0)
-            sfz_ur = ctypes.c_uint64(0)
-            cpu_pct = ctypes.c_float(0.0)
-            self._lib.stagerig_get_engine_health(
-                self._dsp,
-                ctypes.byref(sf2v),
-                ctypes.byref(sfzv),
-                ctypes.byref(sfzi),
-                ctypes.byref(sfz_kb),
-                ctypes.byref(sfz_ur),
-                ctypes.byref(cpu_pct),
-            )
-            self.engine_health = {
-                "sf2_voices": int(sf2v.value),
-                "sfz_voices": int(sfzv.value),
-                "sfz_insts": int(sfzi.value),
-                "sfz_preload_kb": int(sfz_kb.value),
-                "sfz_underruns": int(sfz_ur.value),
-                "cpu_load_pct": round(float(cpu_pct.value), 1),
-            }
-        return dict(self.engine_health)
-
     # -------------------------------------------------------------------------
     # Telemetry & Lifecycle
     # -------------------------------------------------------------------------
@@ -2244,7 +2168,6 @@ class StandaloneAudioEngine:
 
         active, aborted, cb_count, xruns, _ = self._get_c_stream_stats()
         self.stream_active = bool(active and not aborted)
-        health = self.get_engine_health()
         return {
             "zone_vu": [round(float(z_peaks[i]), 3) for i in range(MAX_ZONES)],
             "pad_vu": p_peaks,
@@ -2262,7 +2185,6 @@ class StandaloneAudioEngine:
             "stream_recoveries": self.stream_recoveries,
             "xruns": xruns,
             "callback_count": cb_count,
-            "engine_health": health,
         }
 
     def _audio_callback(self, outdata: np.ndarray, frames: int, time_info=None, status=0) -> None:

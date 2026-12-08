@@ -156,10 +156,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.6.0")), int(data.get("versionCode", 20))
+                return str(data.get("versionName", "1.6.1")), int(data.get("versionCode", 21))
             except Exception:
                 pass
-    return "1.6.0", 20
+    return "1.6.1", 21
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -304,9 +304,7 @@ class StandaloneBackend(QObject):
             "active_zones": int(self.engine.zone_state.get("zone_count", 4)),
             "midi_channels": list(self.engine.zone_state.get("channels", [1] * 8)),
             "velocity_curves": list(self.engine.zone_state.get("velocity_curves", [0] * 8)),
-            "trim_dbs": list(self.engine.zone_state.get("trim_dbs", [0.0] * 8)),
             "octapad_count": int(self.engine.audio.drum_pad_count),
-            "engine_health": self.engine.audio.get_engine_health(),
             "patch_remain": bool(self.engine.audio.patch_remain),
             "ui_mappings": ui_maps,
             "active_controller_profile": self.engine.active_controller_profile,
@@ -425,11 +423,6 @@ class StandaloneBackend(QObject):
     @Slot(int, int, result=str)
     def setZoneVelocityCurve(self, zone_idx: int, curve: int) -> str:
         res = self.engine.set_zone_velocity_curve(int(zone_idx), int(curve))
-        return json.dumps(res, ensure_ascii=False)
-
-    @Slot(int, float, result=str)
-    def setZoneGainTrim(self, zone_idx: int, db_trim: float) -> str:
-        res = self.engine.set_zone_gain_trim(int(zone_idx), float(db_trim))
         return json.dumps(res, ensure_ascii=False)
 
     @Slot(bool, result=str)
@@ -704,59 +697,16 @@ class StandaloneBackend(QObject):
 
     @Slot(result=str)
     def importSoundfontDialog(self) -> str:
-        return self.importUserTimbreDialog()
-
-    @Slot(result=str)
-    def importUserTimbreDialog(self) -> str:
-        default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_SFZ"))
-        if not os.path.isdir(default_dir):
-            default_dir = os.path.expanduser("~")
         fpath, _ = QFileDialog.getOpenFileName(
             self.main_window,
-            "Importar Timbre (.sfz, .sf2, .zip, .wav, .flac, .ogg)",
-            default_dir,
-            "Instrumentos (*.sfz *.sf2 *.zip *.wav *.flac *.ogg)",
+            "Importar SoundFont (.sf2)",
+            os.path.expanduser("~"),
+            "SoundFont 2 (*.sf2 *.SF2)",
         )
         if not fpath:
-            return json.dumps({"ok": False, "imported": False}, ensure_ascii=False)
-        res = self.engine.catalog.import_user_timbre(fpath)
+            return json.dumps({"imported": False}, ensure_ascii=False)
+        res = self.engine.import_custom_soundfont(fpath)
         return json.dumps(res, ensure_ascii=False)
-
-    @Slot(bool, result=str)
-    def scanLocalSfzFolder(self, use_default: bool) -> str:
-        folder = None
-        if not use_default:
-            default_dir = os.path.expanduser(os.path.join("~", "Music", "P61x_Biblioteca_SFZ"))
-            if not os.path.isdir(default_dir):
-                default_dir = os.path.expanduser("~")
-            folder = QFileDialog.getExistingDirectory(
-                self.main_window,
-                "Escanear Pasta de Timbres SFZ/SF2",
-                default_dir,
-            )
-            if not folder:
-                return json.dumps({"ok": False, "cancelled": True}, ensure_ascii=False)
-        res = self.engine.catalog.scan_sfz_folder(folder)
-        return json.dumps(res, ensure_ascii=False)
-
-    @Slot(str, str, str, float, result=str)
-    def updateUserTimbreMeta(self, lib_id: str, model_name: str, category_key: str, trim_db: float) -> str:
-        res = self.engine.catalog.update_user_timbre_meta(
-            str(lib_id),
-            model_name=str(model_name) if model_name else None,
-            category_key=str(category_key) if category_key else None,
-            trim_db=float(trim_db),
-        )
-        return json.dumps(res, ensure_ascii=False)
-
-    @Slot(str, result=str)
-    def deleteUserTimbre(self, lib_id: str) -> str:
-        res = self.engine.catalog.delete_user_timbre(str(lib_id))
-        return json.dumps(res, ensure_ascii=False)
-
-    @Slot(result=str)
-    def getEngineHealth(self) -> str:
-        return json.dumps(self.engine.audio.get_engine_health(), ensure_ascii=False)
 
     # -------------------------------------------------------------------------
     # Modular Sound Packs (18 Packs, 98 Timbres)
@@ -1286,7 +1236,6 @@ class StandaloneRigWindow(QMainWindow):
 
     def _broadcast_status(self) -> None:
         status = self.engine.get_engine_status()
-        status["engine_health"] = self.engine.audio.get_engine_health()
         status["drum_pad_count"] = int(self.engine.audio.drum_pad_count)
         self.backend._on_bridge_event({"event": "numa_status", **status})
 

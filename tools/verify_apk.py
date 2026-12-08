@@ -99,8 +99,10 @@ def main():
         assert 'id="maxZonesSelect"' in html, "Missing #maxZonesSelect"
         assert 'id="octapadCountSelect"' in html, "Missing #octapadCountSelect"
         assert 'id="ctrlProfileOctapadCount"' in html, "Missing #ctrlProfileOctapadCount"
-        assert 'id="engineHealthCard"' in html, "Missing #engineHealthCard"
-        assert 'id="zoneGainTrimRange"' in html, "Missing #zoneGainTrimRange"
+        assert 'id="drumPadConfigModal"' in html, "Missing #drumPadConfigModal"
+        assert 'id="engineHealthCard"' not in html, "#engineHealthCard should be removed"
+        assert 'id="zoneGainTrimRange"' not in html, "#zoneGainTrimRange should be removed"
+        assert 'drum-pad-card' not in html, "Legacy bloated drum-pad-card should be removed"
         assert 'id="btnImportSf2"' in html, "Missing #btnImportSf2"
         for bad in ("\U0001F3B5", "\U0001F3B9", "STAGE RIG WORKSTATION", "Arraste no knob ou na barra", "SHIMMER PAD"):
             assert bad not in html, f"Removed UI text/emoji still present: {bad!r}"

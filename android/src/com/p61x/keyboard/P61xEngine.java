@@ -51,12 +51,9 @@ public final class P61xEngine {
     private volatile int hwSampleRate;
     private volatile double latencyMs;
     private volatile boolean padReady;
-    private final File customSf2Dir = null;
     private final File customDrumDir = null;
     private final List<JSONObject> drumCatalog = null;
     private final List<JSONObject> drumPads = null;
-    private final List<JSONObject> timbreList = null;
-    private final Map<String, JSONObject> timbreById = null;
 
     public void initialize() {}
     public void onResume() {}
@@ -312,7 +309,6 @@ public final class P61xEngine {
             }
 
             P61xZoneManager.padAllBanksTo8Zones(this.banks);
-            P61xUserTimbreHelper.syncUserTimbresIntoCatalog(this.configDir, this.timbreList, this.timbreById);
 
             if (this.banks != null && (this.currentBank == null || !this.banks.has(this.currentBank))) {
                 if (this.banks.has("0 - Live Rig")) {
@@ -520,7 +516,6 @@ public final class P61xEngine {
             ev.put("active_voices", this.activeVoices);
             ev.put("latency_ms", this.latencyMs);
             ev.put("stream_active", this.streamActive);
-            ev.put("engine_health", P61xOctapadHelper.getEngineHealthJsonObj(ptr));
             emit(ev);
         } catch (Throwable ignored) {
         }
@@ -528,16 +523,13 @@ public final class P61xEngine {
 
     public String getInitialStateJson() {
         try {
-            P61xUserTimbreHelper.syncUserTimbresIntoCatalog(this.configDir, this.timbreList, this.timbreById);
             JSONObject obj = new JSONObject(getInitialStateJson$orig());
             obj.put("max_zones", P61xZoneManager.getMaxZones());
             obj.put("active_zones", P61xZoneManager.getActiveZoneCount());
             obj.put("midi_channels", P61xZoneManager.getChannelsJsonArray());
             obj.put("velocity_curves", P61xZoneManager.getVelocityCurvesJsonArray());
-            obj.put("trim_dbs", P61xZoneManager.getTrimDbsJsonArray());
             obj.put("octapad_count", P61xOctapadHelper.getOctapadCount());
             obj.put("drum_pads", new JSONObject(P61xOctapadHelper.getStateJson(this.configDir, this.drumPads, this.drumCatalog)));
-            obj.put("engine_health", P61xOctapadHelper.getEngineHealthJsonObj(this.dspPtr));
             obj.put("patch_remain", P61xZoneManager.isPatchRemainEnabled());
             return obj.toString();
         } catch (Throwable t) {
@@ -593,7 +585,6 @@ public final class P61xEngine {
             JSONArray sustains = preset.optJSONArray("sustain_enables");
             JSONArray channels = preset.optJSONArray("channels");
             JSONArray velCurves = preset.optJSONArray("velocity_curves");
-            JSONArray trimDbs = preset.optJSONArray("trim_dbs");
 
             boolean[] usedChannels = new boolean[17];
             usedChannels[1] = true;
@@ -604,11 +595,9 @@ public final class P61xEngine {
                 int sfid = -1;
                 int pBank = 0;
                 int pProg = 0;
-                double entryTrimDb = 0.0;
                 if (!libId.isEmpty()) {
                     JSONObject ent = findTimbreEntry(libId);
                     if (ent != null) {
-                        entryTrimDb = ent.optDouble("trim_db", 0.0);
                         String extPath = resolveAndExtractSf2(ent);
                         if (extPath != null && !extPath.isEmpty()) {
                             sfPath = extPath;
@@ -676,11 +665,6 @@ public final class P61xEngine {
                     int vc = velCurves != null ? velCurves.optInt(z, 0) : 0;
                     vc = P61xZoneManager.setZoneVelocityCurveState(z, vc);
                     NativeDsp.nativeSetZoneVelocityCurve(ptr, z, vc);
-                    double tz = (trimDbs != null && Math.abs(trimDbs.optDouble(z, 0.0)) > 0.01)
-                            ? trimDbs.optDouble(z, 0.0)
-                            : entryTrimDb;
-                    tz = P61xZoneManager.setZoneTrimDbState(z, tz);
-                    NativeDsp.nativeSetZoneGainTrim(ptr, z, (float) tz);
                     NativeDsp.nativeSetZoneChannel(ptr, z, ch);
                     NativeDsp.nativeSetZoneEnabled(ptr, z, effEn ? 1 : 0);
                 }
@@ -716,10 +700,8 @@ public final class P61xEngine {
             int sfid = loadSoundfontLruLocked(sfPath);
             int pBank = ent.optInt("bank", 0);
             int pProg = ent.optInt("prog", 0);
-            double trimDb = P61xZoneManager.setZoneTrimDbState(zoneIdx, ent.optDouble("trim_db", 0.0));
             if (this.dspPtr != 0L && sfid > 0) {
                 NativeDsp.nativeSetZoneProgram(this.dspPtr, zoneIdx, sfid, pBank, pProg);
-                NativeDsp.nativeSetZoneGainTrim(this.dspPtr, zoneIdx, (float) trimDb);
                 P61xZoneManager.setZoneHasLib(zoneIdx, true);
                 int en = (zoneIdx < P61xZoneManager.getActiveZoneCount()) ? 1 : 0;
                 NativeDsp.nativeSetZoneEnabled(this.dspPtr, zoneIdx, en);
@@ -734,7 +716,6 @@ public final class P61xEngine {
                 P61xZoneManager.ensureStringArray(preset, "libs", zoneIdx, resolvedId, "");
                 P61xZoneManager.ensureStringArray(preset, "zone_names", zoneIdx, zoneTitle, "Zona Livre");
                 P61xZoneManager.ensureStringArray(preset, "zone_models", zoneIdx, modelName, "");
-                P61xZoneManager.ensureDoubleArray(preset, "trim_dbs", zoneIdx, trimDb, 0.0);
                 tag = P61xZoneManager.computeActiveTag(preset, P61xZoneManager.getActiveZoneCount());
                 if (!tag.isEmpty()) {
                     try { preset.put("tag", tag); } catch (Throwable ignored) {}
@@ -746,7 +727,6 @@ public final class P61xEngine {
                 out.put("lib_id", resolvedId);
                 out.put("zone_title", zoneTitle);
                 out.put("model_name", modelName);
-                out.put("trim_db", trimDb);
                 out.put("tag", tag);
                 return out.toString();
             } catch (Throwable t) {
@@ -1018,51 +998,8 @@ public final class P61xEngine {
     }
 
     // -------------------------------------------------------------------------
-    // v1.6.0 Gain Trim, User SFZ Library, 0..16 Octapad & Controller Profiles
+    // Configurable 0..16 Octapad & Controller Profiles
     // -------------------------------------------------------------------------
-    public String setZoneGainTrim(int zoneIdx, double dbTrim) {
-        if (zoneIdx < 0 || zoneIdx >= P61xZoneManager.MAX_ZONES) return "{}";
-        synchronized (this.engineLock) {
-            double t = P61xZoneManager.setZoneTrimDbState(zoneIdx, dbTrim);
-            if (this.dspPtr != 0L) {
-                NativeDsp.nativeSetZoneGainTrim(this.dspPtr, zoneIdx, (float) t);
-            }
-            JSONObject preset = getCurrentPresetObj();
-            if (preset != null) {
-                P61xZoneManager.ensureDoubleArray(preset, "trim_dbs", zoneIdx, t, 0.0);
-            }
-            try {
-                JSONObject out = new JSONObject();
-                out.put("ok", true);
-                out.put("zone_idx", zoneIdx);
-                out.put("trim_db", t);
-                return out.toString();
-            } catch (Throwable ex) {
-                return "{}";
-            }
-        }
-    }
-
-    public String importCustomSf2Uri(Uri uri) {
-        synchronized (this.engineLock) {
-            return P61xUserTimbreHelper.importUri(
-                    this.ctx, this.configDir, this.customSf2Dir, uri, this.timbreList, this.timbreById);
-        }
-    }
-
-    public String updateUserTimbreMeta(String libId, String modelName, String categoryKey, double trimDb) {
-        synchronized (this.engineLock) {
-            return P61xUserTimbreHelper.updateMeta(
-                    this.configDir, libId, modelName, categoryKey, trimDb, this.timbreList, this.timbreById);
-        }
-    }
-
-    public String deleteUserTimbre(String libId) {
-        synchronized (this.engineLock) {
-            return P61xUserTimbreHelper.deleteTimbre(this.configDir, libId, this.timbreList, this.timbreById);
-        }
-    }
-
     public void triggerDrumPad(int padIdx, int velocity) {
         if (padIdx < 0 || padIdx >= P61xOctapadHelper.MAX_PADS || this.dspPtr == 0L) return;
         int vel = Math.max(1, Math.min(127, velocity));
@@ -1170,10 +1107,6 @@ public final class P61xEngine {
             return P61xOctapadHelper.loadDrumKit(
                     this.ctx, this.configDir, this.dspPtr, sr, this.drumPads, this.drumCatalog, kitName);
         }
-    }
-
-    public String getEngineHealthJson() {
-        return P61xOctapadHelper.getEngineHealthJsonObj(this.dspPtr).toString();
     }
 
     private JSONArray listControllerProfilesArr() {

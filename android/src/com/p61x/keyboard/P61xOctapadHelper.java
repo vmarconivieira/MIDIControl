@@ -1,7 +1,9 @@
 package com.p61x.keyboard;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -405,22 +407,28 @@ public final class P61xOctapadHelper {
         return null;
     }
 
-    public static JSONObject getEngineHealthJsonObj(long dspPtr) {
-        JSONObject h = new JSONObject();
+    private static String resolveUriDisplayName(Context ctx, Uri uri, String fallback) {
+        String name = fallback;
         try {
-            float[] arr = new float[6];
-            if (dspPtr != 0L) {
-                NativeDsp.nativeGetEngineHealth(dspPtr, arr);
+            Cursor cursor = ctx.getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null) {
+                try {
+                    if (cursor.moveToFirst()) {
+                        int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (idx >= 0) {
+                            String raw = cursor.getString(idx);
+                            if (raw != null && !raw.trim().isEmpty()) {
+                                name = raw.trim().replace('/', '_').replace('\\', '_');
+                            }
+                        }
+                    }
+                } finally {
+                    cursor.close();
+                }
             }
-            h.put("sf2_voices", Math.round(arr[0]));
-            h.put("sfz_voices", Math.round(arr[1]));
-            h.put("sfz_insts", Math.round(arr[2]));
-            h.put("sfz_preload_kb", (long) arr[3]);
-            h.put("sfz_underruns", (long) arr[4]);
-            h.put("cpu_load_pct", Math.round(arr[5] * 10.0) / 10.0);
         } catch (Throwable ignored) {
         }
-        return h;
+        return name;
     }
 
     public static String importCustomDrumUri(
@@ -429,7 +437,7 @@ public final class P61xOctapadHelper {
         if (ctx == null || uri == null || padIdx < 0 || padIdx >= MAX_PADS || drumPads == null || padIdx >= drumPads.size()) {
             return "{\"imported\":false}";
         }
-        String fname = P61xUserTimbreHelper.resolveUriDisplayName(ctx, uri, "drum_" + System.currentTimeMillis() + ".wav");
+        String fname = resolveUriDisplayName(ctx, uri, "drum_" + System.currentTimeMillis() + ".wav");
         try {
             if (customDrumDir != null && !customDrumDir.exists()) customDrumDir.mkdirs();
             File outFile = new File(customDrumDir != null ? customDrumDir : ctx.getFilesDir(), fname);

@@ -563,7 +563,6 @@ class StandaloneMidiEngine:
             "sustain_enables": [True] * 8,
             "channels": [1] * 8,
             "velocity_curves": [0] * 8,
-            "trim_dbs": [0.0] * 8,
             "zone_count": 4,
         }
         initial_preset = self.get_current_preset()
@@ -1126,9 +1125,6 @@ class StandaloneMidiEngine:
         self.zone_state["velocity_curves"] = [
             max(0, min(3, int(vc))) for vc in self._pad_z(preset.get("velocity_curves", [0] * 8), 0)
         ]
-        self.zone_state["trim_dbs"] = [
-            max(-12.0, min(12.0, float(t or 0.0))) for t in self._pad_z(preset.get("trim_dbs", [0.0] * 8), 0.0)
-        ]
         active_z = max(4, min(self.audio.max_zones, int(preset.get("zone_count", 4) or 4)))
         for idx in range(active_z, self.audio.max_zones):
             if str(self.zone_state["libs"][idx] or "").strip():
@@ -1162,20 +1158,16 @@ class StandaloneMidiEngine:
         if not info:
             return None
         with self._lock:
-            trim_v = float(info.get("trim_db", 0.0) or 0.0)
             self.zone_state["libs"][z] = info["lib_id"]
             self.zone_state["zone_names"][z] = info.get("zone_title", info["category_name"])
             self.zone_state["zone_models"][z] = info["model_name"]
-            self.zone_state["trim_dbs"][z] = trim_v
             preset = self.get_current_preset()
             preset["libs"] = self._pad_z(preset.get("libs"), "")
             preset["zone_names"] = self._pad_z(preset.get("zone_names"), "Zona Livre")
             preset["zone_models"] = self._pad_z(preset.get("zone_models"), "")
-            preset["trim_dbs"] = self._pad_z(preset.get("trim_dbs"), 0.0)
             preset["libs"][z] = info["lib_id"]
             preset["zone_names"][z] = info.get("zone_title", info["category_name"])
             preset["zone_models"][z] = info["model_name"]
-            preset["trim_dbs"][z] = trim_v
             zc = int(self.zone_state.get("zone_count", 4))
             active_models = [
                 m
@@ -1189,19 +1181,8 @@ class StandaloneMidiEngine:
             "lib_id": info["lib_id"],
             "zone_title": info.get("zone_title", info["category_name"]),
             "model_name": info["model_name"],
-            "trim_db": trim_v,
             "tag": preset.get("tag", ""),
         }
-
-    def set_zone_gain_trim(self, zone_idx: int, db_trim: float) -> dict:
-        z = max(0, min(7, int(zone_idx)))
-        t = self.audio.set_zone_gain_trim(z, db_trim)
-        with self._lock:
-            self.zone_state["trim_dbs"][z] = t
-            preset = self.get_current_preset()
-            preset["trim_dbs"] = self._pad_z(preset.get("trim_dbs"), 0.0)
-            preset["trim_dbs"][z] = t
-        return {"ok": True, "zone_idx": z, "trim_db": t}
 
     def set_zone_channel(self, zone_idx: int, channel: int) -> dict:
         z = max(0, min(7, int(zone_idx)))
@@ -1475,7 +1456,6 @@ class StandaloneMidiEngine:
                 "sustain_enables",
                 "channels",
                 "velocity_curves",
-                "trim_dbs",
             ):
                 preset[k] = list(self.zone_state[k])
             preset["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1526,7 +1506,6 @@ class StandaloneMidiEngine:
                 "sustain_enables",
                 "channels",
                 "velocity_curves",
-                "trim_dbs",
             ):
                 base[k] = list(self.zone_state[k])
             base["zone_count"] = int(self.zone_state.get("zone_count", 4))
@@ -1781,7 +1760,6 @@ class StandaloneMidiEngine:
             "controller_state.json",
             "audio_config.json",
             "custom_catalog.json",
-            "user_timbres.json",
             "drum_kits.json",
         }
         count = 0
@@ -1822,7 +1800,6 @@ class StandaloneMidiEngine:
             "controller_state.json",
             "audio_config.json",
             "custom_catalog.json",
-            "user_timbres.json",
             "drum_kits.json",
             "app_state.json",
         }

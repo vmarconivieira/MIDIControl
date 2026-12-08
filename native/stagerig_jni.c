@@ -262,16 +262,11 @@ JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneVelocityCur
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetPatchRemain(JNIEnv *env, jclass c, jlong p, jint en) {
     (void)env; (void)c; stagerig_set_patch_remain(DSP(p), en);
 }
-extern int stagerig_load_sfz(StageRigDSP *dsp, const char *path);
-extern void stagerig_set_zone_gain_trim(StageRigDSP *dsp, int zone_idx, float db_trim);
 extern void stagerig_set_drum_pad_pro(StageRigDSP *dsp, int pad_idx, int choke_group, int trigger_mode, int pan_cc);
 extern void stagerig_get_telemetry_v4(StageRigDSP *dsp, float *out_zone_peaks, int zone_cap,
                                       float *out_pad_peaks, float *out_drum_peaks, int drum_cap,
                                       float *out_synth_master_peak, float *out_pad_master_peak,
                                       float *out_master_peak, int *out_voices);
-extern void stagerig_get_engine_health(StageRigDSP *dsp, int *out_sf2_voices, int *out_sfz_voices,
-                                       int *out_sfz_insts, long long *out_sfz_preload_kb,
-                                       uint64_t *out_sfz_underruns, float *out_cpu_load_pct);
 
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeBeginPresetSwitch(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_begin_preset_switch(DSP(p));
@@ -285,35 +280,10 @@ JNIEXPORT jint JNICALL Java_com_p61x_keyboard_NativeDsp_nativeIsSfidInUse(JNIEnv
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativePanic(JNIEnv *env, jclass c, jlong p) {
     (void)env; (void)c; stagerig_panic(DSP(p));
 }
-JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetZoneGainTrim(JNIEnv *env, jclass c, jlong p,
-                                                                            jint z, jfloat dbTrim) {
-    (void)env; (void)c; stagerig_set_zone_gain_trim(DSP(p), (int)z, (float)dbTrim);
-}
 JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeSetDrumPadPro(JNIEnv *env, jclass c, jlong p,
                                                                           jint pad, jint chokeGroup,
                                                                           jint triggerMode, jint panCc) {
     (void)env; (void)c; stagerig_set_drum_pad_pro(DSP(p), (int)pad, (int)chokeGroup, (int)triggerMode, (int)panCc);
-}
-JNIEXPORT void JNICALL Java_com_p61x_keyboard_NativeDsp_nativeGetEngineHealth(JNIEnv *env, jclass c, jlong p,
-                                                                              jfloatArray outHealth) {
-    (void)c;
-    StageRigDSP *dsp = DSP(p);
-    if (!dsp || !outHealth) return;
-    int sf2v = 0, sfzv = 0, sfzi = 0;
-    long long sfzKb = 0;
-    uint64_t sfzUr = 0;
-    float cpuPct = 0.0f;
-    stagerig_get_engine_health(dsp, &sf2v, &sfzv, &sfzi, &sfzKb, &sfzUr, &cpuPct);
-    float h[6];
-    h[0] = (float)sf2v;
-    h[1] = (float)sfzv;
-    h[2] = (float)sfzi;
-    h[3] = (float)sfzKb;
-    h[4] = (float)sfzUr;
-    h[5] = cpuPct;
-    int cap = (int)(*env)->GetArrayLength(env, outHealth);
-    if (cap > 6) cap = 6;
-    if (cap > 0) (*env)->SetFloatArrayRegion(env, outHealth, 0, cap, h);
 }
 
 /*

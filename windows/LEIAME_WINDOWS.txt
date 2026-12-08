@@ -1,20 +1,20 @@
 ================================================================================
-   P61X CONSOLE v1.6.0 (BUILD 20) — WINDOWS STANDALONE
-   STAGE SYNTH 4–8 ZONAS • SFZ DISK STREAMING • OCTAPAD 0–16 • WORSHIP PAD
+   P61X CONSOLE v1.6.1 (BUILD 21) — WINDOWS STANDALONE
+   STAGE SYNTH 4–8 ZONAS • OCTAPAD 0–16 • WORSHIP PAD
 ================================================================================
 
 Versão completa para Windows 64-bit, alinhada ao Android e macOS:
-- Motor híbrido SF2 + SFZ + Disk Streaming (.sfz/.sf2/.zip/.wav/.flac/.ogg)
-- Biblioteca Própria de timbres + scanner local ~/Music/P61x_Biblioteca_SFZ
-- Octapad Pro configurável (0–16 pads por controlador, Choke Groups G1–G4 e Shot/Loop/Gate)
-- Gain Trim por Zona (-12 a +12 dB), Monitor de Saúde ao Vivo e Auto-Updater seguro
+- Motor FluidSynth SF2 multi-timbral (4 a 8 zonas) + Worship Pad 5 camadas
+- Octapad Pro compacto (0–16 pads por controlador, Choke Groups G1–G4 e Shot/Loop/Gate)
+- Configurações individuais dos pads por toque longo ou menu no canto do pad
+- 10 perfis de controladores com detecção e quantidade de pads ajustável
 - 0 CCs pré-mapeados por padrão (atualizações preservam seus dados)
 
 --------------------------------------------------------------------------------
 1. COMO INSTALAR NO WINDOWS:
 --------------------------------------------------------------------------------
 - Recomendado (Instalador Automático Completo .EXE):
-  Execute "P61x_Console_Setup_v1.6.0.exe" — já inclui Python 3.12, PySide6,
+  Execute "P61x_Console_Setup_v1.6.1.exe" — já inclui Python 3.12, PySide6,
   motor C DSP e cria os atalhos automaticamente sem precisar instalar nada antes.
 
 - Versão Portátil (.ZIP):

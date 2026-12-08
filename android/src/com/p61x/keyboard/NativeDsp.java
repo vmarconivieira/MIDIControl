@@ -64,9 +64,5 @@ public final class NativeDsp {
 
     public static native int nativeIsSfidInUse(long ptr, int sfid);
 
-    public static native void nativeSetZoneGainTrim(long ptr, int zone, float dbTrim);
-
     public static native void nativeSetDrumPadPro(long ptr, int pad, int chokeGroup, int triggerMode, int panCc);
-
-    public static native void nativeGetEngineHealth(long ptr, float[] outHealth);
 }

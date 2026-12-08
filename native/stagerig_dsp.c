@@ -424,8 +424,6 @@ static const int ALLPASS_TUNINGS_R[NUM_ALLPASS] = {579, 464, 364, 248};
 /* 5-Band EQ center frequencies (Hz): Grave, Med-Grave, Medio, Med-Agudo, Agudo */
 static const double EQ_BAND_FREQS[NUM_EQ_BANDS] = {90.0, 280.0, 1000.0, 3200.0, 8500.0};
 
-#include "stagerig_sfz.c"
-
 typedef enum {
     EVT_NOTE_ON = 1,
     EVT_NOTE_OFF = 2,
@@ -527,7 +525,6 @@ typedef struct {
     StereoBiquad tone_biquad;
 
     uint32_t peak_vu_bits;
-    uint32_t trim_gain_bits;
 
     /* Owned by RT audio consumer thread */
     int8_t active_notes[128];
@@ -553,7 +550,6 @@ typedef struct {
 
     fluid_settings_t *settings;
     fluid_synth_t *synth;
-    SfzEngine *sfz_eng;
     float sample_rate;
 
     /* Wait-free MIDI event ring consumed on audio render thread */
@@ -623,8 +619,6 @@ typedef struct {
     int drum_pans[NUM_DRUM_PADS];          /* 0..127 (64 center) */
     DrumVoice drum_voices[MAX_DRUM_VOICES];
     uint32_t drum_peak_bits[NUM_DRUM_PADS];
-    int active_sf2_voices;
-    int active_sfz_voices;
 
     /* Independent Synth & Pad Masters */
     int synth_master_vol;
@@ -1031,7 +1025,6 @@ static void flush_slot_notes_on_rt(StageRigDSP *dsp, int z, int slot) {
         }
     }
     fluid_synth_all_notes_off(dsp->synth, fch);
-    if (dsp->sfz_eng) sfz_flush_zone_slot(dsp->sfz_eng, z, s);
     if (s == __atomic_load_n(&zs->active_slot, __ATOMIC_ACQUIRE)) {
         memset(zs->active_notes, -1, sizeof(zs->active_notes));
     }
@@ -1075,11 +1068,7 @@ static void drain_event_ring(StageRigDSP *dsp) {
                         for (int s = 0; s < 2; s++) {
                             int8_t played = zs->slot_notes[s][note];
                             if (played >= 0) {
-                                if (zs->slot_sfid[s] >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                                    sfz_note_off(dsp->sfz_eng, z, s, played);
-                                } else {
-                                    fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, s), played);
-                                }
+                                fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, s), played);
                                 zs->slot_notes[s][note] = -1;
                             }
                         }
@@ -1103,11 +1092,7 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     if (velocity < vl || velocity > vh) continue;
 
                     if (zs->slot_notes[act_s][note] >= 0) {
-                        if (sfid >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                            sfz_note_off(dsp->sfz_eng, z, act_s, zs->slot_notes[act_s][note]);
-                        } else {
-                            fluid_synth_noteoff(dsp->synth, act_fch, zs->slot_notes[act_s][note]);
-                        }
+                        fluid_synth_noteoff(dsp->synth, act_fch, zs->slot_notes[act_s][note]);
                         zs->slot_notes[act_s][note] = -1;
                     }
                     int tr = __atomic_load_n(&zs->transpose, __ATOMIC_ACQUIRE);
@@ -1115,11 +1100,7 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     int eff_vel = apply_velocity_curve(velocity, curve);
                     int target_note = note + tr;
                     if (target_note >= 0 && target_note <= 127) {
-                        if (sfid >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                            sfz_note_on(dsp->sfz_eng, z, act_s, target_note, eff_vel);
-                        } else {
-                            fluid_synth_noteon(dsp->synth, act_fch, target_note, eff_vel);
-                        }
+                        fluid_synth_noteon(dsp->synth, act_fch, target_note, eff_vel);
                         zs->slot_notes[act_s][note] = (int8_t)target_note;
                         zs->active_notes[note] = (int8_t)target_note;
                     }
@@ -1138,29 +1119,19 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     for (int s = 0; s < 2; s++) {
                         int8_t played = zs->slot_notes[s][note];
                         if (played >= 0) {
-                            if (zs->slot_sfid[s] >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                                sfz_note_off(dsp->sfz_eng, z, s, played);
-                            } else {
-                                fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, s), played);
-                            }
+                            fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, s), played);
                             zs->slot_notes[s][note] = -1;
                             stopped_any = 1;
                         }
                     }
                     zs->active_notes[note] = -1;
                     if (!stopped_any &&
-                        __atomic_load_n(&zs->enabled, __ATOMIC_ACQUIRE)) {
-                        int cur_sfid = __atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE);
-                        if (cur_sfid > 0) {
-                            int act_s = __atomic_load_n(&zs->active_slot, __ATOMIC_ACQUIRE) & 1;
-                            int fallback = note + __atomic_load_n(&zs->transpose, __ATOMIC_ACQUIRE);
-                            if (fallback >= 0 && fallback <= 127) {
-                                if (cur_sfid >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                                    sfz_note_off(dsp->sfz_eng, z, act_s, fallback);
-                                } else {
-                                    fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, act_s), fallback);
-                                }
-                            }
+                        __atomic_load_n(&zs->enabled, __ATOMIC_ACQUIRE) &&
+                        __atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE) > 0) {
+                        int act_s = __atomic_load_n(&zs->active_slot, __ATOMIC_ACQUIRE) & 1;
+                        int fallback = note + __atomic_load_n(&zs->transpose, __ATOMIC_ACQUIRE);
+                        if (fallback >= 0 && fallback <= 127) {
+                            fluid_synth_noteoff(dsp->synth, zone_fs_chan(z, act_s), fallback);
                         }
                     }
                 }
@@ -1181,22 +1152,14 @@ static void drain_event_ring(StageRigDSP *dsp) {
                         if (tail_on) {
                             int zch = __atomic_load_n(&zs->midi_channel, __ATOMIC_ACQUIRE);
                             if (in_ch <= 0 || zch <= 0 || zch == in_ch) {
-                                if (zs->slot_sfid[tail_s] >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                                    sfz_cc(dsp->sfz_eng, z, tail_s, cc_num, val);
-                                } else {
-                                    fluid_synth_cc(dsp->synth, zone_fs_chan(z, tail_s), cc_num, val);
-                                }
+                                fluid_synth_cc(dsp->synth, zone_fs_chan(z, tail_s), cc_num, val);
                             }
                         }
                     }
                     if (!zone_matches_channel(zs, in_ch)) continue;
                     if (cc_num == 64 && !__atomic_load_n(&zs->sustain_enable, __ATOMIC_ACQUIRE)) continue;
                     if (cc_num == 11 && !__atomic_load_n(&zs->expr_enable, __ATOMIC_ACQUIRE)) continue;
-                    if (zs->slot_sfid[act_s] >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                        sfz_cc(dsp->sfz_eng, z, act_s, cc_num, val);
-                    } else {
-                        fluid_synth_cc(dsp->synth, zone_fs_chan(z, act_s), cc_num, val);
-                    }
+                    fluid_synth_cc(dsp->synth, zone_fs_chan(z, act_s), cc_num, val);
                 }
                 break;
             }
@@ -1209,11 +1172,7 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     ZoneState *zs = &dsp->zones[z];
                     if (!zone_matches_channel(zs, in_ch)) continue;
                     int act_s = __atomic_load_n(&zs->active_slot, __ATOMIC_ACQUIRE) & 1;
-                    if (zs->slot_sfid[act_s] >= SFZ_HANDLE_BASE && dsp->sfz_eng) {
-                        sfz_pitch_bend(dsp->sfz_eng, z, act_s, bend);
-                    } else {
-                        fluid_synth_pitch_bend(dsp->synth, zone_fs_chan(z, act_s), bend);
-                    }
+                    fluid_synth_pitch_bend(dsp->synth, zone_fs_chan(z, act_s), bend);
                 }
                 break;
             }
@@ -1236,10 +1195,6 @@ static void drain_event_ring(StageRigDSP *dsp) {
                         fluid_synth_all_notes_off(dsp->synth, fch);
                         fluid_synth_pitch_bend(dsp->synth, fch, 8192);
                         memset(zs->slot_notes[s], -1, sizeof(zs->slot_notes[s]));
-                        if (dsp->sfz_eng) {
-                            sfz_cc(dsp->sfz_eng, z, s, 64, 0);
-                            for (int k = 0; k < 128; k++) sfz_note_off(dsp->sfz_eng, z, s, k);
-                        }
                     }
                     memset(zs->active_notes, -1, sizeof(zs->active_notes));
                 }
@@ -1306,7 +1261,6 @@ static void drain_event_ring(StageRigDSP *dsp) {
                     biquad_reset_state(&zs->lpf_biquad);
                     biquad_reset_state(&zs->tone_biquad);
                 }
-                if (dsp->sfz_eng) sfz_panic_all(dsp->sfz_eng);
                 for (int v = 0; v < MAX_DRUM_VOICES; v++) {
                     dsp->drum_voices[v].active = 0;
                 }
@@ -1441,18 +1395,13 @@ static int stagerig_pa_callback(
         enable_rt_thread_mode();
     }
 
-    uint64_t t0 = mono_ns_now();
-    __atomic_store_n(&dsp->last_callback_ns, t0, __ATOMIC_RELEASE);
+    __atomic_store_n(&dsp->last_callback_ns, mono_ns_now(), __ATOMIC_RELEASE);
     __atomic_add_fetch(&dsp->callback_count, 1ULL, __ATOMIC_RELAXED);
     if (statusFlags & (paOutputUnderflow | paOutputOverflow)) {
         __atomic_add_fetch(&dsp->xrun_count, 1ULL, __ATOMIC_RELAXED);
     }
 
     stagerig_render_block(dsp, out, (int)framesPerBuffer);
-    uint64_t t1 = mono_ns_now();
-    float budget_ns = ((float)framesPerBuffer / (dsp->sample_rate > 8000.0f ? dsp->sample_rate : 44100.0f)) * 1.0e9f;
-    float load = (budget_ns > 1.0f) ? ((float)(t1 - t0) / budget_ns) : 0.0f;
-    dsp->load_ema += 0.08f * (load - dsp->load_ema);
     return paContinue;
 }
 
@@ -1519,7 +1468,6 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
 #endif
 
     dsp->synth = new_fluid_synth(dsp->settings);
-    dsp->sfz_eng = sfz_engine_create(dsp->sample_rate);
 #ifdef __ANDROID__
     /* Linear interpolation: ~2.5x cheaper voices than the 4th-order default, essential on Cortex-A55 class devices. */
     if (dsp->synth) fluid_synth_set_interp_method(dsp->synth, -1, 1);
@@ -1616,7 +1564,6 @@ DSP_EXPORT StageRigDSP *stagerig_create(float sample_rate) {
         zs->chorus_idx = 0;
         zs->chorus_phase = (double)z * 1.57;
         zs->peak_vu_bits = 0;
-        zs->trim_gain_bits = f2u(1.0f);
         memset(zs->active_notes, -1, sizeof(zs->active_notes));
         memset(zs->slot_notes, -1, sizeof(zs->slot_notes));
     }
@@ -1661,10 +1608,6 @@ DSP_EXPORT void stagerig_destroy(StageRigDSP *dsp) {
     stagerig_stop_stream(dsp);
 
     rig_mutex_lock(&dsp->sf_lock);
-    if (dsp->sfz_eng) {
-        sfz_engine_destroy(dsp->sfz_eng);
-        dsp->sfz_eng = NULL;
-    }
     if (dsp->synth) {
         delete_fluid_synth(dsp->synth);
         dsp->synth = NULL;
@@ -1728,7 +1671,6 @@ static void sync_dsp_sample_rate(StageRigDSP *dsp, double actual_sr, double req_
 #endif
         }
         rig_mutex_unlock(&dsp->sf_lock);
-        if (dsp->sfz_eng) sfz_set_sample_rate(dsp->sfz_eng, (float)actual_sr);
         for (int z = 0; z < NUM_ZONES; z++) {
             __atomic_store_n(&dsp->zones[z].filters_dirty, 1, __ATOMIC_RELEASE);
         }
@@ -2433,17 +2375,8 @@ DSP_EXPORT void stagerig_get_stream_stats(
 
 #endif
 
-DSP_EXPORT int stagerig_load_sfz(StageRigDSP *dsp, const char *path) {
-    if (!dsp || !dsp->sfz_eng || !path) return -1;
-    return sfz_load_instrument(dsp->sfz_eng, path);
-}
-
 DSP_EXPORT int stagerig_load_soundfont(StageRigDSP *dsp, const char *path) {
-    if (!dsp || !path) return -1;
-    if (sfz_str_ends_ci(path, ".sfz") || sfz_detect_fmt(path) != 0) {
-        return stagerig_load_sfz(dsp, path);
-    }
-    if (!dsp->synth) return -1;
+    if (!dsp || !dsp->synth || !path) return -1;
     rig_mutex_lock(&dsp->sf_lock);
     int sfid = fluid_synth_sfload(dsp->synth, path, 0);
     rig_mutex_unlock(&dsp->sf_lock);
@@ -2451,7 +2384,7 @@ DSP_EXPORT int stagerig_load_soundfont(StageRigDSP *dsp, const char *path) {
 }
 
 DSP_EXPORT int stagerig_unload_soundfont(StageRigDSP *dsp, int sfid) {
-    if (!dsp || sfid <= 0) return -1;
+    if (!dsp || !dsp->synth || sfid <= 0) return -1;
     rig_mutex_lock(&dsp->sf_lock);
     for (int z = 0; z < NUM_ZONES; z++) {
         ZoneState *zs = &dsp->zones[z];
@@ -2471,21 +2404,13 @@ DSP_EXPORT int stagerig_unload_soundfont(StageRigDSP *dsp, int sfid) {
             rt_enqueue_event(dsp, EVT_ZONE_FLUSH_NOTES, (uint8_t)z, 0, 0);
         }
     }
-    int rc = 0;
-    if (sfid >= SFZ_HANDLE_BASE) {
-        rc = dsp->sfz_eng ? sfz_unload_instrument(dsp->sfz_eng, sfid) : -1;
-    } else if (dsp->synth) {
-        rc = fluid_synth_sfunload(dsp->synth, sfid, 1);
-    } else {
-        rc = -1;
-    }
+    int rc = fluid_synth_sfunload(dsp->synth, sfid, 1);
     rig_mutex_unlock(&dsp->sf_lock);
     return rc;
 }
 
 DSP_EXPORT int stagerig_is_sfid_in_use(StageRigDSP *dsp, int sfid) {
     if (!dsp || sfid <= 0) return 0;
-    if (sfid >= SFZ_HANDLE_BASE && dsp->sfz_eng && sfz_has_active_for_inst(dsp->sfz_eng, sfid)) return 1;
     for (int z = 0; z < NUM_ZONES; z++) {
         ZoneState *zs = &dsp->zones[z];
         if (__atomic_load_n(&zs->sfid, __ATOMIC_ACQUIRE) == sfid) return 1;
@@ -2611,32 +2536,16 @@ DSP_EXPORT int stagerig_set_zone_program(StageRigDSP *dsp, int zone_idx, int sfi
     __atomic_store_n(&zs->sfid, sfid, __ATOMIC_RELEASE);
     zs->bank = bank;
     zs->prog = prog;
-    int res = 0;
-    if (sfid >= SFZ_HANDLE_BASE) {
-        fluid_synth_all_notes_off(dsp->synth, target_fch);
-        if (dsp->sfz_eng) sfz_bind_zone_slot(dsp->sfz_eng, zone_idx, use_slot, sfid);
-    } else {
-        if (dsp->sfz_eng) sfz_bind_zone_slot(dsp->sfz_eng, zone_idx, use_slot, -1);
-        res = fluid_synth_program_select(dsp->synth, target_fch, sfid, (unsigned int)bank, (unsigned int)prog);
-        fluid_synth_cc(dsp->synth, target_fch, 7, 127);
-        fluid_synth_cc(dsp->synth, target_fch, 11, 127);
-        fluid_synth_cc(dsp->synth, target_fch, 64, 0);
-        fluid_synth_cc(dsp->synth, target_fch, 1, 0);
-        fluid_synth_cc(dsp->synth, target_fch, 73, __atomic_load_n(&zs->attack_cc, __ATOMIC_ACQUIRE));
-        fluid_synth_cc(dsp->synth, target_fch, 72, __atomic_load_n(&zs->release_cc, __ATOMIC_ACQUIRE));
-        fluid_synth_pitch_bend(dsp->synth, target_fch, 8192);
-    }
+    int res = fluid_synth_program_select(dsp->synth, target_fch, sfid, (unsigned int)bank, (unsigned int)prog);
+    fluid_synth_cc(dsp->synth, target_fch, 7, 127);
+    fluid_synth_cc(dsp->synth, target_fch, 11, 127);
+    fluid_synth_cc(dsp->synth, target_fch, 64, 0);
+    fluid_synth_cc(dsp->synth, target_fch, 1, 0);
+    fluid_synth_cc(dsp->synth, target_fch, 73, __atomic_load_n(&zs->attack_cc, __ATOMIC_ACQUIRE));
+    fluid_synth_cc(dsp->synth, target_fch, 72, __atomic_load_n(&zs->release_cc, __ATOMIC_ACQUIRE));
+    fluid_synth_pitch_bend(dsp->synth, target_fch, 8192);
     rig_mutex_unlock(&dsp->sf_lock);
     return res;
-}
-
-DSP_EXPORT void stagerig_set_zone_gain_trim(StageRigDSP *dsp, int zone_idx, float db_trim) {
-    if (!dsp || zone_idx < 0 || zone_idx >= NUM_ZONES) return;
-    if (!isfinite(db_trim)) db_trim = 0.0f;
-    if (db_trim < -12.0f) db_trim = -12.0f;
-    if (db_trim > 12.0f) db_trim = 12.0f;
-    float mul = powf(10.0f, db_trim / 20.0f);
-    __atomic_store_n(&dsp->zones[zone_idx].trim_gain_bits, f2u(mul), __ATOMIC_RELEASE);
 }
 
 DSP_EXPORT void stagerig_set_zone_velocity_curve(StageRigDSP *dsp, int zone_idx, int curve) {
@@ -3089,31 +2998,6 @@ DSP_EXPORT void stagerig_get_telemetry_v3(
     );
 }
 
-DSP_EXPORT void stagerig_get_engine_health(
-    StageRigDSP *dsp,
-    int *out_sf2_voices,
-    int *out_sfz_voices,
-    int *out_sfz_insts,
-    long long *out_sfz_preload_kb,
-    uint64_t *out_sfz_underruns,
-    float *out_cpu_load_pct
-) {
-    if (!dsp) return;
-    if (out_sf2_voices) *out_sf2_voices = __atomic_load_n(&dsp->active_sf2_voices, __ATOMIC_RELAXED);
-    int sv = 0, si = 0;
-    long long skb = 0;
-    uint64_t sur = 0;
-    if (dsp->sfz_eng) sfz_get_stats(dsp->sfz_eng, &si, &sv, &skb, &sur);
-    if (out_sfz_voices) *out_sfz_voices = sv;
-    if (out_sfz_insts) *out_sfz_insts = si;
-    if (out_sfz_preload_kb) *out_sfz_preload_kb = skb;
-    if (out_sfz_underruns) *out_sfz_underruns = sur;
-    if (out_cpu_load_pct) {
-        float pct = dsp->load_ema * 100.0f;
-        *out_cpu_load_pct = (pct < 0.0f) ? 0.0f : (pct > 100.0f ? 100.0f : pct);
-    }
-}
-
 DSP_EXPORT void stagerig_get_telemetry_v2(
     StageRigDSP *dsp,
     float *out_zone_peaks,
@@ -3178,18 +3062,10 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
         }
 
         fluid_synth_process(dsp->synth, chunk, 0, NULL, NUM_FS_CHANS * 2, out_ptrs);
-        if (dsp->sfz_eng) {
-            sfz_render_zones(dsp->sfz_eng, dsp->zone_bufs, chunk);
-        }
-        int sf2_v = 0;
         if (rig_mutex_trylock(&dsp->sf_lock) == 0) {
-            sf2_v = fluid_synth_get_active_voice_count(dsp->synth);
+            __atomic_store_n(&dsp->active_voices, fluid_synth_get_active_voice_count(dsp->synth), __ATOMIC_RELAXED);
             rig_mutex_unlock(&dsp->sf_lock);
         }
-        int sfz_v = dsp->sfz_eng ? sfz_active_voice_count(dsp->sfz_eng) : 0;
-        __atomic_store_n(&dsp->active_sf2_voices, sf2_v, __ATOMIC_RELAXED);
-        __atomic_store_n(&dsp->active_sfz_voices, sfz_v, __ATOMIC_RELAXED);
-        __atomic_store_n(&dsp->active_voices, sf2_v + sfz_v, __ATOMIC_RELAXED);
 
         int any_solo = __atomic_load_n(&dsp->any_solo, __ATOMIC_ACQUIRE);
         int delay_samp_l = __atomic_load_n(&dsp->delay_samples_l, __ATOMIC_ACQUIRE);
@@ -3223,9 +3099,7 @@ DSP_EXPORT void stagerig_render_block(StageRigDSP *dsp, float *out_interleaved_l
                 target_gains[z] = 0.0f;
             } else {
                 float norm = (float)vol_cc / 127.0f;
-                float trim_mul = u2f(__atomic_load_n(&zs->trim_gain_bits, __ATOMIC_ACQUIRE));
-                if (!isfinite(trim_mul) || trim_mul <= 0.0f) trim_mul = 1.0f;
-                target_gains[z] = powf(norm, 1.35f) * 1.05f * trim_mul;
+                target_gains[z] = powf(norm, 1.35f) * 1.05f;
             }
             target_rev[z] = ((float)rev_cc / 127.0f) * 0.72f;
             target_dly[z] = ((float)dly_cc / 127.0f) * 0.36f;

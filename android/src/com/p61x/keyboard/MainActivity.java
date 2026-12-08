@@ -201,24 +201,6 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String setZoneGainTrim(int zoneIdx, double dbTrim) {
-            P61xEngine eng = P61xPatch.getReadyEngine();
-            return eng != null ? eng.setZoneGainTrim(zoneIdx, dbTrim) : "{}";
-        }
-
-        @JavascriptInterface
-        public String updateUserTimbreMeta(String libId, String modelName, String categoryKey, double trimDb) {
-            P61xEngine eng = P61xPatch.getReadyEngine();
-            return eng != null ? eng.updateUserTimbreMeta(libId, modelName, categoryKey, trimDb) : "{}";
-        }
-
-        @JavascriptInterface
-        public String deleteUserTimbre(String libId) {
-            P61xEngine eng = P61xPatch.getReadyEngine();
-            return eng != null ? eng.deleteUserTimbre(libId) : "{}";
-        }
-
-        @JavascriptInterface
         public String setOctapadCount(int count) {
             P61xEngine eng = P61xPatch.getReadyEngine();
             return eng != null ? eng.setOctapadCount(count) : "{}";
@@ -240,12 +222,6 @@ public final class MainActivity extends Activity {
         public String loadDrumKit(String kitName) {
             P61xEngine eng = P61xPatch.getReadyEngine();
             return eng != null ? eng.loadDrumKit(kitName) : "{}";
-        }
-
-        @JavascriptInterface
-        public String getEngineHealth() {
-            P61xEngine eng = P61xPatch.getReadyEngine();
-            return eng != null ? eng.getEngineHealthJson() : "{}";
         }
 
         @JavascriptInterface
