@@ -15,13 +15,16 @@ import collections
 import ctypes
 from datetime import datetime
 import faulthandler
+import http.server
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
 import threading
 import traceback
+import urllib.parse
 import urllib.request
 import webbrowser
 from typing import Optional
@@ -118,6 +121,249 @@ else:
         "--disable-features=WebMidi,WebHID,WebUSB,HardwareMediaKeyHandling",
     )
 
+# =========================================================================
+# MODO ESTUDO — Loopback YouTube Player Server & Lightweight Search
+# =========================================================================
+_STUDY_YT_URL_RE = re.compile(
+    r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})"
+)
+_STUDY_YT_RAW_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_STUDY_PLAYER_HTML = """<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
+  #player { width:100%; height:100%; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+let player = null, ready = false, pending = null, lastVol = 70, muted = false, timer = null;
+function post(p) { try { window.parent.postMessage(Object.assign({ source: "p61x_yt" }, p), "*"); } catch (e) {} }
+function applyCmd(msg) {
+  if (!msg || msg.target !== "p61x_yt") return;
+  if (typeof msg.volume === "number") lastVol = Math.max(0, Math.min(100, Math.round(msg.volume)));
+  if (typeof msg.muted === "boolean") muted = msg.muted;
+  if (!ready || !player) { pending = msg; return; }
+  try {
+    if (msg.cmd === "load" && msg.videoId) {
+      player.loadVideoById({ videoId: String(msg.videoId), suggestedQuality: "small" });
+      player.setVolume(lastVol);
+      if (muted) player.mute(); else player.unMute();
+    } else if (msg.cmd === "play") {
+      player.playVideo();
+    } else if (msg.cmd === "pause") {
+      player.pauseVideo();
+    } else if (msg.cmd === "stop") {
+      player.stopVideo();
+    } else if (msg.cmd === "setVolume") {
+      player.setVolume(lastVol);
+      if (lastVol <= 0 || muted) player.mute(); else player.unMute();
+    } else if (msg.cmd === "seekBy") {
+      const cur = Number(player.getCurrentTime ? player.getCurrentTime() : 0);
+      player.seekTo(Math.max(0, cur + Number(msg.delta || 0)), true);
+    }
+  } catch (e) { post({ type: "error", code: -1, message: String(e) }); }
+}
+window.addEventListener("message", (ev) => applyCmd(ev.data));
+window.onYouTubeIframeAPIReady = function() {
+  const qs = new URLSearchParams(location.search);
+  const initVid = qs.get("v") || "";
+  if (qs.get("vol")) lastVol = Math.max(0, Math.min(100, parseInt(qs.get("vol"), 10) || 70));
+  player = new YT.Player("player", {
+    width: "100%", height: "100%", videoId: initVid || undefined,
+    playerVars: { autoplay: initVid ? 1 : 0, controls: 1, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin },
+    events: {
+      onReady: () => {
+        ready = true;
+        try { player.setVolume(lastVol); if (muted) player.mute(); } catch (e) {}
+        post({ type: "ready" });
+        if (pending) { const p = pending; pending = null; applyCmd(p); }
+        if (!timer) {
+          timer = setInterval(() => {
+            if (!player || !player.getPlayerState) return;
+            const st = player.getPlayerState();
+            if (st === 1 || st === 3) {
+              post({ type: "tick", state: st, current: Number(player.getCurrentTime ? player.getCurrentTime() : 0), duration: Number(player.getDuration ? player.getDuration() : 0) });
+            }
+          }, 800);
+        }
+      },
+      onStateChange: (ev) => {
+        try {
+          if (ev.data === 1) { player.setVolume(lastVol); if (muted) player.mute(); else player.unMute(); }
+          post({ type: "state", state: ev.data, current: Number(player.getCurrentTime ? player.getCurrentTime() : 0), duration: Number(player.getDuration ? player.getDuration() : 0) });
+        } catch (e) {}
+      },
+      onError: (ev) => { post({ type: "error", code: ev && ev.data }); }
+    }
+  });
+};
+</script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>"""
+
+_STUDY_HTTP_LOCK = threading.Lock()
+_STUDY_HTTP_SERVER = None
+_STUDY_HTTP_PORT = 0
+
+
+def _extract_study_video_id(query: str) -> Optional[str]:
+    m = _STUDY_YT_URL_RE.search(query or "")
+    if m:
+        return m.group(1)
+    q = (query or "").strip()
+    if _STUDY_YT_RAW_RE.match(q):
+        return q
+    return None
+
+
+def _extract_balanced_json(html: str, marker: str = "ytInitialData") -> Optional[str]:
+    idx = html.find(marker)
+    if idx < 0:
+        return None
+    start = html.find("{", idx)
+    if start < 0:
+        return None
+    depth = 0
+    in_str = False
+    esc = False
+    for i in range(start, len(html)):
+        ch = html[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return html[start : i + 1]
+    return None
+
+
+def _read_yt_runs(obj) -> str:
+    if not isinstance(obj, dict):
+        return ""
+    if obj.get("simpleText"):
+        return str(obj["simpleText"])
+    runs = obj.get("runs")
+    if isinstance(runs, list):
+        return "".join(str(r.get("text", "")) for r in runs if isinstance(r, dict))
+    return ""
+
+
+def _search_youtube_videos(query: str, limit: int = 12) -> dict:
+    q = str(query or "").strip()
+    if not q:
+        return {"ok": False, "query": q, "items": [], "error": "Digite o nome da música ou cole o link do YouTube."}
+    direct_id = _extract_study_video_id(q)
+    if direct_id:
+        return {
+            "ok": True,
+            "query": q,
+            "items": [{"videoId": direct_id, "title": f"Vídeo do YouTube ({direct_id})", "channel": "Link direto", "duration": ""}],
+        }
+    url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q) + "&hl=pt&gl=BR"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "pt-BR,pt;q=0.9",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=11) as resp:
+        html = resp.read(2_500_000).decode("utf-8", errors="replace")
+    raw_json = _extract_balanced_json(html, "ytInitialData")
+    items = []
+    seen = set()
+    if raw_json:
+        data = json.loads(raw_json)
+        stack = [data]
+        while stack and len(items) < limit:
+            node = stack.pop()
+            if isinstance(node, dict):
+                vr = node.get("videoRenderer")
+                if isinstance(vr, dict):
+                    vid = str(vr.get("videoId") or "").strip()
+                    if vid and vid not in seen:
+                        title = _read_yt_runs(vr.get("title")).strip()
+                        if title:
+                            seen.add(vid)
+                            items.append({
+                                "videoId": vid,
+                                "title": title,
+                                "channel": _read_yt_runs(vr.get("ownerText")).strip(),
+                                "duration": _read_yt_runs(vr.get("lengthText")).strip() or "AO VIVO",
+                            })
+                for v in reversed(list(node.values())):
+                    if isinstance(v, (dict, list)):
+                        stack.append(v)
+            elif isinstance(node, list):
+                for it in reversed(node):
+                    if isinstance(it, (dict, list)):
+                        stack.append(it)
+    return {
+        "ok": len(items) > 0,
+        "query": q,
+        "items": items,
+        "error": "" if items else "Nenhum resultado encontrado. Tente outro termo ou cole o link.",
+    }
+
+
+def _start_study_http_server() -> str:
+    global _STUDY_HTTP_SERVER, _STUDY_HTTP_PORT
+    with _STUDY_HTTP_LOCK:
+        if _STUDY_HTTP_SERVER is not None and _STUDY_HTTP_PORT > 0:
+            return f"http://127.0.0.1:{_STUDY_HTTP_PORT}/yt-player.html"
+        body = _STUDY_PLAYER_HTML.encode("utf-8")
+
+        class _StudyHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args) -> None:
+                pass
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _StudyHandler)
+        srv.daemon_threads = True
+        _STUDY_HTTP_SERVER = srv
+        _STUDY_HTTP_PORT = int(srv.server_address[1])
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True).start()
+        return f"http://127.0.0.1:{_STUDY_HTTP_PORT}/yt-player.html"
+
+
+def _stop_study_http_server() -> None:
+    global _STUDY_HTTP_SERVER, _STUDY_HTTP_PORT
+    with _STUDY_HTTP_LOCK:
+        srv = _STUDY_HTTP_SERVER
+        _STUDY_HTTP_SERVER = None
+        _STUDY_HTTP_PORT = 0
+    if srv is not None:
+        try:
+            srv.shutdown()
+            srv.server_close()
+        except Exception:
+            pass
+
+
 try:
     from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
     from PySide6.QtGui import QColor, QIcon
@@ -156,10 +402,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.6.1")), int(data.get("versionCode", 21))
+                return str(data.get("versionName", "1.7.0")), int(data.get("versionCode", 22))
             except Exception:
                 pass
-    return "1.6.1", 21
+    return "1.7.0", 22
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -1139,6 +1385,30 @@ class StandaloneBackend(QObject):
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    @Slot(bool, result=str)
+    def setStudyModeEnabled(self, enabled: bool) -> str:
+        try:
+            en = bool(enabled)
+            url = _start_study_http_server() if en else ""
+            if not en:
+                _stop_study_http_server()
+            return json.dumps({"ok": True, "enabled": en, "playerUrl": url}, ensure_ascii=False)
+        except Exception as e:
+            return json.dumps({"ok": False, "enabled": False, "error": str(e)}, ensure_ascii=False)
+
+    @Slot(str)
+    def searchStudyYoutube(self, query: str) -> None:
+        q = str(query or "")
+
+        def _worker() -> None:
+            try:
+                res = _search_youtube_videos(q)
+            except Exception as e:
+                res = {"ok": False, "query": q, "items": [], "error": f"Erro na busca do YouTube: {e}"}
+            self._on_bridge_event({"event": "study_search_result", **res})
+
+        threading.Thread(target=_worker, daemon=True).start()
+
 
 class StandaloneRigWindow(QMainWindow):
     """Main desktop P61x Console window."""
@@ -1245,6 +1515,7 @@ class StandaloneRigWindow(QMainWindow):
             run_studio_optimizer(2)
 
     def closeEvent(self, event) -> None:
+        _stop_study_http_server()
         self.engine.shutdown()
         self.restore_everyday_mode()
         super().closeEvent(event)

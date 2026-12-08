@@ -164,6 +164,10 @@ public final class P61xPatch {
         } catch (Throwable ignored) {
         }
         try {
+            P61xStudyHelper.stopServer();
+        } catch (Throwable ignored) {
+        }
+        try {
             P61xAudioHelper.stopMonitoring();
         } catch (Throwable ignored) {
         }

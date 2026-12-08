@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
 setlocal EnableExtensions
-title Instalador P61x Console v1.6.1 - Windows
+title Instalador P61x Console v1.7.0 - Windows
 cd /d "%~dp0"
 
 echo =====================================================================
-echo         INSTALADOR AUTOMATICO DO P61X CONSOLE v1.6.1 (WINDOWS)
+echo         INSTALADOR AUTOMATICO DO P61X CONSOLE v1.7.0 (WINDOWS)
 echo =====================================================================
 echo.
 
@@ -147,7 +147,7 @@ set "SHORTCUT_VBS=%TEMP%\CreateP61xShortcut_%RANDOM%.vbs"
     echo Set oLink = oWS.CreateShortcut^(desktopDir ^& "\P61x Console.lnk"^)
     echo oLink.TargetPath = baseDir ^& "\iniciar_p61x_sem_terminal.vbs"
     echo oLink.WorkingDirectory = baseDir
-    echo oLink.Description = "P61x Console v1.6.1 - Stage Synth, Worship Pad & Octapad 0-16"
+    echo oLink.Description = "P61x Console v1.7.0 - Stage Synth, Worship Pad & Octapad 0-16"
     echo iconPath = baseDir ^& "\ui\p61x-keyboard.ico"
     echo If fso.FileExists^(iconPath^) Then oLink.IconLocation = iconPath ^& ", 0"
     echo oLink.Save
@@ -161,7 +161,7 @@ if not "%VBS_ERR%"=="0" (
 
 echo.
 echo =====================================================================
-echo  [SUCESSO] Instalacao do P61x Console v1.6.1 concluida!
+echo  [SUCESSO] Instalacao do P61x Console v1.7.0 concluida!
 echo  Abra pelo atalho "P61x Console" na Area de Trabalho, ou executando
 echo  'iniciar_p61x.bat' / 'iniciar_p61x_sem_terminal.vbs'.
 echo =====================================================================

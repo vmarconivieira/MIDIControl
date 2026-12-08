@@ -1309,6 +1309,65 @@
     #btnPadCfgMute.muted-on { border-color: #ef4444; background: rgba(239,68,68,0.22); color: #fca5a5; }
 
     /* =========================================================================
+       6B. MODO ESTUDO — BOTÃO FLUTUANTE & PLAYER YOUTUBE COMPACTO
+       ========================================================================= */
+    .study-fab {
+      position: fixed; right: 16px; bottom: 112px; z-index: 105;
+      height: 40px; padding: 0 12px 0 11px; border-radius: 999px;
+      background: linear-gradient(180deg, #1b2232 0%, #101520 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 14px rgba(56, 189, 248, 0.18);
+      color: var(--text-primary); display: none; align-items: center; gap: 8px;
+      cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    .study-fab.visible { display: inline-flex; }
+    .study-fab.is-playing { border-color: #ef4444; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 16px rgba(239, 68, 68, 0.28); }
+    .study-fab-title { font-size: 11px; font-weight: 800; max-width: 118px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .study-fab-mini-btn {
+      width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08); color: #fff; font-size: 10px;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .study-fab-mini-btn:hover { border-color: var(--mt-accent); }
+    .study-panel {
+      position: fixed; right: 14px; bottom: 58px; z-index: 108;
+      width: min(360px, calc(100vw - 24px)); max-height: min(470px, calc(100vh - 24px));
+      background: linear-gradient(180deg, #151a25 0%, #0b0e15 100%);
+      border: 1px solid rgba(56, 189, 248, 0.42); border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.88);
+      padding: 11px; display: none; flex-direction: column; gap: 8px; overflow-y: auto;
+    }
+    .study-panel.open { display: flex; }
+    .study-player-shell {
+      width: 100%; height: 156px; border-radius: 9px; overflow: hidden;
+      background: #05070a; border: 1px solid var(--border-subtle); flex-shrink: 0;
+    }
+    .study-player-shell.bg-mode {
+      position: fixed; right: 2px; bottom: 2px; width: 4px; height: 4px;
+      opacity: 0.01; pointer-events: none; border: 0; border-radius: 0; z-index: 1;
+    }
+    .study-player-shell iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .study-vol-row {
+      display: flex; align-items: center; gap: 7px; padding: 6px 8px;
+      background: var(--bg-slot); border: 1px solid var(--border-subtle); border-radius: 9px;
+    }
+    .study-results-list {
+      display: flex; flex-direction: column; gap: 4px; max-height: 175px; overflow-y: auto;
+    }
+    .study-res-item {
+      width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px;
+      border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03);
+      color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .study-res-item:hover, .study-res-item.active { border-color: #38bdf8; background: rgba(56,189,248,0.12); }
+    .study-res-title { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .study-res-meta { font-size: 9.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 920px) {
+      .study-fab { right: 10px; bottom: 98px; height: 36px; padding: 0 10px; }
+      .study-panel { right: 10px; bottom: 12px; }
+    }
+
+    /* =========================================================================
        7. VISUAL TIMBRE BROWSER MODAL (screenshots 97c0a75f / 6ec34861 / 1d55a6ea)
        ========================================================================= */
     .modal-backdrop {
@@ -1980,7 +2039,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
       <div>
         <div class="drawer-title">P61X CONSOLE</div>
-        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.6.1</span>
+        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.7.0</span>
       </div>
       <button id="btnCloseNavDrawer" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -2088,8 +2147,8 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.6.1</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 21</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.7.0</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 22</span>
         </div>
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">DISPONÍVEL</span>
@@ -2446,6 +2505,16 @@
           <input type="checkbox" id="patchRemainCheck" checked style="accent-color:var(--mt-accent); width:16px; height:16px;">
         </label>
 
+        <div style="background:var(--bg-slot); border:1px solid rgba(56,189,248,0.3); border-radius:9px; padding:8px 10px; display:flex; flex-direction:column; gap:5px;">
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; font-size:11.5px;">
+            <span><i class="fa-solid fa-headphones" style="color:#38bdf8; margin-right:6px;"></i><b>Modo Estudo (YouTube):</b> botão flutuante para tocar músicas de fundo</span>
+            <input type="checkbox" id="chkStudyModeEnabled" style="accent-color:#38bdf8; width:16px; height:16px;">
+          </label>
+          <div class="mono" style="font-size:9.5px; color:var(--text-muted); line-height:1.35;">
+            Desativado = 0 MB/CPU extras no palco. No Windows requer WASAPI Shared para ouvir junto ao teclado.
+          </div>
+        </div>
+
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <button id="btnApplyAudioCfg" class="btn-tool active" style="justify-content:center;">Aplicar Buffer</button>
           <button id="btnRestartNuma" class="btn-tool" style="justify-content:center;">Reiniciar Áudio</button>
@@ -2658,6 +2727,66 @@
         <button id="btnApplyCtrlJson" class="btn-tool active"><i class="fa-solid fa-check"></i><span>Aplicar &amp; Salvar</span></button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== MODO ESTUDO (YOUTUBE FLUTUANTE) ==================== -->
+  <div id="studyPlayerShell" class="study-player-shell bg-mode" style="display:none;"></div>
+
+  <div id="studyFab" class="study-fab" title="Modo Estudo (arraste para mover)">
+    <i class="fa-solid fa-headphones" style="color:#38bdf8; font-size:13px;"></i>
+    <span id="studyFabTitle" class="study-fab-title">Estudo</span>
+    <button id="studyFabPlayBtn" type="button" class="study-fab-mini-btn" title="Play / Pause"><i class="fa-solid fa-play"></i></button>
+  </div>
+
+  <div id="studyPanel" class="study-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+        <i class="fa-solid fa-circle-play" style="color:#f87171; font-size:14px;"></i>
+        <span class="mono" style="font-size:10px; font-weight:900; color:#38bdf8; letter-spacing:0.06em;">MODO ESTUDO • YOUTUBE</span>
+        <span id="studyStatusBadge" class="patch-code-chip mono" style="font-size:9px; color:var(--text-muted);">Pronto</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <button id="btnStudyMin" type="button" class="nav-arrow-btn" style="width:26px; height:26px;" title="Minimizar (continua tocando)"><i class="fa-solid fa-minus"></i></button>
+        <button id="btnStudyTurnOff" type="button" class="nav-arrow-btn" style="width:26px; height:26px; color:#fca5a5;" title="Desligar Modo Estudo"><i class="fa-solid fa-power-off"></i></button>
+      </div>
+    </div>
+
+    <div id="studyExclusiveWarn" class="mono" style="display:none; padding:6px 8px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:9.5px; line-height:1.35; align-items:center; justify-content:space-between; gap:6px;">
+      <span>Áudio em Modo Exclusivo silencia o YouTube.</span>
+      <button id="btnStudySwitchShared" type="button" class="btn-tool active" style="height:24px; padding:0 8px; font-size:9.5px; flex-shrink:0;">Usar Shared</button>
+    </div>
+
+    <div style="display:flex; gap:5px;">
+      <input id="studySearchInput" type="text" class="dark-input" style="height:32px; font-size:11.5px; flex:1; min-width:0;" placeholder="Buscar música ou colar link do YouTube...">
+      <button id="btnStudySearch" type="button" class="btn-tool active" style="height:32px; padding:0 10px;"><i class="fa-solid fa-magnifying-glass"></i></button>
+    </div>
+
+    <div id="studyVideoSlot" style="display:none; width:100%; height:156px; border-radius:9px; background:#05070a; border:1px solid var(--border-subtle); flex-shrink:0;"></div>
+
+    <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:9px; padding:7px 8px; display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <div id="studyNowTitle" style="font-size:11.5px; font-weight:800; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Nenhuma música selecionada</div>
+        <span id="studyTimeLbl" class="mono" style="font-size:9.5px; color:var(--text-muted); flex-shrink:0;">0:00</span>
+      </div>
+      <div class="study-vol-row">
+        <button id="btnStudyMute" type="button" class="btn-tool" style="height:24px; width:28px; padding:0; justify-content:center;" title="Mutar YouTube"><i class="fa-solid fa-volume-high"></i></button>
+        <span class="mono" style="font-size:9px; font-weight:800; color:#38bdf8; flex-shrink:0;">VOL YT</span>
+        <input id="studyVolRange" type="range" min="0" max="100" step="1" value="70" style="flex:1; accent-color:#38bdf8;">
+        <span id="studyVolVal" class="mono" style="font-size:10px; font-weight:800; min-width:32px; text-align:right;">70%</span>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <button id="btnStudyPlayPause" type="button" class="btn-tool active" style="height:28px; padding:0 10px;"><i class="fa-solid fa-play"></i></button>
+          <button id="btnStudyBack10" type="button" class="btn-tool" style="height:28px; padding:0 7px; font-size:10px;" title="Voltar 10s">-10s</button>
+          <button id="btnStudyFwd10" type="button" class="btn-tool" style="height:28px; padding:0 7px; font-size:10px;" title="Avançar 10s">+10s</button>
+          <button id="btnStudyStop" type="button" class="btn-tool" style="height:28px; padding:0 8px; color:#fca5a5;" title="Parar e liberar memória"><i class="fa-solid fa-stop"></i></button>
+        </div>
+        <button id="btnStudyToggleVideo" type="button" class="btn-tool" style="height:28px; padding:0 8px; font-size:10px;" title="Mostrar / ocultar vídeo"><i class="fa-solid fa-tv"></i><span>Vídeo</span></button>
+      </div>
+    </div>
+
+    <div id="studySearchStatus" class="mono" style="font-size:9.5px; color:var(--text-muted); display:none;"></div>
+    <div id="studyResultsList" class="study-results-list"></div>
   </div>
 
   <!-- Long-Press Visual Ring -->
@@ -5435,6 +5564,9 @@
         handleBleConnectResult(ev);
       } else if (ev.event === "audio_route_status") {
         renderAudioRouteUI(ev);
+        syncStudyExclusiveWarning();
+      } else if (ev.event === "study_search_result") {
+        renderStudySearchResults(ev);
       } else if (ev.event === "backup_restored") {
         if (ev.state) {
           applyInitialStateFromJson(JSON.stringify(ev.state));
@@ -5730,6 +5862,7 @@
           });
         }
       }
+      if (typeof syncStudyExclusiveWarning === "function") syncStudyExclusiveWarning();
     }
 
     function refreshAudioRouteUI() {
@@ -5971,8 +6104,8 @@
        (!) SOBRE & GITHUB AUTO-UPDATER STATE & UI
        ========================================================================= */
     const updaterState = {
-      installedVersionName: "1.6.1",
-      installedVersionCode: 21,
+      installedVersionName: "1.7.0",
+      installedVersionCode: 22,
       repo: "vmarconivieira/MIDIControl",
       releaseUrl: "https://github.com/vmarconivieira/MIDIControl/releases",
       apkUrl: "",
@@ -6382,6 +6515,8 @@
         saveDrumKit: (nm, cb) => wrapCb("saveDrumKit", String(nm || ""), cb),
         loadDrumKit: (nm, cb) => wrapCb("loadDrumKit", String(nm || ""), cb),
         saveControllerProfileWithOctapad: (nm, j, oc, cb) => wrapCb("saveControllerProfileWithOctapad", String(nm || ""), String(j || "{}"), Number(oc), cb),
+        setStudyModeEnabled: (en, cb) => wrapCb("setStudyModeEnabled", !!en, cb),
+        searchStudyYoutube: (q) => wrapCb("searchStudyYoutube", String(q || "")),
       };
     }
 
@@ -6413,6 +6548,7 @@
           if (btnOctFolder && numaBackend && numaBackend.importOctapadFolderDialog) {
             btnOctFolder.style.display = "inline-flex";
           }
+          initStudyModeUI();
         } catch (_) {}
         try {
           if (numaBackend.getAppVersion) {
@@ -7403,10 +7539,11 @@
       document.getElementById("audioLowLatencySelect")?.addEventListener("change", (e) => {
         const mode = parseInt(e.target.value, 10) || 0;
         if (numaBackend && numaBackend.setLowLatencyMode) {
-          numaBackend.setLowLatencyMode(mode, () => { setTimeout(refreshAudioRouteUI, 150); });
+          numaBackend.setLowLatencyMode(mode, () => { setTimeout(() => { refreshAudioRouteUI(); syncStudyExclusiveWarning(); }, 150); });
           const lbls = ["WASAPI Shared (Padrão)", "WASAPI Exclusive (Baixa Latência)", "WDM-KS / ASIO (Ultra-Baixa)"];
           setStatusMessage(`Modo de áudio: ${lbls[mode] || lbls[0]}`);
         }
+        syncStudyExclusiveWarning();
       });
       document.getElementById("patchRemainCheck")?.addEventListener("change", (e) => {
         const en = !!e.target.checked;
@@ -7557,6 +7694,418 @@
       });
     }
 
+    /* =========================================================================
+       MODO ESTUDO — YOUTUBE LOOPBACK IFRAME, BUSCA & VOLUME INDIVIDUAL
+       ========================================================================= */
+    const studyState = {
+      enabled: false,
+      panelOpen: false,
+      showVideo: false,
+      playing: false,
+      videoId: "",
+      title: "",
+      volume: (() => {
+        try {
+          const v = parseInt(localStorage.getItem("p61x_study_vol") || "70", 10);
+          return Number.isNaN(v) ? 70 : Math.max(0, Math.min(100, v));
+        } catch (_) { return 70; }
+      })(),
+      muted: false,
+      playerBaseUrl: "",
+      results: []
+    };
+
+    function fmtStudySec(sec) {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function syncStudyExclusiveWarning() {
+      const warnEl = document.getElementById("studyExclusiveWarn");
+      const llRow = document.getElementById("audioLowLatencyRow");
+      const llSel = document.getElementById("audioLowLatencySelect");
+      if (!warnEl) return;
+      const show = !!(llRow && llRow.style.display !== "none" && llSel && parseInt(llSel.value, 10) > 0);
+      warnEl.style.display = show ? "flex" : "none";
+    }
+
+    function layoutStudyPlayerShell() {
+      const shell = document.getElementById("studyPlayerShell");
+      const slot = document.getElementById("studyVideoSlot");
+      if (!shell) return;
+      if (!studyState.enabled || !studyState.videoId) {
+        shell.style.display = "none";
+        return;
+      }
+      shell.style.display = "block";
+      const showInline = !!(studyState.panelOpen && studyState.showVideo && slot && slot.style.display !== "none");
+      if (showInline) {
+        const r = slot.getBoundingClientRect();
+        if (r.width > 40 && r.height > 40) {
+          shell.classList.remove("bg-mode");
+          shell.style.position = "fixed";
+          shell.style.left = `${Math.round(r.left)}px`;
+          shell.style.top = `${Math.round(r.top)}px`;
+          shell.style.width = `${Math.round(r.width)}px`;
+          shell.style.height = `${Math.round(r.height)}px`;
+          shell.style.right = "";
+          shell.style.bottom = "";
+          shell.style.opacity = "1";
+          shell.style.pointerEvents = "auto";
+          shell.style.zIndex = "109";
+          return;
+        }
+      }
+      shell.classList.add("bg-mode");
+      shell.style.position = "";
+      shell.style.left = "";
+      shell.style.top = "";
+      shell.style.width = "";
+      shell.style.height = "";
+      shell.style.right = "";
+      shell.style.bottom = "";
+      shell.style.opacity = "";
+      shell.style.pointerEvents = "";
+      shell.style.zIndex = "";
+    }
+
+    function postStudyCmd(payload) {
+      const iframe = document.getElementById("studyYtIframe");
+      if (iframe && iframe.contentWindow) {
+        try {
+          iframe.contentWindow.postMessage(Object.assign({ target: "p61x_yt" }, payload), "*");
+        } catch (_) {}
+      }
+    }
+
+    function syncStudyControlsUI() {
+      const chk = document.getElementById("chkStudyModeEnabled");
+      if (chk) chk.checked = studyState.enabled;
+      const fab = document.getElementById("studyFab");
+      if (fab) {
+        fab.classList.toggle("visible", studyState.enabled);
+        fab.classList.toggle("is-playing", studyState.playing);
+      }
+      const panel = document.getElementById("studyPanel");
+      if (panel) panel.classList.toggle("open", studyState.enabled && studyState.panelOpen);
+
+      const fabTitle = document.getElementById("studyFabTitle");
+      if (fabTitle) fabTitle.textContent = studyState.title || "Estudo";
+      const iconCls = studyState.playing ? "fa-solid fa-pause" : "fa-solid fa-play";
+      const fabPlay = document.getElementById("studyFabPlayBtn");
+      if (fabPlay) fabPlay.innerHTML = `<i class="${iconCls}"></i>`;
+      const pPlay = document.getElementById("btnStudyPlayPause");
+      if (pPlay) pPlay.innerHTML = `<i class="${iconCls}"></i>`;
+
+      const slot = document.getElementById("studyVideoSlot");
+      const vBtn = document.getElementById("btnStudyToggleVideo");
+      if (slot) slot.style.display = (studyState.panelOpen && studyState.showVideo) ? "block" : "none";
+      if (vBtn) vBtn.classList.toggle("active", studyState.showVideo);
+
+      const volSl = document.getElementById("studyVolRange");
+      const volLbl = document.getElementById("studyVolVal");
+      const muteBtn = document.getElementById("btnStudyMute");
+      if (volSl) volSl.value = String(studyState.volume);
+      if (volLbl) volLbl.textContent = studyState.muted ? "MUDO" : `${studyState.volume}%`;
+      if (muteBtn) {
+        muteBtn.classList.toggle("active", studyState.muted);
+        muteBtn.innerHTML = `<i class="fa-solid ${studyState.muted || studyState.volume === 0 ? "fa-volume-xmark" : "fa-volume-high"}"></i>`;
+      }
+      syncStudyExclusiveWarning();
+      requestAnimationFrame(layoutStudyPlayerShell);
+    }
+
+    function setStudyVolume(vol, isMuteToggle = false) {
+      if (isMuteToggle) {
+        studyState.muted = !studyState.muted;
+      } else {
+        studyState.volume = Math.max(0, Math.min(100, parseInt(vol, 10) || 0));
+        if (studyState.volume > 0 && studyState.muted) studyState.muted = false;
+        try { localStorage.setItem("p61x_study_vol", String(studyState.volume)); } catch (_) {}
+      }
+      postStudyCmd({ cmd: "setVolume", volume: studyState.volume, muted: studyState.muted });
+      syncStudyControlsUI();
+    }
+
+    function destroyStudyIframe() {
+      const shell = document.getElementById("studyPlayerShell");
+      if (shell) shell.innerHTML = "";
+      studyState.playing = false;
+      studyState.videoId = "";
+      studyState.title = "";
+      const nowEl = document.getElementById("studyNowTitle");
+      if (nowEl) nowEl.textContent = "Nenhuma música selecionada";
+      const timeEl = document.getElementById("studyTimeLbl");
+      if (timeEl) timeEl.textContent = "0:00";
+      const stEl = document.getElementById("studyStatusBadge");
+      if (stEl) { stEl.textContent = "Pronto"; stEl.style.color = "var(--text-muted)"; }
+      syncStudyControlsUI();
+    }
+
+    function loadStudyVideo(videoId, title) {
+      if (!videoId) return;
+      studyState.videoId = String(videoId);
+      studyState.title = String(title || videoId);
+      const nowEl = document.getElementById("studyNowTitle");
+      if (nowEl) nowEl.textContent = studyState.title;
+      const stEl = document.getElementById("studyStatusBadge");
+      if (stEl) { stEl.textContent = "Carregando..."; stEl.style.color = "#fde68a"; }
+
+      const startIframe = (baseUrl) => {
+        const shell = document.getElementById("studyPlayerShell");
+        if (!shell) return;
+        const existing = document.getElementById("studyYtIframe");
+        if (existing) {
+          postStudyCmd({ cmd: "load", videoId: studyState.videoId, volume: studyState.volume, muted: studyState.muted });
+        } else if (baseUrl) {
+          const ifr = document.createElement("iframe");
+          ifr.id = "studyYtIframe";
+          ifr.allow = "autoplay; encrypted-media";
+          ifr.referrerPolicy = "strict-origin-when-cross-origin";
+          ifr.src = `${baseUrl}?v=${encodeURIComponent(studyState.videoId)}&vol=${studyState.volume}`;
+          shell.innerHTML = "";
+          shell.appendChild(ifr);
+        }
+        studyState.playing = true;
+        document.querySelectorAll(".study-res-item").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.vid === studyState.videoId);
+        });
+        syncStudyControlsUI();
+      };
+
+      if (studyState.playerBaseUrl) {
+        startIframe(studyState.playerBaseUrl);
+      } else if (numaBackend && numaBackend.setStudyModeEnabled) {
+        numaBackend.setStudyModeEnabled(true, (resJson) => {
+          try {
+            const d = JSON.parse(resJson);
+            if (d && d.playerUrl) studyState.playerBaseUrl = d.playerUrl;
+          } catch (_) {}
+          startIframe(studyState.playerBaseUrl);
+        });
+      }
+    }
+
+    function renderStudySearchResults(ev) {
+      const box = document.getElementById("studyResultsList");
+      const st = document.getElementById("studySearchStatus");
+      if (!box) return;
+      const items = Array.isArray(ev && ev.items) ? ev.items : [];
+      studyState.results = items;
+      if (st) {
+        if (ev && ev.error && items.length === 0) {
+          st.style.display = "block";
+          st.style.color = "#fca5a5";
+          st.textContent = ev.error;
+        } else if (items.length > 0) {
+          st.style.display = "block";
+          st.style.color = "var(--text-muted)";
+          st.textContent = `${items.length} resultado(s) — toque para tocar em 2º plano`;
+        } else {
+          st.style.display = "none";
+        }
+      }
+      box.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `study-res-item ${item.videoId === studyState.videoId ? "active" : ""}`;
+        btn.dataset.vid = item.videoId || "";
+        const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        btn.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div class="study-res-title">${esc(item.title)}</div>
+            <div class="study-res-meta">${esc(item.channel || "YouTube")}</div>
+          </div>
+          <span class="patch-code-chip mono" style="font-size:9px; flex-shrink:0;">${esc(item.duration || "YT")}</span>
+        `;
+        btn.addEventListener("click", () => loadStudyVideo(item.videoId, item.title));
+        box.appendChild(btn);
+      });
+    }
+
+    function setStudyMode(enabled, openPanel = false) {
+      studyState.enabled = !!enabled;
+      studyState.panelOpen = studyState.enabled ? !!openPanel : false;
+      try { localStorage.setItem("p61x_study_enabled", studyState.enabled ? "1" : "0"); } catch (_) {}
+
+      if (!studyState.enabled) {
+        studyState.playerBaseUrl = "";
+        destroyStudyIframe();
+        if (numaBackend && numaBackend.setStudyModeEnabled) numaBackend.setStudyModeEnabled(false);
+        setStatusMessage("Modo Estudo desligado (0 MB em segundo plano)");
+      } else {
+        if (numaBackend && numaBackend.setStudyModeEnabled) {
+          numaBackend.setStudyModeEnabled(true, (resJson) => {
+            try {
+              const d = JSON.parse(resJson);
+              if (d && d.playerUrl) studyState.playerBaseUrl = d.playerUrl;
+            } catch (_) {}
+          });
+        }
+        syncStudyControlsUI();
+        if (openPanel) setStatusMessage("Modo Estudo ativado — busque sua música no botão flutuante");
+      }
+    }
+
+    function initStudyModeUI() {
+      let savedOn = false;
+      try { savedOn = localStorage.getItem("p61x_study_enabled") === "1"; } catch (_) {}
+      setStudyMode(savedOn, false);
+    }
+
+    function wireStudyMode() {
+      document.getElementById("chkStudyModeEnabled")?.addEventListener("change", (e) => {
+        setStudyMode(!!e.target.checked, !!e.target.checked);
+      });
+      document.getElementById("btnStudyTurnOff")?.addEventListener("click", () => setStudyMode(false, false));
+      document.getElementById("btnStudyMin")?.addEventListener("click", () => {
+        studyState.panelOpen = false;
+        syncStudyControlsUI();
+      });
+
+      const fab = document.getElementById("studyFab");
+      if (fab) {
+        try {
+          const savedPos = JSON.parse(localStorage.getItem("p61x_study_fab_pos") || "null");
+          if (savedPos && typeof savedPos.left === "number" && typeof savedPos.top === "number") {
+            fab.style.left = `${Math.max(8, Math.min(window.innerWidth - 150, savedPos.left))}px`;
+            fab.style.top = `${Math.max(8, Math.min(window.innerHeight - 48, savedPos.top))}px`;
+            fab.style.right = "auto";
+            fab.style.bottom = "auto";
+          }
+        } catch (_) {}
+
+        let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+        fab.addEventListener("pointerdown", (e) => {
+          if (e.target && e.target.closest && e.target.closest("#studyFabPlayBtn")) return;
+          dragging = true;
+          moved = false;
+          const r = fab.getBoundingClientRect();
+          sx = e.clientX;
+          sy = e.clientY;
+          ox = r.left;
+          oy = r.top;
+          fab.setPointerCapture?.(e.pointerId);
+        });
+        fab.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (Math.hypot(dx, dy) > 6) moved = true;
+          if (!moved) return;
+          const nx = Math.max(8, Math.min(window.innerWidth - fab.offsetWidth - 8, ox + dx));
+          const ny = Math.max(8, Math.min(window.innerHeight - fab.offsetHeight - 8, oy + dy));
+          fab.style.left = `${Math.round(nx)}px`;
+          fab.style.top = `${Math.round(ny)}px`;
+          fab.style.right = "auto";
+          fab.style.bottom = "auto";
+        });
+        const endDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          if (moved) {
+            const r = fab.getBoundingClientRect();
+            try { localStorage.setItem("p61x_study_fab_pos", JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (_) {}
+          } else {
+            studyState.panelOpen = !studyState.panelOpen;
+            syncStudyControlsUI();
+          }
+        };
+        fab.addEventListener("pointerup", endDrag);
+        fab.addEventListener("pointercancel", endDrag);
+      }
+
+      const togglePlayPause = () => {
+        if (!studyState.videoId) {
+          studyState.panelOpen = true;
+          syncStudyControlsUI();
+          document.getElementById("studySearchInput")?.focus();
+          return;
+        }
+        studyState.playing = !studyState.playing;
+        postStudyCmd({ cmd: studyState.playing ? "play" : "pause" });
+        syncStudyControlsUI();
+      };
+      document.getElementById("studyFabPlayBtn")?.addEventListener("pointerdown", (e) => e.stopPropagation());
+      document.getElementById("studyFabPlayBtn")?.addEventListener("click", (e) => { e.stopPropagation(); togglePlayPause(); });
+      document.getElementById("btnStudyPlayPause")?.addEventListener("click", togglePlayPause);
+      document.getElementById("btnStudyBack10")?.addEventListener("click", () => postStudyCmd({ cmd: "seekBy", delta: -10 }));
+      document.getElementById("btnStudyFwd10")?.addEventListener("click", () => postStudyCmd({ cmd: "seekBy", delta: 10 }));
+      document.getElementById("btnStudyStop")?.addEventListener("click", destroyStudyIframe);
+      document.getElementById("btnStudyToggleVideo")?.addEventListener("click", () => {
+        studyState.showVideo = !studyState.showVideo;
+        syncStudyControlsUI();
+      });
+
+      document.getElementById("studyVolRange")?.addEventListener("input", (e) => setStudyVolume(e.target.value, false));
+      document.getElementById("btnStudyMute")?.addEventListener("click", () => setStudyVolume(studyState.volume, true));
+      document.getElementById("btnStudySwitchShared")?.addEventListener("click", () => {
+        const llSel = document.getElementById("audioLowLatencySelect");
+        if (llSel) llSel.value = "0";
+        if (numaBackend && numaBackend.setLowLatencyMode) {
+          numaBackend.setLowLatencyMode(0, () => { setTimeout(() => { refreshAudioRouteUI(); syncStudyExclusiveWarning(); }, 150); });
+        }
+        syncStudyExclusiveWarning();
+        setStatusMessage("Saída alterada para WASAPI Shared (compatível com YouTube)");
+      });
+
+      const doSearch = () => {
+        const q = (document.getElementById("studySearchInput")?.value || "").trim();
+        const st = document.getElementById("studySearchStatus");
+        if (st) {
+          st.style.display = "block";
+          st.style.color = "#38bdf8";
+          st.textContent = q ? "Buscando no YouTube..." : "Digite o nome da música ou cole o link";
+        }
+        if (q && numaBackend && numaBackend.searchStudyYoutube) numaBackend.searchStudyYoutube(q);
+      };
+      document.getElementById("btnStudySearch")?.addEventListener("click", doSearch);
+      document.getElementById("studySearchInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); doSearch(); }
+      });
+
+      window.addEventListener("message", (ev) => {
+        const d = ev && ev.data;
+        if (!d || d.source !== "p61x_yt") return;
+        const stEl = document.getElementById("studyStatusBadge");
+        const timeEl = document.getElementById("studyTimeLbl");
+        if (d.type === "ready") {
+          postStudyCmd({ cmd: "setVolume", volume: studyState.volume, muted: studyState.muted });
+        } else if (d.type === "state") {
+          studyState.playing = (d.state === 1 || d.state === 3);
+          if (stEl) {
+            if (d.state === 1) { stEl.textContent = "Tocando"; stEl.style.color = "#4ade80"; }
+            else if (d.state === 2) { stEl.textContent = "Pausado"; stEl.style.color = "#fde68a"; }
+            else if (d.state === 0) { stEl.textContent = "Fim"; stEl.style.color = "var(--text-muted)"; studyState.playing = false; }
+          }
+          syncStudyControlsUI();
+        } else if (d.type === "tick") {
+          if (timeEl && d.duration > 0) {
+            timeEl.textContent = `${fmtStudySec(d.current)} / ${fmtStudySec(d.duration)}`;
+          }
+        } else if (d.type === "error") {
+          studyState.playing = false;
+          if (stEl) { stEl.textContent = `Erro ${d.code || ""}`; stEl.style.color = "#fca5a5"; }
+          const ss = document.getElementById("studySearchStatus");
+          if (ss) {
+            ss.style.display = "block";
+            ss.style.color = "#fca5a5";
+            ss.innerHTML = `Vídeo indisponível em embed (${d.code || "bloqueado"}). Escolha outro ou <a href="#" id="studyOpenExtLink" style="color:#38bdf8; text-decoration:underline;">abrir no YouTube</a>.`;
+            document.getElementById("studyOpenExtLink")?.addEventListener("click", (ae) => {
+              ae.preventDefault();
+              if (numaBackend && numaBackend.openExternalUrl && studyState.videoId) {
+                numaBackend.openExternalUrl(`https://www.youtube.com/watch?v=${encodeURIComponent(studyState.videoId)}`);
+              }
+            });
+          }
+          syncStudyControlsUI();
+        }
+      });
+      window.addEventListener("resize", layoutStudyPlayerShell);
+    }
+
     window.addEventListener("load", () => {
       buildMixerZoneStrips();
       buildPadFaders();
@@ -7573,6 +8122,7 @@
       renderDrumPadsUI();
       buildVirtualKeyboard();
       setupUI();
+      wireStudyMode();
       attachMidiLearnTriggers();
       updateAllBadges();
       syncInstalledVersionUI();

@@ -220,7 +220,8 @@ public class DexPatcher {
                 || type.startsWith("Lcom/p61x/keyboard/P61xZoneManager")
                 || type.startsWith("Lcom/p61x/keyboard/P61xPlaybackService")
                 || type.startsWith("Lcom/p61x/keyboard/P61xBackupHelper")
-                || type.startsWith("Lcom/p61x/keyboard/P61xOctapadHelper");
+                || type.startsWith("Lcom/p61x/keyboard/P61xOctapadHelper")
+                || type.startsWith("Lcom/p61x/keyboard/P61xStudyHelper");
     }
 
     public static void main(String[] args) throws Exception {
@@ -295,7 +296,9 @@ public class DexPatcher {
                 "setDrumPadPro(IIII)Ljava/lang/String;",
                 "saveDrumKit(Ljava/lang/String;)Ljava/lang/String;",
                 "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
-                "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"
+                "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;",
+                "setStudyModeEnabled(Z)Ljava/lang/String;",
+                "searchStudyYoutube(Ljava/lang/String;)V"
         );
 
         Set<String> engineDirectReplacedKeys = new HashSet<>(Arrays.asList(

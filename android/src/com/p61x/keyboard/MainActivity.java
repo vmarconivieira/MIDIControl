@@ -229,5 +229,15 @@ public final class MainActivity extends Activity {
             P61xEngine eng = P61xPatch.getReadyEngine();
             return eng != null ? eng.saveControllerProfileWithOctapad(profileName, jsonMappings, octapadCount) : "{}";
         }
+
+        @JavascriptInterface
+        public String setStudyModeEnabled(boolean enabled) {
+            return P61xStudyHelper.setStudyModeEnabled(MainActivity.this, MainActivity.this.webView, enabled);
+        }
+
+        @JavascriptInterface
+        public void searchStudyYoutube(String query) {
+            P61xStudyHelper.searchYoutubeAsync(query);
+        }
     }
 }
