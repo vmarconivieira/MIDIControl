@@ -298,7 +298,11 @@ public class DexPatcher {
                 "loadDrumKit(Ljava/lang/String;)Ljava/lang/String;",
                 "saveControllerProfileWithOctapad(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;",
                 "setStudyModeEnabled(Z)Ljava/lang/String;",
-                "searchStudyYoutube(Ljava/lang/String;)V"
+                "searchStudyYoutube(Ljava/lang/String;)V",
+                "suggestStudyYoutube(Ljava/lang/String;)V",
+                "studyLoadVideo(Ljava/lang/String;)V",
+                "studyControl(Ljava/lang/String;D)V",
+                "studySetVideoLayout(ZDDDD)V"
         );
 
         Set<String> engineDirectReplacedKeys = new HashSet<>(Arrays.asList(

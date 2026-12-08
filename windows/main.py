@@ -122,94 +122,16 @@ else:
     )
 
 # =========================================================================
-# MODO ESTUDO — Loopback YouTube Player Server & Lightweight Search
+# MODO ESTUDO — Busca Rica no YouTube, Sugestões & Player Direto
 # =========================================================================
 _STUDY_YT_URL_RE = re.compile(
     r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})"
 )
 _STUDY_YT_RAW_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
-_STUDY_PLAYER_HTML = """<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<style>
-  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-  #player { width:100%; height:100%; }
-</style>
-</head>
-<body>
-<div id="player"></div>
-<script>
-let player = null, ready = false, pending = null, lastVol = 70, muted = false, timer = null;
-function post(p) { try { window.parent.postMessage(Object.assign({ source: "p61x_yt" }, p), "*"); } catch (e) {} }
-function applyCmd(msg) {
-  if (!msg || msg.target !== "p61x_yt") return;
-  if (typeof msg.volume === "number") lastVol = Math.max(0, Math.min(100, Math.round(msg.volume)));
-  if (typeof msg.muted === "boolean") muted = msg.muted;
-  if (!ready || !player) { pending = msg; return; }
-  try {
-    if (msg.cmd === "load" && msg.videoId) {
-      player.loadVideoById({ videoId: String(msg.videoId), suggestedQuality: "small" });
-      player.setVolume(lastVol);
-      if (muted) player.mute(); else player.unMute();
-    } else if (msg.cmd === "play") {
-      player.playVideo();
-    } else if (msg.cmd === "pause") {
-      player.pauseVideo();
-    } else if (msg.cmd === "stop") {
-      player.stopVideo();
-    } else if (msg.cmd === "setVolume") {
-      player.setVolume(lastVol);
-      if (lastVol <= 0 || muted) player.mute(); else player.unMute();
-    } else if (msg.cmd === "seekBy") {
-      const cur = Number(player.getCurrentTime ? player.getCurrentTime() : 0);
-      player.seekTo(Math.max(0, cur + Number(msg.delta || 0)), true);
-    }
-  } catch (e) { post({ type: "error", code: -1, message: String(e) }); }
-}
-window.addEventListener("message", (ev) => applyCmd(ev.data));
-window.onYouTubeIframeAPIReady = function() {
-  const qs = new URLSearchParams(location.search);
-  const initVid = qs.get("v") || "";
-  if (qs.get("vol")) lastVol = Math.max(0, Math.min(100, parseInt(qs.get("vol"), 10) || 70));
-  player = new YT.Player("player", {
-    width: "100%", height: "100%", videoId: initVid || undefined,
-    playerVars: { autoplay: initVid ? 1 : 0, controls: 1, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin },
-    events: {
-      onReady: () => {
-        ready = true;
-        try { player.setVolume(lastVol); if (muted) player.mute(); } catch (e) {}
-        post({ type: "ready" });
-        if (pending) { const p = pending; pending = null; applyCmd(p); }
-        if (!timer) {
-          timer = setInterval(() => {
-            if (!player || !player.getPlayerState) return;
-            const st = player.getPlayerState();
-            if (st === 1 || st === 3) {
-              post({ type: "tick", state: st, current: Number(player.getCurrentTime ? player.getCurrentTime() : 0), duration: Number(player.getDuration ? player.getDuration() : 0) });
-            }
-          }, 800);
-        }
-      },
-      onStateChange: (ev) => {
-        try {
-          if (ev.data === 1) { player.setVolume(lastVol); if (muted) player.mute(); else player.unMute(); }
-          post({ type: "state", state: ev.data, current: Number(player.getCurrentTime ? player.getCurrentTime() : 0), duration: Number(player.getDuration ? player.getDuration() : 0) });
-        } catch (e) {}
-      },
-      onError: (ev) => { post({ type: "error", code: ev && ev.data }); }
-    }
-  });
-};
-</script>
-<script src="https://www.youtube.com/iframe_api" async></script>
-</body>
-</html>"""
-
-_STUDY_HTTP_LOCK = threading.Lock()
-_STUDY_HTTP_SERVER = None
-_STUDY_HTTP_PORT = 0
+_STUDY_MOBILE_UA = (
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+)
 
 
 def _extract_study_video_id(query: str) -> Optional[str]:
@@ -264,27 +186,70 @@ def _read_yt_runs(obj) -> str:
     return ""
 
 
-def _search_youtube_videos(query: str, limit: int = 12) -> dict:
+def _http_get_utf8(url: str, timeout: float = 10.0, with_yt_cookies: bool = False) -> str:
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "pt-BR,pt;q=0.9",
+    }
+    if with_yt_cookies:
+        headers["Cookie"] = "CONSENT=YES+cb.20210328-17-p0.pt+FX+999; SOCS=CAI"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(2_600_000).decode("utf-8", errors="replace")
+
+
+def _suggest_youtube_queries(query: str, limit: int = 6) -> dict:
+    q = str(query or "").strip()
+    if len(q) < 2 or _extract_study_video_id(q):
+        return {"query": q, "suggestions": []}
+    url = (
+        "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=pt-BR&q="
+        + urllib.parse.quote(q)
+    )
+    raw = _http_get_utf8(url, timeout=2.5, with_yt_cookies=False)
+    arr = json.loads(raw)
+    cand = arr[1] if isinstance(arr, list) and len(arr) > 1 and isinstance(arr[1], list) else []
+    suggs = [str(s).strip() for s in cand if str(s).strip()][:limit]
+    return {"query": q, "suggestions": suggs}
+
+
+def _search_youtube_videos(query: str, limit: int = 20) -> dict:
     q = str(query or "").strip()
     if not q:
         return {"ok": False, "query": q, "items": [], "error": "Digite o nome da música ou cole o link do YouTube."}
     direct_id = _extract_study_video_id(q)
     if direct_id:
+        title = f"Vídeo do YouTube ({direct_id})"
+        author = "Link direto"
+        try:
+            oe = _http_get_utf8(
+                f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={direct_id}&format=json",
+                timeout=3.0,
+            )
+            od = json.loads(oe)
+            if od.get("title"):
+                title = str(od["title"])
+            if od.get("author_name"):
+                author = str(od["author_name"])
+        except Exception:
+            pass
         return {
             "ok": True,
             "query": q,
-            "items": [{"videoId": direct_id, "title": f"Vídeo do YouTube ({direct_id})", "channel": "Link direto", "duration": ""}],
+            "items": [{
+                "videoId": direct_id,
+                "title": title,
+                "channel": author,
+                "duration": "YT",
+                "views": "",
+                "thumb": f"https://i.ytimg.com/vi/{direct_id}/mqdefault.jpg",
+            }],
         }
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q) + "&hl=pt&gl=BR"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept-Language": "pt-BR,pt;q=0.9",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=11) as resp:
-        html = resp.read(2_500_000).decode("utf-8", errors="replace")
+    html = _http_get_utf8(url, timeout=11.0, with_yt_cookies=True)
     raw_json = _extract_balanced_json(html, "ytInitialData")
     items = []
     seen = set()
@@ -294,18 +259,25 @@ def _search_youtube_videos(query: str, limit: int = 12) -> dict:
         while stack and len(items) < limit:
             node = stack.pop()
             if isinstance(node, dict):
-                vr = node.get("videoRenderer")
+                vr = node.get("videoRenderer") or node.get("compactVideoRenderer")
                 if isinstance(vr, dict):
                     vid = str(vr.get("videoId") or "").strip()
                     if vid and vid not in seen:
                         title = _read_yt_runs(vr.get("title")).strip()
                         if title:
                             seen.add(vid)
+                            ch = (
+                                _read_yt_runs(vr.get("ownerText"))
+                                or _read_yt_runs(vr.get("longBylineText"))
+                                or _read_yt_runs(vr.get("shortBylineText"))
+                            ).strip()
                             items.append({
                                 "videoId": vid,
                                 "title": title,
-                                "channel": _read_yt_runs(vr.get("ownerText")).strip(),
+                                "channel": ch,
                                 "duration": _read_yt_runs(vr.get("lengthText")).strip() or "AO VIVO",
+                                "views": _read_yt_runs(vr.get("shortViewCountText")).strip(),
+                                "thumb": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
                             })
                 for v in reversed(list(node.values())):
                     if isinstance(v, (dict, list)):
@@ -322,53 +294,11 @@ def _search_youtube_videos(query: str, limit: int = 12) -> dict:
     }
 
 
-def _start_study_http_server() -> str:
-    global _STUDY_HTTP_SERVER, _STUDY_HTTP_PORT
-    with _STUDY_HTTP_LOCK:
-        if _STUDY_HTTP_SERVER is not None and _STUDY_HTTP_PORT > 0:
-            return f"http://127.0.0.1:{_STUDY_HTTP_PORT}/yt-player.html"
-        body = _STUDY_PLAYER_HTML.encode("utf-8")
-
-        class _StudyHandler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self) -> None:
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, *args) -> None:
-                pass
-
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _StudyHandler)
-        srv.daemon_threads = True
-        _STUDY_HTTP_SERVER = srv
-        _STUDY_HTTP_PORT = int(srv.server_address[1])
-        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True).start()
-        return f"http://127.0.0.1:{_STUDY_HTTP_PORT}/yt-player.html"
-
-
-def _stop_study_http_server() -> None:
-    global _STUDY_HTTP_SERVER, _STUDY_HTTP_PORT
-    with _STUDY_HTTP_LOCK:
-        srv = _STUDY_HTTP_SERVER
-        _STUDY_HTTP_SERVER = None
-        _STUDY_HTTP_PORT = 0
-    if srv is not None:
-        try:
-            srv.shutdown()
-            srv.server_close()
-        except Exception:
-            pass
-
-
 try:
     from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
     from PySide6.QtGui import QColor, QIcon
     from PySide6.QtWebChannel import QWebChannel
-    from PySide6.QtWebEngineCore import QWebEngineSettings
+    from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
     from PySide6.QtWebEngineWidgets import QWebEngineView
     from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
@@ -402,10 +332,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.7.0")), int(data.get("versionCode", 22))
+                return str(data.get("versionName", "1.7.1")), int(data.get("versionCode", 23))
             except Exception:
                 pass
-    return "1.7.0", 22
+    return "1.7.1", 23
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()
@@ -1389,10 +1319,9 @@ class StandaloneBackend(QObject):
     def setStudyModeEnabled(self, enabled: bool) -> str:
         try:
             en = bool(enabled)
-            url = _start_study_http_server() if en else ""
-            if not en:
-                _stop_study_http_server()
-            return json.dumps({"ok": True, "enabled": en, "playerUrl": url}, ensure_ascii=False)
+            if not en and self.main_window is not None:
+                self.main_window.stop_study_player()
+            return json.dumps({"ok": True, "enabled": en, "engine": "native_webview"}, ensure_ascii=False)
         except Exception as e:
             return json.dumps({"ok": False, "enabled": False, "error": str(e)}, ensure_ascii=False)
 
@@ -1409,6 +1338,44 @@ class StandaloneBackend(QObject):
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    @Slot(str)
+    def suggestStudyYoutube(self, query: str) -> None:
+        q = str(query or "")
+
+        def _worker() -> None:
+            try:
+                res = _suggest_youtube_queries(q)
+                self._on_bridge_event({"event": "study_suggest_result", **res})
+            except Exception:
+                pass
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    @Slot(str)
+    def studyLoadVideo(self, video_id: str) -> None:
+        if self.main_window is not None:
+            self.main_window.study_load_video(str(video_id or ""))
+
+    @Slot(str, float)
+    def studyControl(self, cmd: str, val: float) -> None:
+        if self.main_window is not None:
+            self.main_window.study_control(str(cmd or ""), float(val))
+
+    @Slot(bool, float, float, float, float)
+    def studySetVideoLayout(self, visible: bool, x: float, y: float, w: float, h: float) -> None:
+        if self.main_window is not None:
+            self.main_window.study_set_video_layout(bool(visible), float(x), float(y), float(w), float(h))
+
+
+class _StudyWebPage(QWebEnginePage):
+    """Isolated YouTube watch page blocking external popups and noisy logs."""
+
+    def createWindow(self, _type):
+        return None
+
+    def javaScriptConsoleMessage(self, level, message, lineNumber, sourceID) -> None:
+        pass
+
 
 class StandaloneRigWindow(QMainWindow):
     """Main desktop P61x Console window."""
@@ -1419,6 +1386,16 @@ class StandaloneRigWindow(QMainWindow):
         self.auto_optimize = auto_optimize
         self._optimizer_restored = False
         self._last_vu_nonzero = False
+        self._study_profile: Optional[QWebEngineProfile] = None
+        self._study_page: Optional[_StudyWebPage] = None
+        self._study_wv: Optional[QWebEngineView] = None
+        self._study_video_id: str = ""
+        self._study_target_vol: float = 0.70
+        self._study_muted: bool = False
+        self._study_want_play: bool = True
+        self._study_loop: bool = False
+        self._study_vid_visible: bool = False
+        self._study_vid_rect = (0.0, 0.0, 0.0, 0.0)
 
         self.setWindowTitle(f"P61x Console v{APP_VERSION_NAME} - By: Vinícius")
         if os.path.isfile(APP_ICON_PATH):
@@ -1462,8 +1439,184 @@ class StandaloneRigWindow(QMainWindow):
         self._hw_settle_timer.setSingleShot(True)
         self._hw_settle_timer.timeout.connect(self._trigger_hw_rescan_async)
 
+        self._study_poll_timer = QTimer(self)
+        self._study_poll_timer.timeout.connect(self._poll_study_player)
+
         if self.auto_optimize:
             QTimer.singleShot(450, lambda: self.backend.runStudioOptimizer(1))
+
+    def _ensure_study_webview(self) -> None:
+        if self._study_wv is not None:
+            return
+        if self._study_profile is None:
+            prof = QWebEngineProfile(self)
+            prof.setHttpUserAgent(_STUDY_MOBILE_UA)
+            self._study_profile = prof
+        wv = QWebEngineView(self)
+        pg = _StudyWebPage(self._study_profile, wv)
+        wv.setPage(pg)
+        wv.settings().setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
+        wv.loadFinished.connect(lambda _ok: self._poll_study_player())
+        self._study_wv = wv
+        self._study_page = pg
+        self._apply_study_video_geometry()
+        wv.show()
+
+    def _apply_study_video_geometry(self) -> None:
+        wv = self._study_wv
+        if wv is None:
+            return
+        x, y, w, h = self._study_vid_rect
+        if self._study_vid_visible and w > 0.02 and h > 0.02:
+            mw = max(1, self.webview.width())
+            mh = max(1, self.webview.height())
+            px = max(0, int(round(x * mw)))
+            py = max(0, int(round(y * mh)))
+            pw = max(140, int(round(w * mw)))
+            ph = max(90, int(round(h * mh)))
+            wv.setGeometry(px, py, pw, ph)
+            wv.raise_()
+        else:
+            wv.setGeometry(4, 4, 2, 2)
+            wv.lower()
+
+    def study_load_video(self, video_id: str) -> None:
+        vid = str(video_id or "").strip()
+        if not vid:
+            return
+        self._study_video_id = vid
+        self._study_want_play = True
+        self._ensure_study_webview()
+        self.backend._on_bridge_event({
+            "event": "study_player_state",
+            "videoId": vid,
+            "state": "loading",
+            "current": 0.0,
+            "duration": 0.0,
+        })
+        if self._study_wv is not None:
+            self._study_wv.setUrl(QUrl("https://m.youtube.com/watch?v=" + urllib.parse.quote(vid)))
+        self._study_poll_timer.start(650)
+
+    def study_control(self, cmd: str, val: float) -> None:
+        if cmd == "stop":
+            self.stop_study_player()
+            self.backend._on_bridge_event({
+                "event": "study_player_state",
+                "videoId": "",
+                "state": "stopped",
+                "current": 0.0,
+                "duration": 0.0,
+            })
+            return
+        if cmd == "setVolume":
+            self._study_target_vol = max(0.0, min(1.0, float(val) / 100.0))
+        elif cmd == "setMuted":
+            self._study_muted = float(val) > 0.5
+        elif cmd == "play":
+            self._study_want_play = True
+        elif cmd == "pause":
+            self._study_want_play = False
+        elif cmd == "setLoop":
+            self._study_loop = float(val) > 0.5
+
+        pg = self._study_page
+        if pg is None:
+            return
+        if cmd == "play":
+            pg.runJavaScript("(() => { const v=document.querySelector('video'); if(v) v.play().catch(()=>{}); })()")
+        elif cmd == "pause":
+            pg.runJavaScript("(() => { const v=document.querySelector('video'); if(v) v.pause(); })()")
+        elif cmd in ("setVolume", "setMuted"):
+            m_js = "true" if self._study_muted else "false"
+            pg.runJavaScript(
+                f"(() => {{ const v=document.querySelector('video'); if(v){{ const m={m_js}; "
+                f"if(!m && v.muted){{ const ub=document.querySelector('button.ytp-unmute'); if(ub) ub.click(); }} "
+                f"v.muted=m; v.volume=m?0:{self._study_target_vol:.3f}; }} }})()"
+            )
+        elif cmd == "seekBy":
+            pg.runJavaScript(
+                f"(() => {{ const v=document.querySelector('video'); if(v && !isNaN(v.duration)){{ "
+                f"v.currentTime=Math.max(0, Math.min(v.duration-0.5, v.currentTime+({float(val):.2f}))); }} }})()"
+            )
+        elif cmd == "seekTo":
+            pg.runJavaScript(
+                f"(() => {{ const v=document.querySelector('video'); if(v && !isNaN(v.duration)){{ "
+                f"v.currentTime=Math.max(0, Math.min(v.duration-0.5, {float(val):.2f})); }} }})()"
+            )
+
+    def study_set_video_layout(self, visible: bool, x: float, y: float, w: float, h: float) -> None:
+        self._study_vid_visible = bool(visible)
+        self._study_vid_rect = (float(x), float(y), float(w), float(h))
+        self._apply_study_video_geometry()
+
+    def _on_study_poll_js(self, raw) -> None:
+        if not raw or not self._study_video_id:
+            return
+        try:
+            d = json.loads(raw) if isinstance(raw, str) else raw
+            if not isinstance(d, dict) or not d.get("hasVideo"):
+                return
+            ended = bool(d.get("ended"))
+            paused = bool(d.get("paused"))
+            if ended and not self._study_loop:
+                self._study_want_play = False
+            st = "ended" if (ended and not self._study_loop) else ("paused" if paused else "playing")
+            self.backend._on_bridge_event({
+                "event": "study_player_state",
+                "videoId": self._study_video_id,
+                "state": st,
+                "current": float(d.get("cur") or 0.0),
+                "duration": float(d.get("dur") or 0.0),
+            })
+        except Exception:
+            pass
+
+    def _poll_study_player(self) -> None:
+        pg = self._study_page
+        if pg is None or not self._study_video_id:
+            return
+        want_p = "true" if self._study_want_play else "false"
+        m_js = "true" if self._study_muted else "false"
+        lp_js = "true" if self._study_loop else "false"
+        js = (
+            "(() => {"
+            "if(!document.getElementById('p61xCleanCss')){"
+            "const st=document.createElement('style');st.id='p61xCleanCss';"
+            "st.textContent='ytm-mobile-topbar-renderer,.watch-below-the-player,ytm-single-column-watch-next-results-renderer,#header-bar,ytm-engagement-panel-section-list-renderer{display:none!important}body,ytm-watch{overflow:hidden!important;background:#000!important}.player-container,#player-container-id,.html5-video-player,video.html5-main-video{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:100vh!important;left:0!important;top:0!important;z-index:9999!important}button.ytp-unmute{display:none!important}';"
+            "(document.head||document.documentElement).appendChild(st);}"
+            "const v=document.querySelector('video');if(!v)return JSON.stringify({hasVideo:false});"
+            f"const wantP={want_p};const m={m_js};const vol={self._study_target_vol:.3f};const lp={lp_js};"
+            "if(wantP&&v.paused&&!v.ended&&v.readyState>=2){v.play().catch(()=>{});}"
+            "if(!m&&v.muted){const ub=document.querySelector('button.ytp-unmute');if(ub)ub.click();v.muted=false;}"
+            "v.muted=m;v.volume=m?0:vol;"
+            "if(v.ended&&lp){v.currentTime=0;v.play().catch(()=>{});}"
+            "return JSON.stringify({hasVideo:true,paused:v.paused,ended:v.ended,cur:Number(v.currentTime||0),dur:Number(v.duration||0)});"
+            "})()"
+        )
+        try:
+            pg.runJavaScript(js, self._on_study_poll_js)
+        except Exception:
+            pass
+
+    def stop_study_player(self) -> None:
+        self._study_poll_timer.stop()
+        self._study_video_id = ""
+        self._study_want_play = False
+        wv = self._study_wv
+        self._study_wv = None
+        self._study_page = None
+        if wv is not None:
+            try:
+                wv.setUrl(QUrl("about:blank"))
+                wv.hide()
+                wv.deleteLater()
+            except Exception:
+                pass
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._apply_study_video_geometry()
 
     def _trigger_hw_rescan_async(self) -> None:
         threading.Thread(target=self.engine.force_hardware_rescan, daemon=True).start()
@@ -1515,7 +1668,7 @@ class StandaloneRigWindow(QMainWindow):
             run_studio_optimizer(2)
 
     def closeEvent(self, event) -> None:
-        _stop_study_http_server()
+        self.stop_study_player()
         self.engine.shutdown()
         self.restore_everyday_mode()
         super().closeEvent(event)

@@ -57,15 +57,15 @@ public class DexVerifier {
         }
         System.out.println("[OK] All " + origMap.size() + " original classes + new helper classes present; total=" + patchedMap.size());
 
-        // 3. Verify all 80 @JavascriptInterface runtime annotations on MainActivity$MobileBridge (51 orig + 29 new)
+        // 3. Verify all 84 @JavascriptInterface runtime annotations on MainActivity$MobileBridge (51 orig + 33 new)
         ClassDef origBridge = origMap.get("Lcom/p61x/keyboard/MainActivity$MobileBridge;");
         ClassDef patchedBridge = patchedMap.get("Lcom/p61x/keyboard/MainActivity$MobileBridge;");
         int origJs = countJsInterface(origBridge);
         int patchedJs = countJsInterface(patchedBridge);
-        if (origJs != 51 || patchedJs != 80) {
-            throw new AssertionError("@JavascriptInterface mismatch: orig=" + origJs + " patched=" + patchedJs + " (expected 51 -> 80)");
+        if (origJs != 51 || patchedJs != 84) {
+            throw new AssertionError("@JavascriptInterface mismatch: orig=" + origJs + " patched=" + patchedJs + " (expected 51 -> 84)");
         }
-        System.out.println("[OK] MainActivity$MobileBridge has all " + patchedJs + " RUNTIME @JavascriptInterface annotations (51 orig + 29 new)");
+        System.out.println("[OK] MainActivity$MobileBridge has all " + patchedJs + " RUNTIME @JavascriptInterface annotations (51 orig + 33 new)");
 
         // 4. Verify untouched classes match fields/methods/annotations identically
         Set<String> modified = new HashSet<>(Arrays.asList(
@@ -94,7 +94,7 @@ public class DexVerifier {
         // 5. Verify exact method deltas on patched classes
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity;", 4);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$1;", 0);
-        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$MobileBridge;", 29);
+        assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/MainActivity$MobileBridge;", 33);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/NativeDsp;", 13);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/P61xEngine;", 24);
         assertDelta(origMap, patchedMap, "Lcom/p61x/keyboard/UsbMidiController;", 1);

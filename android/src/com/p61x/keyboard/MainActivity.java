@@ -239,5 +239,25 @@ public final class MainActivity extends Activity {
         public void searchStudyYoutube(String query) {
             P61xStudyHelper.searchYoutubeAsync(query);
         }
+
+        @JavascriptInterface
+        public void suggestStudyYoutube(String query) {
+            P61xStudyHelper.suggestYoutubeAsync(query);
+        }
+
+        @JavascriptInterface
+        public void studyLoadVideo(String videoId) {
+            P61xStudyHelper.loadVideo(MainActivity.this, MainActivity.this.webView, videoId);
+        }
+
+        @JavascriptInterface
+        public void studyControl(String cmd, double val) {
+            P61xStudyHelper.control(MainActivity.this, MainActivity.this.webView, cmd, val);
+        }
+
+        @JavascriptInterface
+        public void studySetVideoLayout(boolean visible, double x, double y, double w, double h) {
+            P61xStudyHelper.setVideoLayout(MainActivity.this, MainActivity.this.webView, visible, x, y, w, h);
+        }
     }
 }
