@@ -75,20 +75,49 @@ public final class P61xStudyHelper {
 
     private P61xStudyHelper() {}
 
-    public static String setStudyModeEnabled(final Activity activity, final WebView mainWebView, boolean enabled) {
+    private static WebView findOtherWebView(View v, WebView skip) {
+        if (v == null || v == skip) return null;
+        if (v instanceof WebView) return (WebView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                WebView w = findOtherWebView(vg.getChildAt(i), skip);
+                if (w != null) return w;
+            }
+        }
+        return null;
+    }
+
+    private static WebView resolveMainWebViewOnUi(Activity activity) {
+        if (activity == null) return null;
+        WebView cached = mainWebViewRef.get();
+        if (cached != null && cached != ytWebView && cached.getParent() != null) {
+            return cached;
+        }
+        View root = activity.findViewById(android.R.id.content);
+        WebView found = findOtherWebView(root, ytWebView);
+        if (found != null) {
+            mainWebViewRef = new WeakReference<>(found);
+        }
+        return found;
+    }
+
+    public static String setStudyModeEnabled(final Activity activity, boolean enabled) {
         activityRef = new WeakReference<>(activity);
-        mainWebViewRef = new WeakReference<>(mainWebView);
         studyEnabled = enabled;
         JSONObject out = new JSONObject();
         try {
             if (!enabled) {
                 destroyPlayerOnUi();
-            } else if (activity != null && mainWebView != null) {
+            } else if (activity != null) {
                 activity.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         try {
-                            mainWebView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                            WebView mw = resolveMainWebViewOnUi(activity);
+                            if (mw != null) {
+                                mw.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                            }
                         } catch (Throwable ignored) {}
                     }
                 });
@@ -110,10 +139,9 @@ public final class P61xStudyHelper {
         destroyPlayerOnUi();
     }
 
-    public static void loadVideo(final Activity activity, final WebView mainWebView, final String videoId) {
+    public static void loadVideo(final Activity activity, final String videoId) {
         if (activity == null || videoId == null || videoId.trim().isEmpty()) return;
         activityRef = new WeakReference<>(activity);
-        mainWebViewRef = new WeakReference<>(mainWebView);
         studyEnabled = true;
         currentVideoId = videoId.trim();
         wantPlay = true;
@@ -121,8 +149,9 @@ public final class P61xStudyHelper {
             @Override
             public void run() {
                 try {
-                    ensureYtWebView(activity, mainWebView);
-                    applyLayoutNow(mainWebView);
+                    WebView mw = resolveMainWebViewOnUi(activity);
+                    ensureYtWebView(activity, mw);
+                    applyLayoutNow(mw);
                     emitPlayerState("loading", 0, 0);
                     ytWebView.loadUrl("https://m.youtube.com/watch?v=" + URLEncoder.encode(currentVideoId, "UTF-8"));
                     MAIN.removeCallbacks(POLL_RUNNABLE);
@@ -134,10 +163,9 @@ public final class P61xStudyHelper {
         });
     }
 
-    public static void control(final Activity activity, final WebView mainWebView, final String cmd, final double val) {
+    public static void control(final Activity activity, final String cmd, final double val) {
         if (cmd == null) return;
         activityRef = new WeakReference<>(activity);
-        mainWebViewRef = new WeakReference<>(mainWebView);
         if ("stop".equals(cmd)) {
             destroyPlayerOnUi();
             emitPlayerState("stopped", 0, 0);
@@ -185,7 +213,7 @@ public final class P61xStudyHelper {
     }
 
     public static void setVideoLayout(
-            final Activity activity, final WebView mainWebView,
+            final Activity activity,
             final boolean visible, final double x, final double y, final double w, final double h) {
         videoVisible = visible;
         fracX = x;
@@ -193,12 +221,11 @@ public final class P61xStudyHelper {
         fracW = w;
         fracH = h;
         activityRef = new WeakReference<>(activity);
-        mainWebViewRef = new WeakReference<>(mainWebView);
         if (activity == null) return;
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                applyLayoutNow(mainWebView);
+                applyLayoutNow(resolveMainWebViewOnUi(activity));
             }
         });
     }
@@ -225,10 +252,16 @@ public final class P61xStudyHelper {
                 pollPlayerTick(view);
             }
         });
-        ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
-        if (content != null) {
+        ViewGroup host = null;
+        if (mainWebView != null && mainWebView.getParent() instanceof ViewGroup) {
+            host = (ViewGroup) mainWebView.getParent();
+        } else {
+            View root = activity.findViewById(android.R.id.content);
+            if (root instanceof ViewGroup) host = (ViewGroup) root;
+        }
+        if (host != null) {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(4, 4);
-            content.addView(yw, 0, lp);
+            host.addView(yw, 0, lp);
             if (mainWebView != null) mainWebView.bringToFront();
         }
         ytWebView = yw;

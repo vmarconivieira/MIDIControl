@@ -1,5 +1,5 @@
 ================================================================================
-   P61X CONSOLE v1.7.1 (BUILD 23) — WINDOWS STANDALONE
+   P61X CONSOLE v1.7.2 (BUILD 24) — WINDOWS STANDALONE
    STAGE SYNTH 4–8 ZONAS • OCTAPAD 0–16 • WORSHIP PAD • MODO ESTUDO
 ================================================================================
 
@@ -15,7 +15,7 @@ Versão completa para Windows 64-bit, alinhada ao Android e macOS:
 1. COMO INSTALAR NO WINDOWS:
 --------------------------------------------------------------------------------
 - Recomendado (Instalador Automático Completo .EXE):
-  Execute "P61x_Console_Setup_v1.7.1.exe" — já inclui Python 3.12, PySide6,
+  Execute "P61x_Console_Setup_v1.7.2.exe" — já inclui Python 3.12, PySide6,
   motor C DSP e cria os atalhos automaticamente sem precisar instalar nada antes.
 
 - Versão Portátil (.ZIP):

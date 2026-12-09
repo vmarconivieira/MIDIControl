@@ -2070,7 +2070,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
       <div>
         <div class="drawer-title">P61X CONSOLE</div>
-        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.7.1</span>
+        <span id="drawerVersionChip" class="drawer-version-chip mono">v1.7.2</span>
       </div>
       <button id="btnCloseNavDrawer" class="nav-arrow-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -2178,8 +2178,8 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">INSTALADA</span>
-          <span id="updInstalledVer" class="upd-ver-val mono">v1.7.1</span>
-          <span id="updInstalledCode" class="upd-ver-sub mono">Build 23</span>
+          <span id="updInstalledVer" class="upd-ver-val mono">v1.7.2</span>
+          <span id="updInstalledCode" class="upd-ver-sub mono">Build 24</span>
         </div>
         <div class="upd-ver-box">
           <span class="upd-ver-label mono">DISPONÍVEL</span>
@@ -6153,8 +6153,8 @@
        (!) SOBRE & GITHUB AUTO-UPDATER STATE & UI
        ========================================================================= */
     const updaterState = {
-      installedVersionName: "1.7.1",
-      installedVersionCode: 23,
+      installedVersionName: "1.7.2",
+      installedVersionCode: 24,
       repo: "vmarconivieira/MIDIControl",
       releaseUrl: "https://github.com/vmarconivieira/MIDIControl/releases",
       apkUrl: "",
@@ -7788,8 +7788,12 @@
     }
 
     function sendStudyControl(cmd, val = 0) {
-      if (numaBackend && numaBackend.studyControl) {
-        numaBackend.studyControl(String(cmd || ""), Number(val || 0));
+      try {
+        if (numaBackend && numaBackend.studyControl) {
+          numaBackend.studyControl(String(cmd || ""), Number(val || 0));
+        }
+      } catch (err) {
+        console.warn("studyControl error:", err);
       }
     }
 
@@ -7803,28 +7807,32 @@
     }
 
     function layoutStudyVideoFrame(force = false) {
-      if (!numaBackend || !numaBackend.studySetVideoLayout) return;
-      const slot = document.getElementById("studyVideoSlot");
-      const vw = Math.max(1, window.innerWidth || 1);
-      const vh = Math.max(1, window.innerHeight || 1);
-      let vis = false, x = 0, y = 0, w = 0, h = 0;
-      if (studyState.enabled && studyState.videoId && studyState.panelOpen && studyState.showVideo && slot && slot.style.display !== "none") {
-        const panel = document.getElementById("studyPanel");
-        const pr = panel ? panel.getBoundingClientRect() : null;
-        const r = slot.getBoundingClientRect();
-        const inPanel = !pr || (r.top >= pr.top + 28 && r.bottom <= pr.bottom - 4);
-        if (inPanel && r.width > 40 && r.height > 40 && r.bottom > 8 && r.top < vh - 8) {
-          vis = true;
-          x = Math.max(0, Math.min(0.95, r.left / vw));
-          y = Math.max(0, Math.min(0.95, r.top / vh));
-          w = Math.max(0.05, Math.min(1 - x, r.width / vw));
-          h = Math.max(0.05, Math.min(1 - y, r.height / vh));
+      try {
+        if (!numaBackend || !numaBackend.studySetVideoLayout) return;
+        const slot = document.getElementById("studyVideoSlot");
+        const vw = Math.max(1, window.innerWidth || 1);
+        const vh = Math.max(1, window.innerHeight || 1);
+        let vis = false, x = 0, y = 0, w = 0, h = 0;
+        if (studyState.enabled && studyState.videoId && studyState.panelOpen && studyState.showVideo && slot && slot.style.display !== "none") {
+          const panel = document.getElementById("studyPanel");
+          const pr = panel ? panel.getBoundingClientRect() : null;
+          const r = slot.getBoundingClientRect();
+          const inPanel = !pr || (r.top >= pr.top + 28 && r.bottom <= pr.bottom - 4);
+          if (inPanel && r.width > 40 && r.height > 40 && r.bottom > 8 && r.top < vh - 8) {
+            vis = true;
+            x = Math.max(0, Math.min(0.95, r.left / vw));
+            y = Math.max(0, Math.min(0.95, r.top / vh));
+            w = Math.max(0.05, Math.min(1 - x, r.width / vw));
+            h = Math.max(0.05, Math.min(1 - y, r.height / vh));
+          }
         }
-      }
-      const key = vis ? `1:${x.toFixed(4)}:${y.toFixed(4)}:${w.toFixed(4)}:${h.toFixed(4)}` : "0";
-      if (force || key !== studyState._lastLayoutKey) {
-        studyState._lastLayoutKey = key;
-        numaBackend.studySetVideoLayout(vis, x, y, w, h);
+        const key = vis ? `1:${x.toFixed(4)}:${y.toFixed(4)}:${w.toFixed(4)}:${h.toFixed(4)}` : "0";
+        if (force || key !== studyState._lastLayoutKey) {
+          studyState._lastLayoutKey = key;
+          numaBackend.studySetVideoLayout(vis, x, y, w, h);
+        }
+      } catch (err) {
+        console.warn("studySetVideoLayout error:", err);
       }
     }
 
@@ -8106,14 +8114,22 @@
 
       if (!studyState.enabled) {
         clearStudyLocalTrackUI();
-        if (numaBackend && numaBackend.setStudyModeEnabled) numaBackend.setStudyModeEnabled(false);
+        try {
+          if (numaBackend && numaBackend.setStudyModeEnabled) numaBackend.setStudyModeEnabled(false);
+        } catch (err) {
+          console.warn("setStudyModeEnabled(false) error:", err);
+        }
         setStatusMessage("Modo Estudo desligado (0 MB em segundo plano)");
       } else {
-        if (numaBackend && numaBackend.setStudyModeEnabled) {
-          numaBackend.setStudyModeEnabled(true);
+        try {
+          if (numaBackend && numaBackend.setStudyModeEnabled) {
+            numaBackend.setStudyModeEnabled(true);
+          }
+          sendStudyControl("setVolume", studyState.volume);
+          sendStudyControl("setMuted", studyState.muted ? 1 : 0);
+        } catch (err) {
+          console.warn("setStudyModeEnabled(true) error:", err);
         }
-        sendStudyControl("setVolume", studyState.volume);
-        sendStudyControl("setMuted", studyState.muted ? 1 : 0);
         syncStudyControlsUI(true);
         if (openPanel) {
           setStatusMessage("Modo Estudo ativado — busque sua música no botão flutuante");
@@ -8128,9 +8144,23 @@
       setStudyMode(savedOn, false);
     }
 
+    function clampStudyFabInViewport() {
+      const fab = document.getElementById("studyFab");
+      if (!fab || !fab.style.left || fab.style.left === "auto") return;
+      const curLeft = parseFloat(fab.style.left);
+      const curTop = parseFloat(fab.style.top);
+      if (Number.isNaN(curLeft) || Number.isNaN(curTop)) return;
+      const maxX = Math.max(8, window.innerWidth - Math.max(120, fab.offsetWidth || 120) - 8);
+      const maxY = Math.max(8, window.innerHeight - Math.max(40, fab.offsetHeight || 40) - 8);
+      fab.style.left = `${Math.max(8, Math.min(maxX, curLeft))}px`;
+      fab.style.top = `${Math.max(8, Math.min(maxY, curTop))}px`;
+    }
+
     function wireStudyMode() {
       document.getElementById("chkStudyModeEnabled")?.addEventListener("change", (e) => {
-        setStudyMode(!!e.target.checked, !!e.target.checked);
+        const en = !!e.target.checked;
+        if (en) closeSettingsModal();
+        setStudyMode(en, en);
       });
       document.getElementById("btnStudyTurnOff")?.addEventListener("click", () => setStudyMode(false, false));
       document.getElementById("btnStudyMin")?.addEventListener("click", () => {
@@ -8333,7 +8363,10 @@
       });
 
       document.getElementById("studyPanel")?.addEventListener("scroll", () => layoutStudyVideoFrame(false));
-      window.addEventListener("resize", () => layoutStudyVideoFrame(true));
+      window.addEventListener("resize", () => {
+        clampStudyFabInViewport();
+        layoutStudyVideoFrame(true);
+      });
     }
 
     window.addEventListener("load", () => {

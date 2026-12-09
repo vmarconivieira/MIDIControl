@@ -232,7 +232,7 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public String setStudyModeEnabled(boolean enabled) {
-            return P61xStudyHelper.setStudyModeEnabled(MainActivity.this, MainActivity.this.webView, enabled);
+            return P61xStudyHelper.setStudyModeEnabled(MainActivity.this, enabled);
         }
 
         @JavascriptInterface
@@ -247,17 +247,17 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void studyLoadVideo(String videoId) {
-            P61xStudyHelper.loadVideo(MainActivity.this, MainActivity.this.webView, videoId);
+            P61xStudyHelper.loadVideo(MainActivity.this, videoId);
         }
 
         @JavascriptInterface
         public void studyControl(String cmd, double val) {
-            P61xStudyHelper.control(MainActivity.this, MainActivity.this.webView, cmd, val);
+            P61xStudyHelper.control(MainActivity.this, cmd, val);
         }
 
         @JavascriptInterface
         public void studySetVideoLayout(boolean visible, double x, double y, double w, double h) {
-            P61xStudyHelper.setVideoLayout(MainActivity.this, MainActivity.this.webView, visible, x, y, w, h);
+            P61xStudyHelper.setVideoLayout(MainActivity.this, visible, x, y, w, h);
         }
     }
 }

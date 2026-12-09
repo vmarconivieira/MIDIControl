@@ -332,10 +332,10 @@ def _load_local_version() -> tuple[str, int]:
             try:
                 with open(cand, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                return str(data.get("versionName", "1.7.1")), int(data.get("versionCode", 23))
+                return str(data.get("versionName", "1.7.2")), int(data.get("versionCode", 24))
             except Exception:
                 pass
-    return "1.7.1", 23
+    return "1.7.2", 24
 
 
 APP_VERSION_NAME, APP_VERSION_CODE = _load_local_version()

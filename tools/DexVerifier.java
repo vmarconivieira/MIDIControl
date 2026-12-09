@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.MethodImplementation;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import java.io.File;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -146,6 +147,51 @@ public class DexVerifier {
             }
         }
         System.out.println("[OK] Direct/virtual flags and FINAL-field immutability verified (illegal writes=" + finalWrites + ")");
+
+        // 7. Verify all invoke-static / invoke-direct targets in com.p61x.keyboard resolve in patchedMap
+        Set<String> allDirectSigs = new HashSet<>();
+        for (ClassDef c : patched.getClasses()) {
+            if (!c.getType().startsWith("Lcom/p61x/keyboard/")) continue;
+            for (Method m : c.getDirectMethods()) {
+                allDirectSigs.add(methodSig(c.getType(), m));
+            }
+        }
+        int checkedDirect = 0;
+        for (ClassDef c : patched.getClasses()) {
+            if (!c.getType().startsWith("Lcom/p61x/keyboard/")) continue;
+            for (Method m : c.getMethods()) {
+                MethodImplementation impl = m.getImplementation();
+                if (impl == null) continue;
+                for (Instruction insn : impl.getInstructions()) {
+                    String op = insn.getOpcode().name;
+                    if ((op.startsWith("invoke-static") || op.startsWith("invoke-direct")) && insn instanceof ReferenceInstruction) {
+                        Object ref = ((ReferenceInstruction) insn).getReference();
+                        if (ref instanceof MethodReference) {
+                            MethodReference mr = (MethodReference) ref;
+                            if (mr.getDefiningClass().startsWith("Lcom/p61x/keyboard/")) {
+                                String target = mr.getDefiningClass() + "->" + mr.getName() + "(";
+                                StringBuilder sb = new StringBuilder(target);
+                                for (CharSequence p : mr.getParameterTypes()) sb.append(p);
+                                sb.append(')').append(mr.getReturnType());
+                                if (!allDirectSigs.contains(sb.toString())) {
+                                    throw new AssertionError("Unresolved static/direct call in " + c.getType() + "." + m.getName() + ": " + sb);
+                                }
+                                checkedDirect++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("[OK] Verified " + checkedDirect + " direct/static calls resolve in com.p61x.keyboard");
+    }
+
+    private static String methodSig(String cls, Method m) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(cls).append("->").append(m.getName()).append('(');
+        for (CharSequence p : m.getParameterTypes()) sb.append(p);
+        sb.append(')').append(m.getReturnType());
+        return sb.toString();
     }
 
     private static void assertDelta(Map<String, ClassDef> orig, Map<String, ClassDef> patched, String cls, int expectedDelta) {
